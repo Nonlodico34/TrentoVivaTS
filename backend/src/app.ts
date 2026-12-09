@@ -2,13 +2,15 @@ import cors from "cors";
 import express, { Request, Response } from "express";
 import helmet from "helmet";
 import { getDatabaseStatus } from "./config/database";
+import { mountSwaggerDocs } from "./config/swagger";
+import { globalErrorHandler, notFoundHandler } from "./middlewares/globalErrorHandler";
 
 export function createApp() {
   const app = express();
 
   app.use(helmet());
   app.use(cors());
-  app.use(express.json());
+  app.use(express.json({ limit: "2mb" }));
 
   app.get("/", (_req: Request, res: Response) => {
     res.status(200).json({ status: "ok", service: "trentoviva-backend" });
@@ -22,6 +24,11 @@ export function createApp() {
       timestamp: new Date().toISOString()
     });
   });
+
+  mountSwaggerDocs(app);
+
+  app.use(notFoundHandler);
+  app.use(globalErrorHandler);
 
   return app;
 }
