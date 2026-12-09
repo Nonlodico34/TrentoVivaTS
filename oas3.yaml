@@ -1,0 +1,210 @@
+openapi: 3.0.3
+info:
+  title: Trento Viva REST API
+  version: 0.1.0
+  description: |
+    Contratto OpenAPI 3.0 per la piattaforma Trento Viva (rigenerazione urbana, affitti flash 1-30 giorni e pop-up store nel Comune di Trento).
+    Perimetro attivo: RF-01..RF-06, RF-08..RF-10, RF-12 (esclusi RF-07 Gamification e RF-11 Reportistica TARI/IMU).
+servers:
+  - url: http://localhost:3000
+    description: Server di sviluppo locale
+
+tags:
+  - name: System
+    description: Diagnostica e stato del servizio
+  - name: Auth
+    description: Registrazione, login, OAuth2 Google e recupero password (RF-01)
+  - name: Users
+    description: Gestione profilo utente e diritto all'oblio GDPR (RF-02, RNF-05)
+  - name: Spaces
+    description: Catalogo pubblico e gestione locali commerciali sfitti (RF-03, RF-04)
+  - name: Admin
+    description: Back-office validazione tecnica annunci (RF-03)
+  - name: Bookings
+    description: Prenotazioni flash 1-30 giorni e firma contratto OTP (RF-05, RNF-04)
+  - name: Payments
+    description: Gateway simulato PCI-safe e calcolo split-fee (RF-09, RF-10, RNF-07)
+  - name: Events
+    description: Pop-up store attivi, mappa eventi, preferiti e consigli (RF-06)
+  - name: Reviews
+    description: Sistema recensioni bilaterali post-affitto (RF-08)
+  - name: Municipality
+    description: Cruscotto analitico anonimizzato per il Comune di Trento (RF-12)
+
+paths:
+  /:
+    get:
+      tags:
+        - System
+      summary: Verifica disponibilità radice servizio
+      operationId: getRootStatus
+      responses:
+        "200":
+          description: Servizio attivo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RootStatusResponse"
+  /health:
+    get:
+      tags:
+        - System
+      summary: Healthcheck dettagliato servizio e connessione MongoDB
+      operationId: getHealth
+      responses:
+        "200":
+          description: Stato operativo del servizio e del database
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RootStatusResponse:
+      type: object
+      required:
+        - status
+        - service
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: trentoviva-backend
+
+    HealthResponse:
+      type: object
+      required:
+        - status
+        - service
+        - database
+        - timestamp
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: trentoviva-backend
+        database:
+          type: string
+          enum: [disconnected, connected, connecting, disconnecting]
+          example: connected
+        timestamp:
+          type: string
+          format: date-time
+          example: "2026-12-09T18:00:00.000Z"
+
+    ErrorDetail:
+      type: object
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+          example: startDate
+        message:
+          type: string
+          example: La durata massima consentita è 30 giorni
+
+    ErrorResponse:
+      type: object
+      required:
+        - statusCode
+        - code
+        - message
+        - timestamp
+        - path
+      properties:
+        statusCode:
+          type: integer
+          example: 400
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: Parametri della richiesta non validi
+        details:
+          type: array
+          items:
+            $ref: "#/components/schemas/ErrorDetail"
+        timestamp:
+          type: string
+          format: date-time
+        path:
+          type: string
+          example: /api/v1/bookings
+
+    PaginationMeta:
+      type: object
+      required:
+        - page
+        - limit
+        - totalItems
+        - totalPages
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          example: 1
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+          example: 20
+        totalItems:
+          type: integer
+          minimum: 0
+          example: 42
+        totalPages:
+          type: integer
+          minimum: 0
+          example: 3
+
+    UserRole:
+      type: string
+      enum:
+        - CITIZEN
+        - CREATOR
+        - LANDLORD
+        - ADMIN
+        - PUBLIC_ENTITY
+
+    SpaceStatus:
+      type: string
+      enum:
+        - PENDING_VALIDATION
+        - FREE
+        - OCCUPIED
+        - SUSPENDED
+        - REJECTED
+
+    BookingStatus:
+      type: string
+      enum:
+        - PENDING_PAYMENT
+        - PENDING_SIGNATURE
+        - CONFIRMED
+        - ACTIVE
+        - COMPLETED
+        - CANCELLED
+        - EXPIRED
+
+    PaymentStatus:
+      type: string
+      enum:
+        - PENDING
+        - PAID
+        - FAILED
+        - TIMEOUT
+        - REFUNDED
