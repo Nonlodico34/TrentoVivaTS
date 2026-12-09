@@ -59,6 +59,7 @@
 - **Compilazione TypeScript (strict):** `npm run build` (`tsc -p tsconfig.json`)
 - **Linting ESLint:** `npm run lint` (`eslint src tests`)
 - **Test automatici Jest:** `npm test` (`jest --runInBand`)
+- **Seed database demo Trento:** `npm run seed` (`tsx src/scripts/seed.ts`)
 - **Avvio sviluppo (hot-reload):** `npm run dev` (`tsx watch src/server.ts`)
 - **Avvio produzione (Gate):** `npm start` (`node dist/server.js`, richiede `npm run build`)
 
@@ -67,3 +68,4 @@
 - **Type-check Vue + TypeScript:** `npm run typecheck` (`vue-tsc -b`)
 - **Build produzione:** `npm run build` (`vue-tsc -b && vite build`)
 - **Avvio sviluppo (porta 5173 con proxy verso `:3000`):** `npm run dev`
+
