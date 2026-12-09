@@ -4,8 +4,7 @@
 
 - **Nuovo progetto (target di sviluppo):**
   `C:\Users\Nonlodico34\Stuff\Coding\JS\TrentoViva`
-  Attualmente **vuoto**: è la destinazione della migrazione e lo spazio in cui verrà
-  sviluppata la nuova applicazione JavaScript/TypeScript.
+  Monorepo **attivo** (ackend/ + rontend/ + specs/ + docs/): destinazione della migrazione e spazio di sviluppo dell'applicazione TypeScript.
 
 - **Vecchia versione (sorgente della migrazione):**
   `C:\Users\Nonlodico34\Stuff\Coding\Java\TrentoViva`
@@ -32,8 +31,8 @@
 
 ## Indicazioni operative
 
-- Prima di modificare codice, verificare lo stato del nuovo progetto (vuoto) e
-  consultare la vecchia versione Java per capire cosa migrare.
+- Prima di modificare codice, verificare lo stato del monorepo e
+  consultare la vecchia versione Java per capire requisiti di dominio e flussi da migrare.
 - Seguire sempre le regole di `./AGENTS_METHOD.md` per formato dei blocchi,
   logging dell'output e verifica delle modifiche.
 - Consulare `./docs/slides/` per mantenere il progetto in linea con i requisiti didattici
@@ -53,5 +52,18 @@
 - **Frontend & Styling:** Vue.js (Vue 3 + Vite) + SCSS
 - **Contratto API:** OpenAPI 3 (oas3.yaml)
 - **Testing:** Jest
+## Comandi Ufficiali del Repository (Build, Lint, Test, Avvio)
 
+### Backend (`./backend`)
+- **Installazione dipendenze:** `npm install`
+- **Compilazione TypeScript (strict):** `npm run build` (`tsc -p tsconfig.json`)
+- **Linting ESLint:** `npm run lint` (`eslint src tests`)
+- **Test automatici Jest:** `npm test` (`jest --runInBand`)
+- **Avvio sviluppo (hot-reload):** `npm run dev` (`tsx watch src/server.ts`)
+- **Avvio produzione (Gate):** `npm start` (`node dist/server.js`, richiede `npm run build`)
 
+### Frontend (`./frontend`)
+- **Installazione dipendenze:** `npm install`
+- **Type-check Vue + TypeScript:** `npm run typecheck` (`vue-tsc -b`)
+- **Build produzione:** `npm run build` (`vue-tsc -b && vite build`)
+- **Avvio sviluppo (porta 5173 con proxy verso `:3000`):** `npm run dev`
