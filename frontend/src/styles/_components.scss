@@ -1,0 +1,56 @@
+@use "variables" as *;
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: $color-primary;
+  text-decoration: none;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+
+  a {
+    color: $color-text-muted;
+    text-decoration: none;
+    font-weight: 500;
+
+    &.router-link-active {
+      color: $color-primary;
+      font-weight: 600;
+    }
+  }
+}
+
+.card {
+  background-color: $color-surface;
+  border: 1px solid $color-border;
+  border-radius: $radius-md;
+  padding: 1.25rem;
+  box-shadow: $shadow-sm;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  &--ok {
+    background-color: rgba($color-success, 0.14);
+    color: $color-success;
+  }
+
+  &--warn {
+    background-color: rgba($color-warning, 0.25);
+    color: #8a6400;
+  }
+}

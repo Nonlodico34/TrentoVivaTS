@@ -1,0 +1,37 @@
+@use "variables" as *;
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: $color-bg;
+  color: $color-text;
+}
+
+.app-header {
+  background-color: $color-surface;
+  border-bottom: 1px solid $color-border;
+  padding: 0.875rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  box-shadow: $shadow-sm;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem;
+}
+
+.app-footer {
+  border-top: 1px solid $color-border;
+  background-color: $color-surface;
+  padding: 1rem 1.25rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: $color-text-muted;
+}
