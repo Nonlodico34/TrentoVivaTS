@@ -1,12 +1,22 @@
-import dotenv from "dotenv";
-import path from "node:path";
 import { createApp } from "./app";
+import { connectDatabase } from "./config/database";
+import { env } from "./config/env";
 
-dotenv.config({ path: path.resolve(__dirname, "../../.env") });
+async function bootstrap(): Promise<void> {
+  try {
+    await connectDatabase();
+    console.log("[trentoviva-backend] Connessione MongoDB stabilita");
+  } catch (err) {
+    console.warn(
+      "[trentoviva-backend] Avvio senza connessione MongoDB attiva:",
+      err instanceof Error ? err.message : err
+    );
+  }
 
-const port = Number(process.env.PORT) || 3000;
-const app = createApp();
+  const app = createApp();
+  app.listen(env.port, () => {
+    console.log(`[trentoviva-backend] Server attivo su http://localhost:${env.port}`);
+  });
+}
 
-app.listen(port, () => {
-  console.log(`[trentoviva-backend] Server attivo su http://localhost:${port}`);
-});
+void bootstrap();

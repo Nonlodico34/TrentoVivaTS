@@ -1,6 +1,7 @@
 import cors from "cors";
 import express, { Request, Response } from "express";
 import helmet from "helmet";
+import { getDatabaseStatus } from "./config/database";
 
 export function createApp() {
   const app = express();
@@ -17,6 +18,7 @@ export function createApp() {
     res.status(200).json({
       status: "ok",
       service: "trentoviva-backend",
+      database: getDatabaseStatus(),
       timestamp: new Date().toISOString()
     });
   });
