@@ -120,4 +120,16 @@ const bookingSchema = new Schema<IBooking>(
   }
 );
 
+bookingSchema.pre("validate", function (next) {
+  if (this.startDate && this.endDate && this.endDate < this.startDate) {
+    return next(new Error("La data di fine prenotazione deve essere successiva o uguale alla data di inizio"));
+  }
+  return next();
+});
+
+bookingSchema.index({ spaceId: 1, status: 1, startDate: 1, endDate: 1 });
+bookingSchema.index({ creatorId: 1, createdAt: -1 });
+bookingSchema.index({ landlordId: 1, createdAt: -1 });
+
 export const BookingModel = mongoose.model<IBooking>("Booking", bookingSchema);
+

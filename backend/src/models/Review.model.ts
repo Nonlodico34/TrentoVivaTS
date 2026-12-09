@@ -58,4 +58,9 @@ const reviewSchema = new Schema<IReview>(
   }
 );
 
+reviewSchema.index({ bookingId: 1, authorId: 1 }, { unique: true });
+reviewSchema.index({ spaceId: 1, createdAt: -1 });
+reviewSchema.index({ targetUserId: 1, createdAt: -1 });
+
 export const ReviewModel = mongoose.model<IReview>("Review", reviewSchema);
+

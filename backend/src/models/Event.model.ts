@@ -106,4 +106,10 @@ const eventSchema = new Schema<IEvent>(
   }
 );
 
+eventSchema.index({ bookingId: 1 }, { unique: true });
+eventSchema.index({ location: "2dsphere" });
+eventSchema.index({ isPublished: 1, startDate: 1, endDate: 1 });
+eventSchema.index({ category: 1, isPublished: 1 });
+
 export const EventModel = mongoose.model<IEvent>("Event", eventSchema);
+

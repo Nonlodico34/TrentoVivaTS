@@ -60,4 +60,8 @@ const contractSchema = new Schema<IContract>(
   }
 );
 
+contractSchema.index({ bookingId: 1 }, { unique: true });
+contractSchema.index({ contractNumber: 1 }, { unique: true });
+
 export const ContractModel = mongoose.model<IContract>("Contract", contractSchema);
+

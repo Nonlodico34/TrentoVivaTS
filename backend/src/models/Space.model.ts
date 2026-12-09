@@ -169,4 +169,16 @@ const spaceSchema = new Schema<ISpace>(
   }
 );
 
+spaceSchema.path("media").validate(function (mediaList: ISpaceMedia[]) {
+  if (!Array.isArray(mediaList)) return true;
+  const photos = mediaList.filter((m) => m.kind === "PHOTO");
+  if (photos.length > 5) return false;
+  return mediaList.every((m) => m.sizeBytes <= 2 * 1024 * 1024);
+}, "Massimo 5 foto consentite e dimensione massima 2MB per singolo file (AC-US02-02)");
+
+spaceSchema.index({ location: "2dsphere" });
+spaceSchema.index({ status: 1, category: 1, dailyRateEur: 1 });
+spaceSchema.index({ landlordId: 1, status: 1 });
+
 export const SpaceModel = mongoose.model<ISpace>("Space", spaceSchema);
+
