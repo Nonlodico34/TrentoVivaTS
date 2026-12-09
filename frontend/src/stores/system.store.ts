@@ -1,28 +1,29 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
+import { httpClient } from "@/services/httpClient";
+import type { HealthResponse } from "@/types/api.types";
 
 export const useSystemStore = defineStore("system", () => {
   const apiStatus = ref<"checking" | "online" | "offline">("checking");
+  const databaseStatus = ref<HealthResponse["database"]>("disconnected");
   const lastCheck = ref<string | null>(null);
 
   async function checkBackendHealth(): Promise<void> {
     apiStatus.value = "checking";
     try {
-      const response = await fetch("/health");
-      if (!response.ok) {
-        apiStatus.value = "offline";
-        return;
-      }
-      const data = (await response.json()) as { status?: string; timestamp?: string };
+      const data = await httpClient.get<HealthResponse>("/health");
       apiStatus.value = data.status === "ok" ? "online" : "offline";
-      lastCheck.value = data.timestamp ?? new Date().toISOString();
+      databaseStatus.value = data.database;
+      lastCheck.value = data.timestamp;
     } catch {
       apiStatus.value = "offline";
+      databaseStatus.value = "disconnected";
     }
   }
 
   return {
     apiStatus,
+    databaseStatus,
     lastCheck,
     checkBackendHealth
   };
