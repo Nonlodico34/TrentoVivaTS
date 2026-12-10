@@ -9,7 +9,8 @@ import { RouterLink } from "vue-router";
         <span>Trento Viva</span>
       </RouterLink>
       <nav class="nav-links" aria-label="Navigazione principale">
-        <RouterLink to="/">Esplora</RouterLink>
+        <RouterLink to="/">Mappa Trento</RouterLink>
+        <RouterLink to="/explore/list">Elenco Eventi</RouterLink>
       </nav>
     </header>
 

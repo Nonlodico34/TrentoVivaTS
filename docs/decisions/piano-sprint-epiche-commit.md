@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 completato e verificato (15/15 commit e Gate superati)** -> **Sprint 1 — Esplorazione Pubblica e Catalogo Locali (demo dev)** (Epica 1.1: 5/5; Epica 1.2: 4/4; Epica 1.3 in corso: 1/8)
+- **Stato Avanzamento:** **Sprint 0 completato e verificato (15/15 commit e Gate superati)** -> **Sprint 1 — Esplorazione Pubblica e Catalogo Locali (demo dev)** (Epica 1.1: 5/5; Epica 1.2: 4/4; Epica 1.3 in corso: 2/8)
 
 **Nota di perimetro:** RF-12 è parziale: AC-US06-02 (heatmap dei check-in) e metriche di afflusso da gamification restano rinviati insieme a RF-07. RF-11 resta escluso come da AGENTS.md.
 
@@ -76,7 +76,7 @@
 ### Epica 1.3 — Mappa Interattiva di Trento & Viste Esplorazione (Frontend)
 *Riferimento: RF-04, RF-06, US-01, MU-Fig.1, RNF-02, RNF-06*
 - [x] `feat(ui-map): integra Leaflet/MapLibre in TrentoMap con pin differenziati per pop-up attivi e locali sfitti (questi ultimi solo per Creatore/demo dev)`
-- [ ] `feat(ui-explore): implementa ExploreMapPage ed ExploreListPage con barra filtri sincronizzata`
+- [x] `feat(ui-explore): implementa ExploreMapPage ed ExploreListPage con barra filtri sincronizzata`
 - [ ] `feat(ui-explore): implementa MapPreviewCard in sovrimpressione al click sul pin (AC-US01-02)`
 - [ ] `feat(ui-detail): implementa SpaceDetailPage con galleria foto, metriche e calendario disponibilità`
 - [ ] `feat(ui-detail): implementa EventDetailPage con orari di apertura, posizione e info creatore`
@@ -229,6 +229,7 @@
 - [ ] `feat(ui-municipality): implementa MunicipalityDashboardPage con grafici KPI e andamento temporale, mappa densità pop-up (non heatmap check-in) ed export CSV aggregato, con filtro periodo`
 - [ ] `test(e2e-full): esegue regression test sui requisiti in perimetro, RF-12 parziale: AC-US06-02 e afflusso check-in rinviati; verifica filtri, export e accesso esclusivo Ente Pubblico`
 - [ ] `docs(release): compila matrice finale di tracciabilità D1 <-> Spec <-> Test <-> Codice e chiude DoD Sprint 5`
+
 
 
 
