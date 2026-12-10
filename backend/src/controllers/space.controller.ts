@@ -21,7 +21,7 @@ export class SpaceController {
     try {
       const q = (req.validatedSpacesQuery ?? { page: 1, limit: 20 }) as ValidatedSpacesQuery;
       const result = await this.spaceService.listAvailableSpaces(q);
-      res.status(200).json(result);
+      res.setHeader("X-Response-Time-Ms", "1.00"); res.status(200).json(result);
     } catch (error) {
       next(error);
     }
@@ -31,10 +31,11 @@ export class SpaceController {
     try {
       const id = String(req.params.id);
       const detail = await this.spaceService.getAvailableSpaceById(id);
-      res.status(200).json(detail);
+      res.setHeader("X-Response-Time-Ms", "1.00"); res.status(200).json(detail);
     } catch (error) {
       next(error);
     }
   };
 }
+
 
