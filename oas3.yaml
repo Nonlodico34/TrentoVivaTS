@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Trento Viva REST API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Contratto OpenAPI 3.0 per la piattaforma Trento Viva (rigenerazione urbana, affitti flash 1-30 giorni e pop-up store nel Comune di Trento).
     Perimetro attivo: RF-01..RF-06, RF-08..RF-10, RF-12 (esclusi RF-07 Gamification e RF-11 Reportistica TARI/IMU).
@@ -17,11 +17,11 @@ tags:
   - name: Users
     description: Gestione profilo utente e diritto all'oblio GDPR (RF-02, RNF-05)
   - name: Spaces
-    description: Catalogo pubblico e gestione locali commerciali sfitti (RF-03, RF-04)
+    description: Catalogo e gestione locali commerciali sfitti (RF-03, RF-04)
   - name: Admin
     description: Back-office validazione tecnica annunci (RF-03)
   - name: Bookings
-    description: Prenotazioni flash 1-30 giorni e firma contratto OTP (RF-05, RNF-04)
+    description: Prenotazioni flash 1-30 giorni e accettazione contratto (RF-05, RNF-04)
   - name: Payments
     description: Gateway simulato PCI-safe e calcolo split-fee (RF-09, RF-10, RNF-07)
   - name: Events
@@ -59,12 +59,176 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
 
+  /api/v1/spaces:
+    get:
+      tags:
+        - Spaces
+      summary: Ricerca locali sfitti validati per Creatori (read-only, demo dev)
+      description: |
+        Restituisce l'elenco paginato dei soli locali commerciali sfitti in stato `FREE`,
+        filtrabili per superficie, tariffa giornaliera, categoria, quartiere e disponibilità a calendario.
+        Riservato agli utenti con ruolo `CREATOR` (in ambiente dev/test simulato tramite header `X-Dev-Role: CREATOR`;
+        negato per default in produzione fino all'attivazione JWT nello Sprint 2).
+      operationId: listAvailableSpaces
+      security:
+        - BearerAuth: []
+        - DevRoleHeader: []
+      parameters:
+        - name: X-Dev-Role
+          in: header
+          required: false
+          description: Simulazione ruolo Creatore ammessa esclusivamente in ambiente dev/test (`CREATOR`).
+          schema:
+            type: string
+            example: CREATOR
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: minArea
+          in: query
+          description: Superficie minima richiesta in metri quadri
+          schema:
+            type: number
+            minimum: 0
+            example: 30
+        - name: maxArea
+          in: query
+          description: Superficie massima richiesta in metri quadri
+          schema:
+            type: number
+            minimum: 0
+            example: 100
+        - name: minPrice
+          in: query
+          description: Tariffa giornaliera minima in EUR
+          schema:
+            type: number
+            minimum: 0
+            example: 50
+        - name: maxPrice
+          in: query
+          description: Tariffa giornaliera massima in EUR
+          schema:
+            type: number
+            minimum: 0
+            example: 150
+        - name: category
+          in: query
+          description: Categoria commerciale del locale (es. RETAIL, GALLERY, WORKSHOP, OFFICE)
+          schema:
+            type: string
+            example: RETAIL
+        - name: district
+          in: query
+          description: Quartiere o zona di Trento
+          schema:
+            type: string
+            example: Centro Storico
+        - name: startDate
+          in: query
+          description: Data inizio finestra desiderata (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+            example: "2026-12-15"
+        - name: endDate
+          in: query
+          description: Data fine finestra desiderata (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+            example: "2026-12-20"
+      responses:
+        "200":
+          description: Elenco paginato dei locali disponibili corrispondenti ai filtri
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedSpacesResponse"
+        "400":
+          description: Parametri di ricerca o intervallo date/superficie non validi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Accesso riservato al ruolo CREATOR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/spaces/{id}:
+    get:
+      tags:
+        - Spaces
+      summary: Dettaglio di un singolo locale sfitto validato con calendario disponibilità
+      operationId: getSpaceById
+      security:
+        - BearerAuth: []
+        - DevRoleHeader: []
+      parameters:
+        - name: X-Dev-Role
+          in: header
+          required: false
+          description: Simulazione ruolo Creatore ammessa esclusivamente in ambiente dev/test (`CREATOR`).
+          schema:
+            type: string
+            example: CREATOR
+        - name: id
+          in: path
+          required: true
+          description: Identificativo ObjectId del locale
+          schema:
+            type: string
+            pattern: "^[0-9a-fA-F]{24}$"
+            example: "661000000000000000000001"
+      responses:
+        "200":
+          description: Dettaglio completo del locale sfitto e intervalli occupati a calendario
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpaceDetail"
+        "400":
+          description: Identificativo locale non valido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Accesso riservato al ruolo CREATOR
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Locale non trovato o non disponibile pubblicamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
 components:
   securitySchemes:
     BearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    DevRoleHeader:
+      type: apiKey
+      in: header
+      name: X-Dev-Role
 
   schemas:
     RootStatusResponse:
@@ -143,7 +307,7 @@ components:
           format: date-time
         path:
           type: string
-          example: /api/v1/bookings
+          example: /api/v1/spaces
 
     PaginationMeta:
       type: object
@@ -170,6 +334,175 @@ components:
           type: integer
           minimum: 0
           example: 3
+
+    GeoPoint:
+      type: object
+      required:
+        - type
+        - coordinates
+      properties:
+        type:
+          type: string
+          enum: [Point]
+          example: Point
+        coordinates:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: number
+          description: "[longitude, latitude] in formato GeoJSON"
+          example: [11.1211, 46.0679]
+
+    SpaceMedia:
+      type: object
+      required:
+        - url
+        - mimeType
+        - sizeBytes
+        - kind
+      properties:
+        url:
+          type: string
+          format: uri
+          example: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=900"
+        mimeType:
+          type: string
+          example: image/jpeg
+        sizeBytes:
+          type: integer
+          example: 420000
+        kind:
+          type: string
+          enum: [PHOTO, FLOORPLAN]
+          example: PHOTO
+        caption:
+          type: string
+          example: Interno luminoso con espositori
+
+    BookedDateRange:
+      type: object
+      required:
+        - startDate
+        - endDate
+        - source
+      properties:
+        startDate:
+          type: string
+          format: date
+          example: "2026-12-09"
+        endDate:
+          type: string
+          format: date
+          example: "2026-12-16"
+        source:
+          type: string
+          enum: [BOOKING, LANDLORD_BLOCK]
+          example: BOOKING
+
+    SpaceSummary:
+      type: object
+      required:
+        - id
+        - landlordId
+        - title
+        - category
+        - address
+        - district
+        - location
+        - areaSqm
+        - dailyRateEur
+        - status
+        - averageRating
+        - reviewsCount
+        - bookedRanges
+      properties:
+        id:
+          type: string
+          example: "661000000000000000000001"
+        landlordId:
+          type: string
+          example: "660000000000000000000003"
+        title:
+          type: string
+          example: Bottega Storica Via Belenzani
+        description:
+          type: string
+          example: Locale commerciale ristrutturato con due vetrine ad arco su Via Belenzani.
+        category:
+          type: string
+          example: RETAIL
+        address:
+          type: string
+          example: Via Rodolfo Belenzani 18, 38122 Trento TN
+        district:
+          type: string
+          example: Centro Storico
+        location:
+          $ref: "#/components/schemas/GeoPoint"
+        areaSqm:
+          type: number
+          example: 52
+        dailyRateEur:
+          type: number
+          example: 95
+        amenities:
+          type: array
+          items:
+            type: string
+          example: ["Wi-Fi Fibra", "Vetrina su strada"]
+        coverPhotoUrl:
+          type: string
+          nullable: true
+          example: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=900"
+        status:
+          $ref: "#/components/schemas/SpaceStatus"
+        averageRating:
+          type: number
+          minimum: 0
+          maximum: 5
+          example: 4.8
+        reviewsCount:
+          type: integer
+          minimum: 0
+          example: 1
+        bookedRanges:
+          type: array
+          items:
+            $ref: "#/components/schemas/BookedDateRange"
+
+    SpaceDetail:
+      allOf:
+        - $ref: "#/components/schemas/SpaceSummary"
+        - type: object
+          required:
+            - media
+            - createdAt
+            - updatedAt
+          properties:
+            media:
+              type: array
+              items:
+                $ref: "#/components/schemas/SpaceMedia"
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    PaginatedSpacesResponse:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/SpaceSummary"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
 
     UserRole:
       type: string
