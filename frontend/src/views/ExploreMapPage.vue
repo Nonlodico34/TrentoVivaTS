@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted } from "vue";
 import ExploreFilterBar from "@/components/explore/ExploreFilterBar.vue";
+import MapPreviewCard from "@/components/map/MapPreviewCard.vue";
 import TrentoMap from "@/components/map/TrentoMap.vue";
 import { useExploreStore } from "@/stores/explore.store";
 import type { MapPinItem } from "@/types/api.types";
@@ -57,6 +58,11 @@ function handleClearSelection(): void {
         :show-spaces-legend="store.creatorDemoMode && store.isDevEnvironment"
         @select-pin="handleSelectPin"
         @clear-selection="handleClearSelection"
+      />
+      <MapPreviewCard
+        v-if="store.selectedPin"
+        :pin="store.selectedPin"
+        @close="handleClearSelection"
       />
     </div>
   </div>
