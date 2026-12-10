@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 completato e verificato (15/15 commit e Gate superati)** -> **Sprint 1 — Esplorazione Pubblica e Catalogo Locali (demo dev)** (Epica 1.1 completata: 5/5; Epica 1.2 in corso: 1/4)
+- **Stato Avanzamento:** **Sprint 0 completato e verificato (15/15 commit e Gate superati)** -> **Sprint 1 — Esplorazione Pubblica e Catalogo Locali (demo dev)** (Epica 1.1 completata: 5/5; Epica 1.2 in corso: 2/4)
 
 **Nota di perimetro:** RF-12 è parziale: AC-US06-02 (heatmap dei check-in) e metriche di afflusso da gamification restano rinviati insieme a RF-07. RF-11 resta escluso come da AGENTS.md.
 
@@ -69,7 +69,7 @@
 ### Epica 1.2 — Catalogo Pubblico Eventi & Pop-Up Store Attivi
 *Riferimento: RF-01 (guest), RF-06, UC-02, US-01*
 - [x] `docs(epic-1.2): redige intent.md, spec.md e aggiorna oas3.yaml per GET /api/v1/events`
-- [ ] `test(events): scrive test di accettazione (red) per elenco eventi e pop-up attivi, filtro data odierna e dettaglio`
+- [x] `test(events): scrive test di accettazione (red) per elenco eventi e pop-up attivi, filtro data odierna e dettaglio`
 - [ ] `feat(events): implementa EventRepository, EventService e route GET /api/v1/events e GET /api/v1/events/:id`
 - [ ] `feat(events): integra filtri per categoria evento, data odierna (AC-US01-03) e stato attivo`
 
@@ -229,5 +229,6 @@
 - [ ] `feat(ui-municipality): implementa MunicipalityDashboardPage con grafici KPI e andamento temporale, mappa densità pop-up (non heatmap check-in) ed export CSV aggregato, con filtro periodo`
 - [ ] `test(e2e-full): esegue regression test sui requisiti in perimetro, RF-12 parziale: AC-US06-02 e afflusso check-in rinviati; verifica filtri, export e accesso esclusivo Ente Pubblico`
 - [ ] `docs(release): compila matrice finale di tracciabilità D1 <-> Spec <-> Test <-> Codice e chiude DoD Sprint 5`
+
 
 
