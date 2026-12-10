@@ -4,7 +4,7 @@
 
 - **Nuovo progetto (target di sviluppo):**
   `C:\Users\Nonlodico34\Stuff\Coding\JS\TrentoViva`
-  Monorepo **attivo** (ackend/ + rontend/ + specs/ + docs/): destinazione della migrazione e spazio di sviluppo dell'applicazione TypeScript.
+  Monorepo **attivo** (`backend/` + `frontend/` + `specs/` + `docs/`): destinazione della migrazione e spazio di sviluppo dell'applicazione TypeScript.
 
 - **Vecchia versione (sorgente della migrazione):**
   `C:\Users\Nonlodico34\Stuff\Coding\Java\TrentoViva`
@@ -68,4 +68,5 @@
 - **Type-check Vue + TypeScript:** `npm run typecheck` (`vue-tsc -b`)
 - **Build produzione:** `npm run build` (`vue-tsc -b && vite build`)
 - **Avvio sviluppo (porta 5173 con proxy verso `:3000`):** `npm run dev`
+
 
