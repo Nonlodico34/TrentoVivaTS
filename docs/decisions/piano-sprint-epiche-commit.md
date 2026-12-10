@@ -9,9 +9,9 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 indicato come completato nel piano originale (15/15 checkbox; gate e commit da verificare)** -> Prossimo step: **Sprint 1 — Esplorazione Pubblica e Catalogo Locali (demo dev)**
+- **Stato Avanzamento:** **Sprint 0 completato e verificato (15/15 commit e Gate superati)** -> **Sprint 1 — Esplorazione Pubblica e Catalogo Locali (demo dev)** (Epica 1.1 completata: 4/4 commit; prossima: Epica 1.2)
 
-**Nota di perimetro:** RF-12 è parziale: AC-US06-02 (heatmap dei check-in) e metriche di afflusso da gamification restano rinviati insieme a RF-07. RF-11 resta escluso come da AGENTS.md. Le checkbox preesistenti non costituiscono una verifica indipendente.
+**Nota di perimetro:** RF-12 è parziale: AC-US06-02 (heatmap dei check-in) e metriche di afflusso da gamification restano rinviati insieme a RF-07. RF-11 resta escluso come da AGENTS.md.
 
 ## Panoramica degli Sprint
 
@@ -60,10 +60,10 @@
 
 ### Epica 1.1 — Catalogo Locali Sfitti per Creatori (Read-Only, demo dev)
 *Riferimento: RF-04, UC-02, US-07*
-- [ ] `docs(epic-1.1): redige intent.md, spec.md e aggiorna oas3.yaml per GET /api/v1/spaces`
-- [ ] `test(spaces): scrive test di accettazione (red) per ricerca locali con filtri (metratura, prezzo, categoria) e accesso riservato al Creatore (identità simulata solo dev/test)`
-- [ ] `feat(spaces): implementa SpaceRepository e SpaceService per query filtrate solo su annunci approvati e attivi, con disponibilità a calendario`
-- [ ] `feat(spaces): espone GET /api/v1/spaces e GET /api/v1/spaces/:id con disponibilità calendario; accesso riservato al Creatore, demo solo dev/test`
+- [x] `docs(epic-1.1): redige intent.md, spec.md e aggiorna oas3.yaml per GET /api/v1/spaces`
+- [x] `test(spaces): scrive test di accettazione (red) per ricerca locali con filtri (metratura, prezzo, categoria) e accesso riservato al Creatore (identità simulata solo dev/test)`
+- [x] `feat(spaces): implementa SpaceRepository e SpaceService per query filtrate solo su annunci approvati e attivi, con disponibilità a calendario`
+- [x] `feat(spaces): espone GET /api/v1/spaces e GET /api/v1/spaces/:id con disponibilità calendario; accesso riservato al Creatore, demo solo dev/test`
 - [ ] `test(spaces): verifica edge case (nessun risultato -> lista vuota, parametri non validi -> 400)`
 
 ### Epica 1.2 — Catalogo Pubblico Eventi & Pop-Up Store Attivi

@@ -4,25 +4,25 @@ import { SpaceStatus } from "../src/constants/statuses";
 import { SpaceModel } from "../src/models";
 import { runDeterministicSeed } from "../src/scripts/seed";
 import {
-  clearDatabase,
-  setupInMemoryDatabase,
-  teardownInMemoryDatabase
+  clearInMemoryDatabase,
+  startInMemoryReplicaSet,
+  stopInMemoryReplicaSet
 } from "./helpers/dbTestHelper";
 
 describe("Catalogo Locali Sfitti per Creatori — GET /api/v1/spaces (Epica 1.1)", () => {
   const app = createApp();
 
   beforeAll(async () => {
-    await setupInMemoryDatabase();
+    await startInMemoryReplicaSet();
   });
 
   beforeEach(async () => {
-    await clearDatabase();
+    await clearInMemoryDatabase();
     await runDeterministicSeed();
   });
 
   afterAll(async () => {
-    await teardownInMemoryDatabase();
+    await stopInMemoryReplicaSet();
   });
 
   describe("Controllo accessi e modalità demo dev/test (D1 V1.6)", () => {
@@ -179,3 +179,4 @@ describe("Catalogo Locali Sfitti per Creatori — GET /api/v1/spaces (Epica 1.1)
     });
   });
 });
+
