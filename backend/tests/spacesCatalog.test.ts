@@ -139,6 +139,38 @@ describe("Catalogo Locali Sfitti per Creatori — GET /api/v1/spaces (Epica 1.1)
 
       expect(resDate.status).toBe(400);
       expect(resDate.body.code).toBe("VALIDATION_ERROR");
+
+      const resPrice = await request(app)
+        .get("/api/v1/spaces")
+        .set("X-Dev-Role", "CREATOR")
+        .query({ minPrice: 200, maxPrice: 50 });
+
+      expect(resPrice.status).toBe(400);
+      expect(resPrice.body.code).toBe("VALIDATION_ERROR");
+
+      const resLimit = await request(app)
+        .get("/api/v1/spaces")
+        .set("X-Dev-Role", "CREATOR")
+        .query({ limit: 500, page: 0 });
+
+      expect(resLimit.status).toBe(400);
+      expect(resLimit.body.code).toBe("VALIDATION_ERROR");
+    });
+
+    it("restituisce lista vuota 200 OK quando la categoria o il quartiere non hanno corrispondenze", async () => {
+      const res = await request(app)
+        .get("/api/v1/spaces")
+        .set("X-Dev-Role", "CREATOR")
+        .query({ category: "CATEGORIA_INESISTENTE", district: "Quartiere Fantasma" });
+
+      expect(res.status).toBe(200);
+      expect(res.body.data).toEqual([]);
+      expect(res.body.meta).toEqual({
+        page: 1,
+        limit: 20,
+        totalItems: 0,
+        totalPages: 0
+      });
     });
   });
 
@@ -177,6 +209,16 @@ describe("Catalogo Locali Sfitti per Creatori — GET /api/v1/spaces (Epica 1.1)
       expect(res.status).toBe(400);
       expect(res.body.code).toBe("VALIDATION_ERROR");
     });
+
+    it("restituisce 404 SPACE_NOT_FOUND per un ObjectId valido ma inesistente", async () => {
+      const res = await request(app)
+        .get("/api/v1/spaces/661000000000000000009999")
+        .set("X-Dev-Role", "CREATOR");
+
+      expect(res.status).toBe(404);
+      expect(res.body.code).toBe("SPACE_NOT_FOUND");
+    });
   });
 });
+
 
