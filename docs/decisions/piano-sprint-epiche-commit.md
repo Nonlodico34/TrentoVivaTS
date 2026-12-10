@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 completato e verificato (15/15 commit e Gate superati)** -> **Sprint 1 — Esplorazione Pubblica e Catalogo Locali (demo dev)** (Epica 1.1: 5/5; Epica 1.2: 4/4; Epica 1.3 in corso: 7/8)
+- **Stato Avanzamento:** **Sprint 0 completato e verificato (15/15 commit e Gate superati)** -> **Sprint 1 — Esplorazione Pubblica e Catalogo Locali (demo dev)** (Sprint 1 completato al 100% — Epica 1.1: 5/5, Epica 1.2: 4/4, Epica 1.3: 8/8)
 
 **Nota di perimetro:** RF-12 è parziale: AC-US06-02 (heatmap dei check-in) e metriche di afflusso da gamification restano rinviati insieme a RF-07. RF-11 resta escluso come da AGENTS.md.
 
@@ -82,7 +82,7 @@
 - [x] `feat(ui-detail): implementa EventDetailPage con orari di apertura, posizione e info creatore`
 - [x] `perf(explore): ottimizza payload geospaziale e misura tempi di risposta mappa (RNF-06; soglia da concordare)`
 - [x] `test(e2e-explore): verifica flusso Guest mappa eventi -> dettaglio evento e flusso catalogo locali con Creatore demo; nega accesso Guest ai locali`
-- [ ] `docs(sprint-1): aggiorna oas3.yaml, matrice tracciabilità e verifica DoD Sprint 1`
+- [x] `docs(sprint-1): aggiorna oas3.yaml, matrice tracciabilità e verifica DoD Sprint 1`
 
 ---
 
@@ -229,6 +229,7 @@
 - [ ] `feat(ui-municipality): implementa MunicipalityDashboardPage con grafici KPI e andamento temporale, mappa densità pop-up (non heatmap check-in) ed export CSV aggregato, con filtro periodo`
 - [ ] `test(e2e-full): esegue regression test sui requisiti in perimetro, RF-12 parziale: AC-US06-02 e afflusso check-in rinviati; verifica filtri, export e accesso esclusivo Ente Pubblico`
 - [ ] `docs(release): compila matrice finale di tracciabilità D1 <-> Spec <-> Test <-> Codice e chiude DoD Sprint 5`
+
 
 
 
