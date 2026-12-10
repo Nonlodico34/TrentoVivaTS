@@ -16,6 +16,8 @@ export interface ExploreFilters {
   maxPrice: string;
 }
 
+export const RNF06_MAP_RESPONSE_TARGET_MS = 250;
+
 export const useExploreStore = defineStore("explore", () => {
   const isDevEnvironment = Boolean(import.meta.env.DEV);
   const creatorDemoMode = ref<boolean>(false);
@@ -26,6 +28,7 @@ export const useExploreStore = defineStore("explore", () => {
   const errorMessage = ref<string | null>(null);
   const lastFetchDurationMs = ref<number | null>(null);
   const selectedPin = ref<MapPinItem | null>(null);
+  let activeAbortController: AbortController | null = null;
 
   const filters = ref<ExploreFilters>({
     category: "",
@@ -33,6 +36,13 @@ export const useExploreStore = defineStore("explore", () => {
     todayOnly: false,
     minArea: "",
     maxPrice: ""
+  });
+
+  const isWithinRnf06Threshold = computed<boolean>(() => {
+    if (lastFetchDurationMs.value === null) {
+      return true;
+    }
+    return lastFetchDurationMs.value <= RNF06_MAP_RESPONSE_TARGET_MS;
   });
 
   function setCreatorDemoMode(enabled: boolean): void {
@@ -106,6 +116,12 @@ export const useExploreStore = defineStore("explore", () => {
   });
 
   async function fetchExploreData(): Promise<void> {
+    if (activeAbortController) {
+      activeAbortController.abort();
+    }
+    const controller = new AbortController();
+    activeAbortController = controller;
+
     loading.value = true;
     errorMessage.value = null;
     const t0 = performance.now();
@@ -120,7 +136,7 @@ export const useExploreStore = defineStore("explore", () => {
 
       const eventsPromise = httpClient.get<PaginatedResponse<EventSummary>>(
         "/api/v1/events",
-        { query: eventQuery }
+        { query: eventQuery, signal: controller.signal }
       );
 
       if (creatorDemoMode.value && isDevEnvironment) {
@@ -136,7 +152,8 @@ export const useExploreStore = defineStore("explore", () => {
           "/api/v1/spaces",
           {
             query: spaceQuery,
-            headers: { "X-Dev-Role": "CREATOR" }
+            headers: { "X-Dev-Role": "CREATOR" },
+            signal: controller.signal
           }
         );
 
@@ -157,15 +174,21 @@ export const useExploreStore = defineStore("explore", () => {
       ) {
         selectedPin.value = null;
       }
+      lastFetchDurationMs.value = Math.round(performance.now() - t0);
     } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
       if (err instanceof HttpClientError) {
         errorMessage.value = err.message;
       } else {
         errorMessage.value = "Errore imprevisto durante il caricamento dei dati di esplorazione.";
       }
     } finally {
-      lastFetchDurationMs.value = Math.round(performance.now() - t0);
-      loading.value = false;
+      if (activeAbortController === controller) {
+        loading.value = false;
+        activeAbortController = null;
+      }
     }
   }
 
@@ -177,6 +200,7 @@ export const useExploreStore = defineStore("explore", () => {
     loading,
     errorMessage,
     lastFetchDurationMs,
+    isWithinRnf06Threshold,
     selectedPin,
     filters,
     mapPins,

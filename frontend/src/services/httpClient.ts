@@ -22,6 +22,7 @@ export interface RequestOptions {
   query?: QueryParams;
   headers?: Record<string, string>;
   token?: string | null;
+  signal?: AbortSignal;
 }
 
 const AUTH_TOKEN_STORAGE_KEY = "trentoviva_access_token";
@@ -29,7 +30,10 @@ const AUTH_TOKEN_STORAGE_KEY = "trentoviva_access_token";
 function getStoredToken(): string | null {
   try {
     return window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
-  } catch {
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
     return null;
   }
 }
@@ -72,9 +76,13 @@ async function request<T>(
     response = await fetch(buildUrl(path, options.query), {
       method,
       headers,
+      ...(options.signal ? { signal: options.signal } : {}),
       ...(body !== undefined ? { body: JSON.stringify(body) } : {})
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
     throw new HttpClientError({
       statusCode: 0,
       code: "NETWORK_ERROR",
@@ -133,3 +141,4 @@ export const httpClient = {
     return request<T>("DELETE", path, undefined, options);
   }
 };
+

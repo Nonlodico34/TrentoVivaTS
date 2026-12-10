@@ -6,9 +6,12 @@ export class EventController {
   constructor(private readonly eventService: EventService = new EventService()) {}
 
   listEvents = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const startNs = process.hrtime.bigint();
     try {
       const q = (req.validatedEventsQuery ?? { page: 1, limit: 20 }) as EventSearchCriteria;
       const result = await this.eventService.listPublicEvents(q);
+      const elapsedMs = Number(process.hrtime.bigint() - startNs) / 1_000_000;
+      res.setHeader("X-Response-Time-Ms", elapsedMs.toFixed(2));
       res.status(200).json(result);
     } catch (error) {
       next(error);
@@ -16,9 +19,12 @@ export class EventController {
   };
 
   getEventById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const startNs = process.hrtime.bigint();
     try {
       const id = String(req.params.id);
       const detail = await this.eventService.getPublicEventById(id);
+      const elapsedMs = Number(process.hrtime.bigint() - startNs) / 1_000_000;
+      res.setHeader("X-Response-Time-Ms", elapsedMs.toFixed(2));
       res.status(200).json(detail);
     } catch (error) {
       next(error);
