@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Trento Viva REST API
-  version: 0.2.0
+  version: 0.3.0
   description: |
     Contratto OpenAPI 3.0 per la piattaforma Trento Viva (rigenerazione urbana, affitti flash 1-30 giorni e pop-up store nel Comune di Trento).
     Perimetro attivo: RF-01..RF-06, RF-08..RF-10, RF-12 (esclusi RF-07 Gamification e RF-11 Reportistica TARI/IMU).
@@ -214,6 +214,110 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
           description: Locale non trovato o non disponibile pubblicamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/events:
+    get:
+      tags:
+        - Events
+      summary: Elenco pubblico eventi e pop-up store attivi a Trento (Guest)
+      description: |
+        Endpoint pubblico accessibile senza autenticazione (`GUEST`).
+        Restituisce gli eventi pubblicati (`isPublished: true`) collegati a prenotazioni valide,
+        con filtri per categoria, quartiere e data odierna (`todayOnly=true`, AC-US01-03).
+      operationId: listPublicEvents
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: category
+          in: query
+          description: Categoria evento/pop-up (es. ARTIGIANATO, DESIGN, CULTURA, FOOD)
+          schema:
+            type: string
+            example: ARTIGIANATO
+        - name: district
+          in: query
+          description: Quartiere o zona di Trento
+          schema:
+            type: string
+            example: Centro Storico
+        - name: date
+          in: query
+          description: Filtra eventi attivi nella data specificata (YYYY-MM-DD)
+          schema:
+            type: string
+            format: date
+            example: "2026-12-10"
+        - name: todayOnly
+          in: query
+          description: Se true, restituisce solo gli eventi attivi nella giornata odierna (AC-US01-03)
+          schema:
+            type: boolean
+            default: false
+        - name: includePast
+          in: query
+          description: Se false (default), esclude gli eventi già conclusi prima di oggi
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Elenco paginato degli eventi e pop-up attivi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaginatedEventsResponse"
+        "400":
+          description: Parametri di ricerca non validi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/events/{id}:
+    get:
+      tags:
+        - Events
+      summary: Dettaglio pubblico di un evento o pop-up store attivo
+      operationId: getPublicEventById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Identificativo ObjectId dell'evento
+          schema:
+            type: string
+            pattern: "^[0-9a-fA-F]{24}$"
+            example: "664000000000000000000001"
+      responses:
+        "200":
+          description: Scheda pubblica completa dell'evento o pop-up store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EventDetail"
+        "400":
+          description: Identificativo evento non valido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Evento non trovato o non pubblicato
           content:
             application/json:
               schema:
@@ -504,6 +608,146 @@ components:
         meta:
           $ref: "#/components/schemas/PaginationMeta"
 
+    EventCreatorSummary:
+      type: object
+      required:
+        - id
+        - fullName
+      properties:
+        id:
+          type: string
+          example: "660000000000000000000005"
+        fullName:
+          type: string
+          example: Chiara Zanella
+        organizationName:
+          type: string
+          nullable: true
+          example: Atelier Dolomiti Design
+
+    EventSpaceSummary:
+      type: object
+      required:
+        - id
+        - title
+        - address
+        - district
+      properties:
+        id:
+          type: string
+          example: "661000000000000000000001"
+        title:
+          type: string
+          example: Bottega Storica Via Belenzani
+        address:
+          type: string
+          example: Via Rodolfo Belenzani 18, 38122 Trento TN
+        district:
+          type: string
+          example: Centro Storico
+
+    EventSummary:
+      type: object
+      required:
+        - id
+        - bookingId
+        - spaceId
+        - creatorId
+        - title
+        - description
+        - category
+        - openingHours
+        - address
+        - district
+        - location
+        - startDate
+        - endDate
+        - isPublished
+        - isActiveToday
+      properties:
+        id:
+          type: string
+          example: "664000000000000000000001"
+        bookingId:
+          type: string
+          example: "662000000000000000000001"
+        spaceId:
+          type: string
+          example: "661000000000000000000001"
+        creatorId:
+          type: string
+          example: "660000000000000000000005"
+        title:
+          type: string
+          example: Pop-Up Atelier Dolomiti — Ceramica e Legno Alpino
+        description:
+          type: string
+        category:
+          type: string
+          example: ARTIGIANATO
+        openingHours:
+          type: string
+          example: "10:00 - 19:30"
+        coverImageUrl:
+          type: string
+          nullable: true
+        address:
+          type: string
+          example: Via Rodolfo Belenzani 18, 38122 Trento TN
+        district:
+          type: string
+          example: Centro Storico
+        location:
+          $ref: "#/components/schemas/GeoPoint"
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        isPublished:
+          type: boolean
+          example: true
+        isActiveToday:
+          type: boolean
+          example: true
+
+    EventDetail:
+      allOf:
+        - $ref: "#/components/schemas/EventSummary"
+        - type: object
+          required:
+            - creator
+            - space
+            - createdAt
+            - updatedAt
+          properties:
+            creator:
+              $ref: "#/components/schemas/EventCreatorSummary"
+              nullable: true
+            space:
+              $ref: "#/components/schemas/EventSpaceSummary"
+              nullable: true
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+
+    PaginatedEventsResponse:
+      type: object
+      required:
+        - data
+        - meta
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/EventSummary"
+        meta:
+          $ref: "#/components/schemas/PaginationMeta"
+
     UserRole:
       type: string
       enum:
@@ -541,3 +785,5 @@ components:
         - FAILED
         - TIMEOUT
         - REFUNDED
+
+
