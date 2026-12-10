@@ -60,3 +60,105 @@ export interface HealthResponse {
   database: "disconnected" | "connected" | "connecting" | "disconnecting";
   timestamp: string;
 }
+
+export interface GeoPoint {
+  type: "Point";
+  coordinates: [number, number]; // [longitude, latitude]
+}
+
+export interface BookedDateRange {
+  startDate: string;
+  endDate: string;
+  source: "BOOKING" | "LANDLORD_BLOCK";
+}
+
+export interface SpaceMediaItem {
+  url: string;
+  mimeType: string;
+  sizeBytes: number;
+  kind: "PHOTO" | "FLOORPLAN";
+  caption?: string;
+}
+
+export interface SpaceSummary {
+  id: string;
+  landlordId: string;
+  title: string;
+  description: string;
+  category: string;
+  address: string;
+  district: string;
+  location: GeoPoint;
+  areaSqm: number;
+  dailyRateEur: number;
+  amenities: string[];
+  coverPhotoUrl: string | null;
+  status: SpaceStatus;
+  averageRating: number;
+  reviewsCount: number;
+  bookedRanges: BookedDateRange[];
+}
+
+export interface SpaceDetail extends SpaceSummary {
+  media: SpaceMediaItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EventCreatorSummary {
+  id: string;
+  fullName: string;
+  organizationName: string | null;
+}
+
+export interface EventSpaceSummary {
+  id: string;
+  title: string;
+  address: string;
+  district: string;
+}
+
+export interface EventSummary {
+  id: string;
+  bookingId: string;
+  spaceId: string;
+  creatorId: string;
+  title: string;
+  description: string;
+  category: string;
+  openingHours: string;
+  coverImageUrl: string | null;
+  address: string;
+  district: string;
+  location: GeoPoint;
+  startDate: string;
+  endDate: string;
+  isPublished: boolean;
+  isActiveToday: boolean;
+}
+
+export interface EventDetail extends EventSummary {
+  creator: EventCreatorSummary | null;
+  space: EventSpaceSummary | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type MapPinKind = "EVENT" | "SPACE";
+
+export interface MapPinItem {
+  id: string;
+  kind: MapPinKind;
+  title: string;
+  subtitle: string;
+  category: string;
+  address: string;
+  district: string;
+  latitude: number;
+  longitude: number;
+  badgeText: string;
+  coverImageUrl: string | null;
+  detailRoute: string;
+  metaPrimary: string;
+  metaSecondary: string;
+}
