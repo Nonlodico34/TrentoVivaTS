@@ -40,6 +40,10 @@ export interface PaginatedEventRecords {
   limit: number;
 }
 
+function escapeRegex(raw: string): string {
+  return raw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 export function startOfUtcDay(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, 0, 0, 0));
 }
@@ -54,9 +58,33 @@ export function computeIsActiveOnDay(startDate: Date, endDate: Date, dayStart: D
 
 export class EventRepository {
   async findPublicEvents(criteria: EventSearchCriteria): Promise<PaginatedEventRecords> {
+    const now = new Date();
+    const todayStart = startOfUtcDay(now);
+    const todayEnd = endOfUtcDay(now);
+
     const filter: FilterQuery<IEvent> = {
       isPublished: true
     };
+
+    if (criteria.category) {
+      filter.category = new RegExp(`^${escapeRegex(criteria.category.trim())}$`, "i");
+    }
+
+    if (criteria.district) {
+      filter.district = new RegExp(escapeRegex(criteria.district.trim()), "i");
+    }
+
+    if (criteria.date) {
+      const targetStart = startOfUtcDay(criteria.date);
+      const targetEnd = endOfUtcDay(criteria.date);
+      filter.startDate = { $lte: targetEnd };
+      filter.endDate = { $gte: targetStart };
+    } else if (criteria.todayOnly) {
+      filter.startDate = { $lte: todayEnd };
+      filter.endDate = { $gte: todayStart };
+    } else if (!criteria.includePast) {
+      filter.endDate = { $gte: todayStart };
+    }
 
     const candidateEvents = await EventModel.find(filter)
       .sort({ startDate: 1, createdAt: -1, _id: 1 })
@@ -84,9 +112,6 @@ export class EventRepository {
       .exec();
 
     const validBookingSet = new Set(validBookings.map((b) => b._id.toString()));
-    const now = new Date();
-    const todayStart = startOfUtcDay(now);
-    const todayEnd = endOfUtcDay(now);
 
     const activeRecords: EnrichedEventRecord[] = [];
     for (const ev of candidateEvents) {
