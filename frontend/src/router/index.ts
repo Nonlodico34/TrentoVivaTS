@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from "vue-router";
+import EventDetailPage from "@/views/EventDetailPage.vue";
 import ExploreListPage from "@/views/ExploreListPage.vue";
 import ExploreMapPage from "@/views/ExploreMapPage.vue";
 import SpaceDetailPage from "@/views/SpaceDetailPage.vue";
@@ -15,6 +16,11 @@ const router = createRouter({
       path: "/explore/list",
       name: "explore-list",
       component: ExploreListPage
+    },
+    {
+      path: "/events/:id",
+      name: "event-detail",
+      component: EventDetailPage
     },
     {
       path: "/spaces/:id",
