@@ -4,6 +4,7 @@ export enum ErrorCode {
   FORBIDDEN = "FORBIDDEN",
   NOT_FOUND = "NOT_FOUND",
   SPACE_NOT_FOUND = "SPACE_NOT_FOUND",
+  EVENT_NOT_FOUND = "EVENT_NOT_FOUND",
   CONFLICT = "CONFLICT",
   DOUBLE_BOOKING = "DOUBLE_BOOKING",
   PAYMENT_FAILED = "PAYMENT_FAILED",
@@ -15,3 +16,4 @@ export interface ErrorDetail {
   field: string;
   message: string;
 }
+
