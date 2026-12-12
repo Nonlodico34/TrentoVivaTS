@@ -8,6 +8,7 @@ export interface IUser extends Document {
   googleId?: string;
   fullName: string;
   role: UserRole;
+  roles: UserRole[];
   phone?: string;
   avatarUrl?: string;
   bio?: string;
@@ -51,6 +52,11 @@ const userSchema = new Schema<IUser>(
       enum: ALL_USER_ROLES,
       required: true,
       default: UserRole.CITIZEN
+    },
+    roles: {
+      type: [String],
+      enum: ALL_USER_ROLES,
+      default: [UserRole.CITIZEN]
     },
     phone: {
       type: String,
@@ -103,8 +109,18 @@ const userSchema = new Schema<IUser>(
   }
 );
 
+userSchema.pre("validate", function normalizeRoles(next) {
+  const current = Array.isArray(this.roles) && this.roles.length > 0 ? this.roles : [this.role];
+  const unique = Array.from(new Set<UserRole>(current));
+  if (!unique.includes(this.role)) {
+    unique.unshift(this.role);
+  }
+  this.roles = unique;
+  next();
+});
+
 userSchema.index({ email: 1 }, { unique: true });
 userSchema.index({ role: 1 });
+userSchema.index({ roles: 1 });
 
 export const UserModel = mongoose.model<IUser>("User", userSchema);
-

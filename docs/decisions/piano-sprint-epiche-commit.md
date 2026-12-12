@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 (15/15) e Sprint 1 (17/17) completati** -> **Sprint 2 — Identità, Autenticazione, RBAC & Profilo GDPR** (in corso: Epica 2.1 — 2/5)
+- **Stato Avanzamento:** **Sprint 0 (15/15) e Sprint 1 (17/17) completati** -> **Sprint 2 — Identità, Autenticazione, RBAC & Profilo GDPR** (in corso: Epica 2.1 — 3/5)
 
 **Nota di perimetro:** RF-12 è parziale: AC-US06-02 (heatmap dei check-in) e metriche di afflusso da gamification restano rinviati insieme a RF-07. RF-11 resta escluso come da AGENTS.md.
 
@@ -93,7 +93,7 @@
 *Riferimento: RF-01, RF-02, UC-01, RNF-05*
 - [x] `docs(epic-2.1): redige intent.md, spec.md e aggiorna oas3.yaml per /api/v1/auth/*`
 - [x] `test(auth): scrive test di accettazione (red) per registrazione, email duplicata, login valido, credenziali errate (401), recupero password e ruoli cumulabili`
-- [ ] `feat(auth): implementa password hashing (Argon2id/bcrypt) e generazione token JWT access/refresh`
+- [x] `feat(auth): implementa password hashing (Argon2id/bcrypt) e generazione token JWT access/refresh`
 - [ ] `feat(auth): implementa POST /api/v1/auth/register e POST /api/v1/auth/login con email univoca, ruolo base e divieto di autoassegnazione ruoli istituzionali`
 - [ ] `feat(auth): implementa flusso recupero password via email con token monouso a scadenza`
 
