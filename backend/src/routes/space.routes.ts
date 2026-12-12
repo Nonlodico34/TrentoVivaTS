@@ -2,6 +2,7 @@ import { NextFunction, Request, Response, Router } from "express";
 import { z, ZodError } from "zod";
 import { SpaceController, ValidatedSpacesQuery } from "../controllers/space.controller";
 import { ApiError } from "../errors/ApiError";
+import { optionalJwt } from "../middlewares/authenticateJwt";
 import { requireCreatorCatalogAccess } from "../middlewares/creatorCatalogGuard";
 import { validateRequest } from "../middlewares/validateRequest";
 
@@ -152,7 +153,7 @@ export function createSpaceRouter(
 ): Router {
   const router = Router();
 
-  router.use(requireCreatorCatalogAccess);
+  router.use(optionalJwt, requireCreatorCatalogAccess);
 
   router.get("/", validateListSpacesQuery, controller.listSpaces);
   router.get(
