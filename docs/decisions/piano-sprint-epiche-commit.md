@@ -147,7 +147,7 @@
 ### Epica 3.3 — Dashboard Proprietario, Notifiche & Console Validazione Admin (Frontend)
 *Riferimento: RF-03, US-02, US-05, MU-Fig.2, RNF-02*
 - [x] `feat(ui-landlord): implementa LandlordDashboardPage e LandlordSpacesPage con badge stato annuncio e azioni sospendi/riattiva/elimina`
-- [ ] `feat(ui-landlord): implementa AddSpacePage ed EditSpacePage con componente MediaDropzone (foto, planimetrie, documentazione tecnica)`
+- [x] `feat(ui-landlord): implementa AddSpacePage ed EditSpacePage con componente MediaDropzone (foto, planimetrie, documentazione tecnica)`
 - [ ] `feat(ui-admin): implementa AdminSpaceValidationPage per revisione documenti e approvazione/rifiuto motivato`
 - [ ] `feat(ui-notifications): implementa centro notifiche in AppShell per avvisi nuovo inserimento Admin ed esito validazione Proprietario`
 - [ ] `feat(ui-common): integra ConfirmModal e StatusBadge riutilizzabili per cambi di stato locali`

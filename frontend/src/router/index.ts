@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { roleNavigationGuard } from "@/router/roleGuard";
 import AccountSettingsPage from "@/views/AccountSettingsPage.vue";
+import AddSpacePage from "@/views/AddSpacePage.vue";
+import EditSpacePage from "@/views/EditSpacePage.vue";
 import EventDetailPage from "@/views/EventDetailPage.vue";
 import ExploreListPage from "@/views/ExploreListPage.vue";
 import ExploreMapPage from "@/views/ExploreMapPage.vue";
@@ -45,6 +47,18 @@ const router = createRouter({
       path: "/landlord/spaces",
       name: "landlord-spaces",
       component: LandlordSpacesPage,
+      meta: { requiresAuth: true, allowedRoles: ["LANDLORD"] }
+    },
+    {
+      path: "/landlord/spaces/new",
+      name: "landlord-space-create",
+      component: AddSpacePage,
+      meta: { requiresAuth: true, allowedRoles: ["LANDLORD"] }
+    },
+    {
+      path: "/landlord/spaces/:id/edit",
+      name: "landlord-space-edit",
+      component: EditSpacePage,
       meta: { requiresAuth: true, allowedRoles: ["LANDLORD"] }
     },
     {
