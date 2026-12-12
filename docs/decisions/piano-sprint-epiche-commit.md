@@ -149,7 +149,7 @@
 - [x] `feat(ui-landlord): implementa LandlordDashboardPage e LandlordSpacesPage con badge stato annuncio e azioni sospendi/riattiva/elimina`
 - [x] `feat(ui-landlord): implementa AddSpacePage ed EditSpacePage con componente MediaDropzone (foto, planimetrie, documentazione tecnica)`
 - [x] `feat(ui-admin): implementa AdminSpaceValidationPage per revisione documenti e approvazione/rifiuto motivato`
-- [ ] `feat(ui-notifications): implementa centro notifiche in AppShell per avvisi nuovo inserimento Admin ed esito validazione Proprietario`
+- [x] `feat(ui-notifications): implementa centro notifiche in AppShell per avvisi nuovo inserimento Admin ed esito validazione Proprietario`
 - [ ] `feat(ui-common): integra ConfirmModal e StatusBadge riutilizzabili per cambi di stato locali`
 - [ ] `test(e2e-spaces): verifica flusso completo Proprietario inserisce -> Admin approva -> Locale visibile sulla mappa del Creatore, notifica inserimento/esito e verifica rifiuto motivato`
 - [ ] `docs(sprint-3): aggiorna oas3.yaml e chiude DoD Sprint 3`

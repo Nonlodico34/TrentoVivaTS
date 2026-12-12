@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { RouterLink, useRouter } from "vue-router";
+import NotificationCenter from "@/components/layout/NotificationCenter.vue";
 import { useAuthStore } from "@/stores/auth.store";
 import { useExploreStore } from "@/stores/explore.store";
 import type { UserRole } from "@/types/api.types";
@@ -65,6 +66,7 @@ async function handleLogout(): Promise<void> {
           <RouterLink to="/account" data-testid="nav-account-link">
             Account ({{ authStore.user.fullName }})
           </RouterLink>
+          <NotificationCenter />
           <span class="role-badges" data-testid="active-role-badges">
             <span v-for="label in formattedRoles" :key="label" class="role-chip">
               {{ label }}
