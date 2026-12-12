@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
+import StarRating from "@/components/common/StarRating.vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
 import type { PublicUserProfile } from "@/types/api.types";
 
@@ -39,153 +40,58 @@ watch(
 </script>
 
 <template>
-  <div class="public-profile-page" data-testid="public-profile-page">
-    <nav class="breadcrumb">
-      <RouterLink to="/">← Torna alla mappa di Trento</RouterLink>
+  <div class="mx-auto" style="max-width: 740px" data-testid="public-profile-page">
+    <nav aria-label="Breadcrumb" class="mb-3">
+      <RouterLink to="/" class="small text-primary fw-semibold text-decoration-none">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true" /> Torna alla mappa di Trento
+      </RouterLink>
     </nav>
 
-    <div v-if="loading" class="state-box">Caricamento profilo pubblico...</div>
+    <div v-if="loading" class="tv-card p-5 text-center text-secondary">
+      <div class="spinner-border text-primary mb-2" role="status" />
+      <div>Caricamento profilo pubblico...</div>
+    </div>
 
-    <div v-else-if="errorMessage" class="error-box" role="alert">{{ errorMessage }}</div>
+    <div v-else-if="errorMessage" class="tv-card p-4 border border-danger-subtle text-center text-danger" role="alert">
+      {{ errorMessage }}
+    </div>
 
-    <article v-else-if="profile" class="profile-card">
-      <header class="profile-header">
+    <article v-else-if="profile" class="tv-card p-4 p-md-5">
+      <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-4 border-bottom">
         <div>
-          <div class="roles-row">
-            <span v-for="r in profile.roles" :key="r" class="role-badge">{{ r }}</span>
+          <div class="d-flex flex-wrap gap-2 mb-2">
+            <span
+              v-for="r in profile.roles"
+              :key="r"
+              class="badge bg-primary-subtle text-primary"
+            >
+              {{ r }}
+            </span>
           </div>
-          <h1>{{ profile.displayName }}</h1>
-          <p class="member-since">
+          <h1 class="h3 fw-bold mb-1">{{ profile.displayName }}</h1>
+          <p class="small text-secondary mb-0">
             Membro Trento Viva dal {{ new Date(profile.memberSince).toLocaleDateString("it-IT") }}
           </p>
         </div>
 
-        <div class="rating-box">
-          <span class="rating-score">
+        <div class="bg-light border rounded-3 px-3 py-2 text-end">
+          <div class="fw-bold text-primary fs-5">
             {{ profile.reviewsCount > 0 ? `${profile.averageRating.toFixed(1)} / 5` : "N.D." }}
-          </span>
-          <span class="rating-count">
-            {{ profile.reviewsCount }} {{ profile.reviewsCount === 1 ? "recensione" : "recensioni" }}
-          </span>
+          </div>
+          <StarRating :rating="profile.averageRating" :count="profile.reviewsCount" />
         </div>
       </header>
 
-      <p v-if="profile.bio" class="bio-text">{{ profile.bio }}</p>
-      <p v-else class="muted-text">Nessuna descrizione pubblica inserita.</p>
+      <div class="my-4">
+        <p v-if="profile.bio" class="text-secondary lh-lg mb-0">{{ profile.bio }}</p>
+        <p v-else class="text-secondary small mb-0">Nessuna descrizione pubblica inserita.</p>
+      </div>
 
-      <p class="privacy-note">
+      <p class="pt-3 border-top small text-secondary mb-0">
+        <i class="bi bi-shield-lock me-1 text-primary" aria-hidden="true" />
         Scheda pubblica minimale (Privacy by Design): email, telefono e dati fiscali non
         sono mai esposti pubblicamente.
       </p>
     </article>
   </div>
 </template>
-
-<style scoped lang="scss">
-.public-profile-page {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 16px 0;
-}
-
-.breadcrumb {
-  margin-bottom: 14px;
-
-  a {
-    color: #0f766e;
-    text-decoration: none;
-    font-weight: 600;
-  }
-}
-
-.profile-card {
-  background: #ffffff;
-  border: 1px solid #d8dee9;
-  border-radius: 14px;
-  padding: 24px;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-}
-
-.profile-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid #e2e8f0;
-
-  h1 {
-    margin: 8px 0 4px;
-    font-size: 1.6rem;
-    color: #0f172a;
-  }
-}
-
-.roles-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.role-badge {
-  background: #ccfbf1;
-  color: #115e59;
-  font-size: 0.76rem;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 999px;
-}
-
-.member-since {
-  margin: 0;
-  font-size: 0.86rem;
-  color: #64748b;
-}
-
-.rating-box {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 10px 14px;
-  text-align: right;
-}
-
-.rating-score {
-  display: block;
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: #0f766e;
-}
-
-.rating-count {
-  font-size: 0.8rem;
-  color: #475569;
-}
-
-.bio-text {
-  line-height: 1.6;
-  color: #334155;
-}
-
-.muted-text {
-  color: #64748b;
-  font-size: 0.9rem;
-}
-
-.privacy-note {
-  margin-top: 18px;
-  padding-top: 12px;
-  border-top: 1px dashed #cbd5e1;
-  font-size: 0.82rem;
-  color: #64748b;
-}
-
-.state-box,
-.error-box {
-  background: #ffffff;
-  border: 1px solid #d8dee9;
-  border-radius: 12px;
-  padding: 24px;
-  text-align: center;
-}
-</style>

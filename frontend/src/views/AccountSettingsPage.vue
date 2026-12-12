@@ -76,93 +76,151 @@ async function handleDeleteGdpr(): Promise<void> {
 </script>
 
 <template>
-  <div class="account-page" data-testid="account-settings-page">
-    <section v-if="authStore.user" class="account-card">
-      <h1>Impostazioni Account & Profilo</h1>
-      <p class="subtitle">
-        Email registrata: <strong>{{ authStore.user.email }}</strong> · Ruoli attivi:
-        <strong>{{ authStore.activeRoles.join(", ") }}</strong>
-      </p>
+  <div class="mx-auto" style="max-width: 820px" data-testid="account-settings-page">
+    <section v-if="authStore.user" class="tv-card p-4 p-md-5">
+      <div class="pb-3 mb-4 border-bottom">
+        <h1 class="h3 fw-bold mb-1">Impostazioni Account & Profilo</h1>
+        <p class="text-secondary small mb-0">
+          Email registrata: <strong class="text-dark">{{ authStore.user.email }}</strong> •
+          Ruoli attivi: <strong class="text-primary">{{ authStore.activeRoles.join(", ") }}</strong>
+        </p>
+      </div>
 
-      <div v-if="authStore.errorMessage" class="alert-error" role="alert">
+      <div v-if="authStore.errorMessage" class="alert alert-danger py-2 px-3 small" role="alert">
         {{ authStore.errorMessage }}
       </div>
-      <div v-if="successMessage" class="alert-success" role="status">
+      <div v-if="successMessage" class="alert alert-success py-2 px-3 small" role="status">
         {{ successMessage }}
       </div>
 
-      <form class="profile-form" @submit.prevent="handleSaveProfile">
-        <div class="grid-two">
-          <div class="form-field">
-            <label for="acc-fullname">Nome Completo</label>
-            <input id="acc-fullname" v-model="fullName" type="text" required minlength="2" />
+      <form class="d-flex flex-column gap-3" @submit.prevent="handleSaveProfile">
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label for="acc-fullname" class="form-label small fw-semibold mb-1">Nome Completo</label>
+            <input
+              id="acc-fullname"
+              v-model="fullName"
+              type="text"
+              class="form-control"
+              required
+              minlength="2"
+            />
           </div>
 
-          <div class="form-field">
-            <label for="acc-phone">Telefono</label>
-            <input id="acc-phone" v-model="phone" type="tel" placeholder="+39 0461 000000" />
+          <div class="col-12 col-md-6">
+            <label for="acc-phone" class="form-label small fw-semibold mb-1">Telefono</label>
+            <input
+              id="acc-phone"
+              v-model="phone"
+              type="tel"
+              class="form-control"
+              placeholder="+39 0461 000000"
+            />
           </div>
 
-          <div class="form-field">
-            <label for="acc-org">Organizzazione / Brand</label>
-            <input id="acc-org" v-model="organizationName" type="text" />
+          <div class="col-12 col-md-6">
+            <label for="acc-org" class="form-label small fw-semibold mb-1">Organizzazione / Brand</label>
+            <input id="acc-org" v-model="organizationName" type="text" class="form-control" />
           </div>
 
-          <div class="form-field">
-            <label for="acc-vat">Codice Fiscale / Partita IVA</label>
-            <input id="acc-vat" v-model="vatOrTaxCode" type="text" />
+          <div class="col-12 col-md-6">
+            <label for="acc-vat" class="form-label small fw-semibold mb-1">
+              Codice Fiscale / Partita IVA
+            </label>
+            <input id="acc-vat" v-model="vatOrTaxCode" type="text" class="form-control" />
           </div>
         </div>
 
-        <div class="form-field">
-          <label for="acc-avatar">URL Avatar</label>
-          <input id="acc-avatar" v-model="avatarUrl" type="url" placeholder="https://..." />
+        <div>
+          <label for="acc-avatar" class="form-label small fw-semibold mb-1">URL Avatar</label>
+          <input
+            id="acc-avatar"
+            v-model="avatarUrl"
+            type="url"
+            class="form-control"
+            placeholder="https://..."
+          />
         </div>
 
-        <div class="form-field">
-          <label for="acc-bio">Bio professionale</label>
-          <textarea id="acc-bio" v-model="bio" rows="3" maxlength="500"></textarea>
+        <div>
+          <label for="acc-bio" class="form-label small fw-semibold mb-1">Bio professionale</label>
+          <textarea
+            id="acc-bio"
+            v-model="bio"
+            rows="3"
+            maxlength="500"
+            class="form-control"
+          ></textarea>
         </div>
 
         <div
           v-if="!authStore.hasRole('CREATOR') || !authStore.hasRole('LANDLORD')"
-          class="upgrade-box"
+          id="roles"
+          class="bg-primary-subtle border border-primary-subtle rounded-4 p-3 p-md-4 d-flex flex-column gap-2"
         >
-          <h2>Attiva ruoli operativi aggiuntivi</h2>
-          <label v-if="!authStore.hasRole('CREATOR')" class="check-row">
-            <input v-model="addCreator" type="checkbox" data-testid="upgrade-creator-checkbox" />
+          <h2 class="h6 fw-bold text-primary mb-1">Attiva ruoli operativi aggiuntivi</h2>
+          <label
+            v-if="!authStore.hasRole('CREATOR')"
+            class="form-check-label d-flex align-items-center gap-2 small"
+            style="cursor: pointer"
+          >
+            <input
+              v-model="addCreator"
+              type="checkbox"
+              class="form-check-input mt-0"
+              data-testid="upgrade-creator-checkbox"
+            />
             <span>Attiva ruolo <strong>Creatore</strong> (richiede Nome Attività o P.IVA/CF)</span>
           </label>
-          <label v-if="!authStore.hasRole('LANDLORD')" class="check-row">
-            <input v-model="addLandlord" type="checkbox" data-testid="upgrade-landlord-checkbox" />
+          <label
+            v-if="!authStore.hasRole('LANDLORD')"
+            class="form-check-label d-flex align-items-center gap-2 small"
+            style="cursor: pointer"
+          >
+            <input
+              v-model="addLandlord"
+              type="checkbox"
+              class="form-check-input mt-0"
+              data-testid="upgrade-landlord-checkbox"
+            />
             <span>Attiva ruolo <strong>Proprietario</strong> (richiede Telefono e P.IVA/CF)</span>
           </label>
         </div>
 
-        <button type="submit" class="btn-primary" :disabled="authStore.loading">
-          Salva modifiche profilo
-        </button>
+        <div>
+          <button type="submit" class="btn btn-primary fw-semibold px-4" :disabled="authStore.loading">
+            <i class="bi bi-check2-circle me-1" aria-hidden="true" /> Salva modifiche profilo
+          </button>
+        </div>
       </form>
 
-      <hr class="sep" />
+      <hr class="my-4" />
 
-      <section class="gdpr-danger-zone" aria-label="Diritto all'oblio GDPR">
-        <h2>Diritto all'Oblio & Cancellazione Account (GDPR)</h2>
-        <p>
+      <section
+        class="bg-danger-subtle border border-danger-subtle rounded-4 p-3 p-md-4"
+        aria-label="Diritto all'oblio GDPR"
+      >
+        <h2 class="h6 fw-bold text-danger mb-1">
+          <i class="bi bi-shield-exclamation me-1" aria-hidden="true" />
+          Diritto all'Oblio & Cancellazione Account (GDPR)
+        </h2>
+        <p class="small text-danger-emphasis mb-3">
           L'eliminazione rimuove irreversibilmente tutti i tuoi dati personali identificativi
           (email, nome, telefono, codice fiscale), mantenendo anonimizzati gli eventuali
           contratti storici già conclusi.
         </p>
-        <div class="gdpr-controls">
+        <div class="d-flex flex-wrap gap-2">
           <input
             v-model="confirmGdprText"
             type="text"
+            class="form-control border-danger-subtle"
+            style="max-width: 260px"
             placeholder="Scrivi ELIMINA per confermare"
             data-testid="gdpr-confirm-input"
           />
           <button
             type="button"
-            class="btn-danger"
+            class="btn btn-danger fw-semibold"
             data-testid="gdpr-delete-btn"
             :disabled="confirmGdprText.trim().toUpperCase() !== 'ELIMINA' || authStore.loading"
             @click="handleDeleteGdpr"
@@ -174,174 +232,3 @@ async function handleDeleteGdpr(): Promise<void> {
     </section>
   </div>
 </template>
-
-<style scoped lang="scss">
-.account-page {
-  max-width: 780px;
-  margin: 0 auto;
-  padding: 16px 0;
-}
-
-.account-card {
-  background: #ffffff;
-  border: 1px solid #d8dee9;
-  border-radius: 14px;
-  padding: 26px;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-
-  h1 {
-    margin: 0 0 6px;
-    font-size: 1.55rem;
-    color: #0f172a;
-  }
-}
-
-.subtitle {
-  margin: 0 0 18px;
-  color: #475569;
-  font-size: 0.92rem;
-}
-
-.profile-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.grid-two {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-
-  @media (max-width: 680px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-
-  label {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #334155;
-  }
-
-  input,
-  textarea {
-    padding: 9px 11px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 0.94rem;
-    font-family: inherit;
-  }
-}
-
-.upgrade-box {
-  background: #f0fdfa;
-  border: 1px solid #99f6e4;
-  border-radius: 10px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  h2 {
-    margin: 0 0 4px;
-    font-size: 1rem;
-    color: #115e59;
-  }
-}
-
-.check-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.9rem;
-  color: #0f172a;
-}
-
-.btn-primary {
-  align-self: flex-start;
-  padding: 10px 18px;
-  border-radius: 8px;
-  font-weight: 700;
-  background: #0f766e;
-  color: #ffffff;
-  border: none;
-  cursor: pointer;
-}
-
-.sep {
-  margin: 24px 0;
-  border: none;
-  border-top: 1px solid #e2e8f0;
-}
-
-.gdpr-danger-zone {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  border-radius: 10px;
-  padding: 16px;
-
-  h2 {
-    margin: 0 0 6px;
-    font-size: 1.05rem;
-    color: #991b1b;
-  }
-
-  p {
-    margin: 0 0 12px;
-    font-size: 0.88rem;
-    color: #7f1d1d;
-  }
-}
-
-.gdpr-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-
-  input {
-    padding: 8px 11px;
-    border: 1px solid #fca5a5;
-    border-radius: 8px;
-    font-size: 0.9rem;
-  }
-}
-
-.btn-danger {
-  padding: 9px 14px;
-  border-radius: 8px;
-  background: #dc2626;
-  color: #ffffff;
-  font-weight: 700;
-  border: none;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-}
-
-.alert-error {
-  background: #fef2f2;
-  border: 1px solid #fca5a5;
-  color: #991b1b;
-  padding: 10px 12px;
-  border-radius: 8px;
-  margin-bottom: 14px;
-}
-
-.alert-success {
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #065f46;
-  padding: 10px 12px;
-  border-radius: 8px;
-  margin-bottom: 14px;
-}
-</style>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
+import LogoTrentoViva from "@/components/common/LogoTrentoViva.vue";
 import { useAuthStore } from "@/stores/auth.store";
 import { useExploreStore } from "@/stores/explore.store";
 import type { UserRole } from "@/types/api.types";
@@ -43,243 +44,155 @@ async function handleRegister(): Promise<void> {
 </script>
 
 <template>
-  <div class="auth-page" data-testid="register-page">
-    <section class="auth-card">
-      <h1>Crea il tuo account Trento Viva</h1>
-      <p class="auth-subtitle">
+  <div
+    class="min-vh-100 d-flex flex-column justify-content-center align-items-center p-3 p-md-4"
+    data-testid="register-page"
+  >
+    <div class="mb-3">
+      <RouterLink to="/" class="text-decoration-none">
+        <LogoTrentoViva :size="44" />
+      </RouterLink>
+    </div>
+
+    <section class="tv-card p-4 p-md-5 w-100" style="max-width: 540px">
+      <h1 class="h3 fw-bold mb-1">Crea il tuo account Trento Viva</h1>
+      <p class="text-secondary small mb-4">
         Ogni account include le funzionalità base di <strong>Cittadino</strong>. Puoi
         attivare subito o in seguito anche i ruoli operativi <strong>Creatore</strong> e
         <strong>Proprietario</strong>.
       </p>
 
-      <div v-if="authStore.errorMessage" class="alert-error" role="alert">
+      <div v-if="authStore.errorMessage" class="alert alert-danger py-2 px-3 small" role="alert">
         {{ authStore.errorMessage }}
       </div>
 
-      <form class="auth-form" @submit.prevent="handleRegister">
-        <div class="form-field">
-          <label for="reg-fullname">Nome e Cognome</label>
+      <form class="d-flex flex-column gap-3" @submit.prevent="handleRegister">
+        <div>
+          <label for="reg-fullname" class="form-label small fw-semibold mb-1">Nome e Cognome</label>
           <input
             id="reg-fullname"
             v-model="fullName"
             type="text"
+            class="form-control"
             required
             minlength="2"
             placeholder="Chiara Zanella"
           />
         </div>
 
-        <div class="form-field">
-          <label for="reg-email">Email</label>
+        <div>
+          <label for="reg-email" class="form-label small fw-semibold mb-1">Email</label>
           <input
             id="reg-email"
             v-model="email"
             type="email"
+            class="form-control"
             required
             placeholder="chiara@esempio.it"
           />
         </div>
 
-        <div class="form-field">
-          <label for="reg-password">Password (min 8 caratteri, maiuscola, minuscola e numero)</label>
+        <div>
+          <label for="reg-password" class="form-label small fw-semibold mb-1">
+            Password (min 8 caratteri, maiuscola, minuscola e numero)
+          </label>
           <input
             id="reg-password"
             v-model="password"
             type="password"
+            class="form-control"
             required
             minlength="8"
             placeholder="PasswordSicura2026!"
           />
         </div>
 
-        <fieldset class="roles-box">
-          <legend>Ruoli attivi (cumulabili)</legend>
-          <label class="role-check role-check--base">
-            <input type="checkbox" checked disabled />
-            <span><strong>Cittadino (Base)</strong> — Esplora eventi, salva preferiti</span>
-          </label>
-          <label class="role-check">
-            <input v-model="wantCreator" type="checkbox" data-testid="role-creator-checkbox" />
-            <span><strong>Creatore / Startup / Artigiano</strong> — Cerca e prenota locali sfitti</span>
-          </label>
-          <label class="role-check">
-            <input v-model="wantLandlord" type="checkbox" data-testid="role-landlord-checkbox" />
-            <span><strong>Proprietario di Locali</strong> — Pubblica e affitta spazi commerciali</span>
-          </label>
+        <fieldset class="border rounded-3 p-3 bg-light">
+          <legend class="float-none w-auto px-2 small fw-bold text-dark mb-1">
+            Ruoli attivi (cumulabili)
+          </legend>
+          <div class="d-flex flex-column gap-2 small">
+            <label class="form-check-label d-flex align-items-start gap-2 text-secondary">
+              <input type="checkbox" class="form-check-input mt-1" checked disabled />
+              <span><strong>Cittadino (Base)</strong> — Esplora eventi, salva preferiti</span>
+            </label>
+            <label class="form-check-label d-flex align-items-start gap-2" style="cursor: pointer">
+              <input
+                v-model="wantCreator"
+                type="checkbox"
+                class="form-check-input mt-1"
+                data-testid="role-creator-checkbox"
+              />
+              <span><strong>Creatore / Startup / Artigiano</strong> — Cerca e prenota locali sfitti</span>
+            </label>
+            <label class="form-check-label d-flex align-items-start gap-2" style="cursor: pointer">
+              <input
+                v-model="wantLandlord"
+                type="checkbox"
+                class="form-check-input mt-1"
+                data-testid="role-landlord-checkbox"
+              />
+              <span><strong>Proprietario di Locali</strong> — Pubblica e affitta spazi commerciali</span>
+            </label>
+          </div>
         </fieldset>
 
-        <div v-if="wantCreator || wantLandlord" class="extra-fields">
-          <div class="form-field">
-            <label for="reg-phone">Telefono {{ wantLandlord ? "(obbligatorio per Proprietario)" : "" }}</label>
+        <div v-if="wantCreator || wantLandlord" class="bg-light border rounded-3 p-3 d-flex flex-column gap-3">
+          <div>
+            <label for="reg-phone" class="form-label small fw-semibold mb-1">
+              Telefono {{ wantLandlord ? "(obbligatorio per Proprietario)" : "" }}
+            </label>
             <input
               id="reg-phone"
               v-model="phone"
               type="tel"
+              class="form-control"
               :required="wantLandlord"
               placeholder="+39 0461 123456"
             />
           </div>
 
-          <div class="form-field">
-            <label for="reg-org">Nome Attività / Brand / Studio</label>
+          <div>
+            <label for="reg-org" class="form-label small fw-semibold mb-1">Nome Attività / Brand / Studio</label>
             <input
               id="reg-org"
               v-model="organizationName"
               type="text"
+              class="form-control"
               placeholder="Atelier Dolomiti Design"
             />
           </div>
 
-          <div class="form-field">
-            <label for="reg-vat">Codice Fiscale / Partita IVA {{ wantLandlord ? "(obbligatorio)" : "" }}</label>
+          <div>
+            <label for="reg-vat" class="form-label small fw-semibold mb-1">
+              Codice Fiscale / Partita IVA {{ wantLandlord ? "(obbligatorio)" : "" }}
+            </label>
             <input
               id="reg-vat"
               v-model="vatOrTaxCode"
               type="text"
+              class="form-control"
               :required="wantLandlord"
               placeholder="02548910224"
             />
           </div>
         </div>
 
-        <button type="submit" class="btn-primary btn-full" :disabled="authStore.loading">
+        <button type="submit" class="btn btn-primary w-100 fw-semibold py-2" :disabled="authStore.loading">
           {{ authStore.loading ? "Registrazione in corso..." : "Completa registrazione" }}
         </button>
       </form>
 
-      <p class="auth-footer-text">
+      <p class="text-center small text-secondary mt-4 mb-0">
         Hai già un account?
-        <RouterLink to="/login">Accedi</RouterLink>
+        <RouterLink to="/login" class="text-primary fw-bold text-decoration-none">Accedi</RouterLink>
       </p>
     </section>
+
+    <div class="mt-3">
+      <RouterLink to="/" class="small text-secondary text-decoration-none">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true" /> Torna alla mappa di Trento
+      </RouterLink>
+    </div>
   </div>
 </template>
-
-<style scoped lang="scss">
-.auth-page {
-  display: flex;
-  justify-content: center;
-  padding: 20px 12px;
-}
-
-.auth-card {
-  width: 100%;
-  max-width: 520px;
-  background: #ffffff;
-  border: 1px solid #d8dee9;
-  border-radius: 14px;
-  padding: 28px;
-  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
-
-  h1 {
-    margin: 0 0 6px;
-    font-size: 1.55rem;
-    color: #0f172a;
-  }
-}
-
-.auth-subtitle {
-  margin: 0 0 18px;
-  color: #475569;
-  font-size: 0.92rem;
-}
-
-.auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-
-  label {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: #334155;
-  }
-
-  input {
-    padding: 10px 12px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 0.95rem;
-  }
-}
-
-.roles-box {
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  padding: 12px 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-
-  legend {
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: #0f172a;
-    padding: 0 6px;
-  }
-}
-
-.role-check {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 0.88rem;
-  color: #1e293b;
-  cursor: pointer;
-
-  &--base {
-    color: #475569;
-  }
-}
-
-.extra-fields {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.btn-primary {
-  padding: 11px 16px;
-  border-radius: 8px;
-  font-weight: 700;
-  font-size: 0.95rem;
-  cursor: pointer;
-  background: #0f766e;
-  color: #ffffff;
-  border: none;
-  width: 100%;
-}
-
-.auth-footer-text {
-  margin: 18px 0 0;
-  text-align: center;
-  font-size: 0.9rem;
-  color: #475569;
-
-  a {
-    color: #0f766e;
-    font-weight: 700;
-    text-decoration: none;
-  }
-}
-
-.alert-error {
-  background: #fef2f2;
-  border: 1px solid #fca5a5;
-  color: #991b1b;
-  padding: 10px 12px;
-  border-radius: 8px;
-  margin-bottom: 14px;
-  font-size: 0.88rem;
-}
-</style>
