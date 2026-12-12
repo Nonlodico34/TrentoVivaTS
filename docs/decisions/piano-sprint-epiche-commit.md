@@ -161,7 +161,7 @@
 
 ### Epica 3.5.1 — Design System SCSS, Palette Petrolio/Salvia & Componenti Visivi Base
 *Riferimento: RNF-02, MU-Fig.1..2, legacy `frontend/src/styles/` & `components/common/`*
-- [ ] `docs(sprint-3.5): redige specifica di navigazione e layout (docs/frontend-navigation.md) allineata al progetto di riferimento`
+- [x] `docs(sprint-3.5): redige specifica di navigazione e layout (docs/frontend-navigation.md) allineata al progetto di riferimento`
 - [ ] `style(ui-theme): adotta palette #3B6666/#2C4E4E, sfondo #EEF2F2, card .tv-card, pillole .tv-pill-filter e icone Bootstrap Icons in Vue`
 - [ ] `feat(ui-brand): implementa componenti LogoTrentoViva (esagono SVG dark/light) e StarRating riutilizzabili`
 
