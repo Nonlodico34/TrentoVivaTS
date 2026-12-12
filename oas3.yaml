@@ -1,11 +1,9 @@
 openapi: 3.0.3
 info:
   title: Trento Viva REST API
-  version: 0.7.0
-  description: >
-    Contratto OpenAPI 3.0 per la piattaforma Trento Viva (rigenerazione urbana, affitti flash 1-30 giorni e pop-up store
-    nel Comune di Trento).
-
+  version: 0.8.0
+  description: |
+    Contratto OpenAPI 3.0 per la piattaforma Trento Viva (rigenerazione urbana, affitti flash 1-30 giorni e pop-up store nel Comune di Trento).
     Perimetro attivo: RF-01..RF-06, RF-08..RF-10, RF-12 (esclusi RF-07 Gamification e RF-11 Reportistica TARI/IMU).
 servers:
   - url: http://localhost:3000
@@ -21,6 +19,8 @@ tags:
     description: Catalogo e gestione locali commerciali sfitti (RF-03, RF-04)
   - name: Admin
     description: Back-office validazione tecnica annunci (RF-03)
+  - name: Notifications
+    description: Centro notifiche operative per Amministratori e Proprietari (RF-03, US-05)
   - name: Bookings
     description: Prenotazioni flash 1-30 giorni e accettazione contratto (RF-05, RNF-04)
   - name: Payments
@@ -654,13 +654,13 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/LandlordSpaceDetail"
-        "401": &a1
+        "401":
           description: Non autenticato
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "403": &a2
+        "403":
           description: Accesso negato (ruolo o ownership non validi)
           content:
             application/json:
@@ -686,14 +686,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LandlordSpaceDetail"
-        "400": &a3
+        "400":
           description: Dati non validi
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "401": *a1
-        "403": *a2
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Accesso negato (ruolo o ownership non validi)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/landlord/spaces/{id}:
     get:
       tags:
@@ -703,8 +713,7 @@ paths:
       security:
         - BearerAuth: []
       parameters:
-        - &a4
-          name: id
+        - name: id
           in: path
           required: true
           description: Identificativo ObjectId del locale
@@ -719,10 +728,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LandlordSpaceDetail"
-        "400": *a3
-        "401": *a1
-        "403": *a2
-        "404": &a5
+        "400":
+          description: Dati non validi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Accesso negato (ruolo o ownership non validi)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
           description: Locale o allegato non trovato
           content:
             application/json:
@@ -736,7 +760,14 @@ paths:
       security:
         - BearerAuth: []
       parameters:
-        - *a4
+        - name: id
+          in: path
+          required: true
+          description: Identificativo ObjectId del locale
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{24}$
+            example: "661000000000000000000001"
       requestBody:
         required: true
         content:
@@ -750,10 +781,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LandlordSpaceDetail"
-        "400": *a3
-        "401": *a1
-        "403": *a2
-        "404": *a5
+        "400":
+          description: Dati non validi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Accesso negato (ruolo o ownership non validi)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Locale o allegato non trovato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     delete:
       tags:
         - Spaces
@@ -762,7 +813,14 @@ paths:
       security:
         - BearerAuth: []
       parameters:
-        - *a4
+        - name: id
+          in: path
+          required: true
+          description: Identificativo ObjectId del locale
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{24}$
+            example: "661000000000000000000001"
       responses:
         "200":
           description: Locale eliminato logicamente
@@ -770,10 +828,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MessageResponse"
-        "401": *a1
-        "403": *a2
-        "404": *a5
-        "409": &a6
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Accesso negato (ruolo o ownership non validi)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Locale o allegato non trovato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
           description: Conflitto di stato o prenotazioni attive esistenti
           content:
             application/json:
@@ -788,7 +861,14 @@ paths:
       security:
         - BearerAuth: []
       parameters:
-        - *a4
+        - name: id
+          in: path
+          required: true
+          description: Identificativo ObjectId del locale
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{24}$
+            example: "661000000000000000000001"
       responses:
         "200":
           description: Locale sospeso
@@ -796,10 +876,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LandlordSpaceDetail"
-        "401": *a1
-        "403": *a2
-        "404": *a5
-        "409": *a6
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Accesso negato (ruolo o ownership non validi)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Locale o allegato non trovato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflitto di stato o prenotazioni attive esistenti
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/landlord/spaces/{id}/reactivate:
     patch:
       tags:
@@ -809,7 +909,14 @@ paths:
       security:
         - BearerAuth: []
       parameters:
-        - *a4
+        - name: id
+          in: path
+          required: true
+          description: Identificativo ObjectId del locale
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{24}$
+            example: "661000000000000000000001"
       responses:
         "200":
           description: Locale riattivato
@@ -817,10 +924,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LandlordSpaceDetail"
-        "401": *a1
-        "403": *a2
-        "404": *a5
-        "409": *a6
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Accesso negato (ruolo o ownership non validi)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Locale o allegato non trovato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflitto di stato o prenotazioni attive esistenti
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/landlord/spaces/{id}/unavailable-periods:
     put:
       tags:
@@ -830,7 +957,14 @@ paths:
       security:
         - BearerAuth: []
       parameters:
-        - *a4
+        - name: id
+          in: path
+          required: true
+          description: Identificativo ObjectId del locale
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{24}$
+            example: "661000000000000000000001"
       requestBody:
         required: true
         content:
@@ -851,11 +985,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LandlordSpaceDetail"
-        "400": *a3
-        "401": *a1
-        "403": *a2
-        "404": *a5
-        "409": *a6
+        "400":
+          description: Dati non validi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Accesso negato (ruolo o ownership non validi)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Locale o allegato non trovato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflitto di stato o prenotazioni attive esistenti
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/landlord/spaces/{id}/media:
     post:
       tags:
@@ -865,7 +1024,14 @@ paths:
       security:
         - BearerAuth: []
       parameters:
-        - *a4
+        - name: id
+          in: path
+          required: true
+          description: Identificativo ObjectId del locale
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{24}$
+            example: "661000000000000000000001"
       requestBody:
         required: true
         content:
@@ -895,10 +1061,30 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LandlordSpaceDetail"
-        "400": *a3
-        "401": *a1
-        "403": *a2
-        "404": *a5
+        "400":
+          description: Dati non validi
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Accesso negato (ruolo o ownership non validi)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Locale o allegato non trovato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/landlord/spaces/{id}/media/{mediaId}:
     delete:
       tags:
@@ -908,9 +1094,15 @@ paths:
       security:
         - BearerAuth: []
       parameters:
-        - *a4
-        - &a7
-          name: mediaId
+        - name: id
+          in: path
+          required: true
+          description: Identificativo ObjectId del locale
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{24}$
+            example: "661000000000000000000001"
+        - name: mediaId
           in: path
           required: true
           description: Identificativo ObjectId dell'allegato media
@@ -925,9 +1117,24 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/LandlordSpaceDetail"
-        "401": *a1
-        "403": *a2
-        "404": *a5
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Accesso negato (ruolo o ownership non validi)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Locale o allegato non trovato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/spaces/{id}/media/{mediaId}/download:
     get:
       tags:
@@ -937,8 +1144,22 @@ paths:
       security:
         - BearerAuth: []
       parameters:
-        - *a4
-        - *a7
+        - name: id
+          in: path
+          required: true
+          description: Identificativo ObjectId del locale
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{24}$
+            example: "661000000000000000000001"
+        - name: mediaId
+          in: path
+          required: true
+          description: Identificativo ObjectId dell'allegato media
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{24}$
+            example: "661000000000000000000099"
       responses:
         "200":
           description: Stream binario del documento tecnico o planimetria
@@ -959,127 +1180,322 @@ paths:
               schema:
                 type: string
                 format: binary
-        "401": *a1
-        "403": *a2
-        "404": *a5
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Accesso negato (ruolo o ownership non validi)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Locale o allegato non trovato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/admin/spaces/pending:
     get:
-      tags: [AdminSpaces]
+      tags:
+        - Admin
       summary: Elenca i locali in attesa di validazione tecnica (PENDING_VALIDATION)
+      operationId: listAdminPendingSpaces
       security:
-        - bearerAuth: []
+        - BearerAuth: []
       responses:
         "200":
           description: Lista locali in attesa di validazione con dettagli proprietario e allegati tecnici
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminSpaceDetail"
         "401":
-          description: Non autenticato
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "403":
-          description: Ruolo ADMIN richiesto
-
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/admin/spaces/{id}:
     get:
-      tags: [AdminSpaces]
+      tags:
+        - Admin
       summary: Dettaglio completo di un locale per revisione amministrativa
+      operationId: getAdminSpaceById
       security:
-        - bearerAuth: []
+        - BearerAuth: []
       parameters:
         - name: id
           in: path
           required: true
+          description: Identificativo ObjectId della risorsa
           schema:
             type: string
+            pattern: ^[0-9a-fA-F]{24}$
+            example: "661000000000000000000001"
       responses:
         "200":
-          description: Dettaglio locale e allegati tecnici
+          description: Dettaglio locale, anagrafica proponente e allegati tecnici
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSpaceDetail"
+        "400":
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: Locale non trovato
-
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/admin/spaces/{id}/approve:
     post:
-      tags: [AdminSpaces]
+      tags:
+        - Admin
       summary: Approva un locale in attesa di validazione e lo pubblica nel catalogo (FREE)
+      operationId: approveAdminSpace
       security:
-        - bearerAuth: []
+        - BearerAuth: []
       parameters:
         - name: id
           in: path
           required: true
+          description: Identificativo ObjectId della risorsa
           schema:
             type: string
+            pattern: ^[0-9a-fA-F]{24}$
+            example: "661000000000000000000001"
       responses:
         "200":
-          description: Locale approvato e pubblicato; notifica inviata al Proprietario
+          description: Locale approvato e pubblicato; notifica SPACE_APPROVED inviata al Proprietario
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSpaceDetail"
+        "400":
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Stato del locale non compatibile con l'approvazione
-
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/admin/spaces/{id}/reject:
     post:
-      tags: [AdminSpaces]
+      tags:
+        - Admin
       summary: Rifiuta un locale in attesa di validazione con motivazione obbligatoria
+      operationId: rejectAdminSpace
       security:
-        - bearerAuth: []
+        - BearerAuth: []
       parameters:
         - name: id
           in: path
           required: true
+          description: Identificativo ObjectId della risorsa
           schema:
             type: string
+            pattern: ^[0-9a-fA-F]{24}$
+            example: "661000000000000000000001"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [rejectionReason]
+              required:
+                - rejectionReason
               properties:
                 rejectionReason:
                   type: string
                   minLength: 5
                   maxLength: 500
+                  example: Manca la dichiarazione di conformità dell'impianto elettrico (DM 37/08).
       responses:
         "200":
-          description: Locale rifiutato (REJECTED); notifica inviata al Proprietario con motivazione
+          description: Locale rifiutato (REJECTED); notifica SPACE_REJECTED inviata al Proprietario con motivazione
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSpaceDetail"
         "400":
-          description: Motivazione mancante o non valida
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Stato del locale non compatibile con il rifiuto
-
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/notifications:
     get:
-      tags: [Notifications]
+      tags:
+        - Notifications
       summary: Elenca le notifiche dell'utente autenticato con conteggio non lette
+      operationId: listMyNotifications
       security:
-        - bearerAuth: []
+        - BearerAuth: []
       responses:
         "200":
-          description: Lista notifiche dell'utente autenticato
-
+          description: Lista notifiche dell'utente autenticato e contatore non lette
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserNotificationsResponse"
+        "401":
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/notifications/{id}/read:
     patch:
-      tags: [Notifications]
+      tags:
+        - Notifications
       summary: Segna una notifica dell'utente come letta
+      operationId: markNotificationAsRead
       security:
-        - bearerAuth: []
+        - BearerAuth: []
       parameters:
         - name: id
           in: path
           required: true
+          description: Identificativo ObjectId della risorsa
           schema:
             type: string
+            pattern: ^[0-9a-fA-F]{24}$
+            example: "661000000000000000000001"
       responses:
         "200":
           description: Notifica aggiornata come letta
-
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationItem"
+        "400":
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/notifications/read-all:
     patch:
-      tags: [Notifications]
+      tags:
+        - Notifications
       summary: Segna tutte le notifiche dell'utente come lette
+      operationId: markAllNotificationsAsRead
       security:
-        - bearerAuth: []
+        - BearerAuth: []
       responses:
         "200":
           description: Tutte le notifiche dell'utente marcate come lette
-
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - updatedCount
+                  - unreadCount
+                properties:
+                  updatedCount:
+                    type: integer
+                    example: 2
+                  unreadCount:
+                    type: integer
+                    example: 0
+        "401":
+          description: Errore standard applicativo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   securitySchemes:
     BearerAuth:
@@ -1910,3 +2326,85 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/UnavailablePeriodInput"
+    AdminLandlordSummary:
+      type: object
+      required:
+        - id
+        - fullName
+        - email
+      properties:
+        id:
+          type: string
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        organizationName:
+          type: string
+        vatOrTaxCode:
+          type: string
+    AdminSpaceDetail:
+      allOf:
+        - $ref: "#/components/schemas/LandlordSpaceDetail"
+        - type: object
+          required:
+            - landlord
+          properties:
+            landlord:
+              $ref: "#/components/schemas/AdminLandlordSummary"
+    NotificationItem:
+      type: object
+      required:
+        - id
+        - type
+        - title
+        - message
+        - isRead
+        - createdAt
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum:
+            - SPACE_SUBMITTED
+            - SPACE_APPROVED
+            - SPACE_REJECTED
+            - SYSTEM
+        title:
+          type: string
+        message:
+          type: string
+        relatedEntityType:
+          type: string
+          enum:
+            - SPACE
+            - BOOKING
+            - USER
+        relatedEntityId:
+          type: string
+        isRead:
+          type: boolean
+        readAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    UserNotificationsResponse:
+      type: object
+      required:
+        - data
+        - unreadCount
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/NotificationItem"
+        unreadCount:
+          type: integer
+          minimum: 0

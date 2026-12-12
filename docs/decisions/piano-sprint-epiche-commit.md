@@ -152,7 +152,7 @@
 - [x] `feat(ui-notifications): implementa centro notifiche in AppShell per avvisi nuovo inserimento Admin ed esito validazione Proprietario`
 - [x] `feat(ui-common): integra ConfirmModal e StatusBadge riutilizzabili per cambi di stato locali`
 - [x] `test(e2e-spaces): verifica flusso completo Proprietario inserisce -> Admin approva -> Locale visibile sulla mappa del Creatore, notifica inserimento/esito e verifica rifiuto motivato`
-- [ ] `docs(sprint-3): aggiorna oas3.yaml e chiude DoD Sprint 3`
+- [x] `docs(sprint-3): aggiorna oas3.yaml e chiude DoD Sprint 3`
 
 ---
 
