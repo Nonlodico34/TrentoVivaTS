@@ -1,6 +1,6 @@
 import { FilterQuery, Types } from "mongoose";
 import { BookingStatus, SpaceStatus } from "../constants/statuses";
-import { BookingModel, ISpace, SpaceModel } from "../models";
+import { BookingModel, ISpace, ISpaceMedia, SpaceModel } from "../models";
 
 export interface BookedDateRange {
   startDate: string;
@@ -73,7 +73,7 @@ function rangesOverlap(
 }
 
 export class SpaceRepository {
-  private buildBookedRanges(
+  buildBookedRanges(
     space: ISpace,
     activeBookings: Array<{ startDate: Date; endDate: Date }>
   ): BookedDateRange[] {
@@ -315,6 +315,27 @@ export class SpaceRepository {
       space: created,
       bookedRanges: this.buildBookedRanges(created, [])
     };
+  }
+
+  async saveSpace(space: ISpace): Promise<SpaceWithBookedRanges> {
+    const saved = await space.save();
+    const activeBookings = await BookingModel.find({
+      spaceId: saved._id,
+      status: { $in: [BookingStatus.CONFIRMED, BookingStatus.ACTIVE] }
+    })
+      .select("startDate endDate")
+      .lean()
+      .exec();
+
+    return {
+      space: saved,
+      bookedRanges: this.buildBookedRanges(saved, activeBookings)
+    };
+  }
+
+  async appendMedia(space: ISpace, mediaEntry: ISpaceMedia): Promise<SpaceWithBookedRanges> {
+    space.media.push(mediaEntry);
+    return this.saveSpace(space);
   }
 
   async hasActiveOrFutureConfirmedBookings(spaceId: string): Promise<boolean> {

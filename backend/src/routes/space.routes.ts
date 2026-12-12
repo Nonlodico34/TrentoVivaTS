@@ -2,7 +2,7 @@ import { NextFunction, Request, Response, Router } from "express";
 import { z, ZodError } from "zod";
 import { SpaceController, ValidatedSpacesQuery } from "../controllers/space.controller";
 import { ApiError } from "../errors/ApiError";
-import { optionalJwt } from "../middlewares/authenticateJwt";
+import { authenticateJwt, optionalJwt } from "../middlewares/authenticateJwt";
 import { requireCreatorCatalogAccess } from "../middlewares/creatorCatalogGuard";
 import { validateRequest } from "../middlewares/validateRequest";
 
@@ -115,6 +115,11 @@ const spaceIdParamsSchema = z.object({
   id: z.string().regex(/^[0-9a-fA-F]{24}$/, "id deve essere un ObjectId MongoDB valido")
 });
 
+const spaceMediaDownloadParamsSchema = z.object({
+  id: z.string().regex(/^[0-9a-fA-F]{24}$/, "id deve essere un ObjectId MongoDB valido"),
+  mediaId: z.string().regex(/^[0-9a-fA-F]{24}$/, "mediaId deve essere un ObjectId MongoDB valido")
+});
+
 function validateListSpacesQuery(req: Request, _res: Response, next: NextFunction): void {
   try {
     const parsed = listSpacesQuerySchema.parse(req.query);
@@ -153,11 +158,26 @@ export function createSpaceRouter(
 ): Router {
   const router = Router();
 
-  router.use(optionalJwt, requireCreatorCatalogAccess);
+  // Download protetto (documentazione tecnica riservata a Proprietario owner e Admin)
+  router.get(
+    "/:id/media/:mediaId/download",
+    authenticateJwt,
+    validateRequest({ params: spaceMediaDownloadParamsSchema }),
+    controller.downloadSpaceMedia
+  );
 
-  router.get("/", validateListSpacesQuery, controller.listSpaces);
+  router.get(
+    "/",
+    optionalJwt,
+    requireCreatorCatalogAccess,
+    validateListSpacesQuery,
+    controller.listSpaces
+  );
+
   router.get(
     "/:id",
+    optionalJwt,
+    requireCreatorCatalogAccess,
     validateRequest({ params: spaceIdParamsSchema }),
     controller.getSpaceById
   );

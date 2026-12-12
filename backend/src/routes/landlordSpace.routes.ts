@@ -3,9 +3,11 @@ import { UserRole } from "../constants/roles";
 import { LandlordSpaceController } from "../controllers/landlordSpace.controller";
 import { authenticateJwt } from "../middlewares/authenticateJwt";
 import { requireRole } from "../middlewares/requireRole";
+import { handleSpaceMediaUpload } from "../middlewares/spaceMediaUpload";
 import { validateRequest } from "../middlewares/validateRequest";
 import {
   createLandlordSpaceSchema,
+  landlordMediaParamsSchema,
   landlordSpaceIdParamsSchema
 } from "../validators/landlordSpace.validator";
 
@@ -22,6 +24,19 @@ export function createLandlordSpaceRouter(
     "/:id",
     validateRequest({ params: landlordSpaceIdParamsSchema }),
     controller.getMySpaceById
+  );
+
+  router.post(
+    "/:id/media",
+    validateRequest({ params: landlordSpaceIdParamsSchema }),
+    handleSpaceMediaUpload,
+    controller.uploadMySpaceMedia
+  );
+
+  router.delete(
+    "/:id/media/:mediaId",
+    validateRequest({ params: landlordMediaParamsSchema }),
+    controller.deleteMySpaceMedia
   );
 
   return router;

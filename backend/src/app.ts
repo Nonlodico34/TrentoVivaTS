@@ -1,6 +1,7 @@
 import cors from "cors";
 import express, { Request, Response } from "express";
 import helmet from "helmet";
+import path from "node:path";
 import { getDatabaseStatus } from "./config/database";
 import { mountSwaggerDocs } from "./config/swagger";
 import { globalErrorHandler, notFoundHandler } from "./middlewares/globalErrorHandler";
@@ -13,9 +14,25 @@ import { createUserRouter } from "./routes/user.routes";
 export function createApp() {
   const app = express();
 
-  app.use(helmet());
+  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
   app.use(cors());
   app.use(express.json({ limit: "2mb" }));
+
+  // Espone pubblicamente solo le immagini caricate; i PDF tecnici restano accessibili solo tramite endpoint autenticato
+  const uploadsRoot = path.resolve(__dirname, "../uploads");
+  app.use("/uploads", (req, res, next) => {
+    if (!/\.(jpg|jpeg|png|webp)$/i.test(req.path)) {
+      res.status(403).json({
+        statusCode: 403,
+        code: "FORBIDDEN",
+        message: "Accesso diretto non consentito per questa tipologia di file",
+        timestamp: new Date().toISOString(),
+        path: req.originalUrl
+      });
+      return;
+    }
+    next();
+  }, express.static(uploadsRoot));
 
   app.get("/", (_req: Request, res: Response) => {
     res.status(200).json({ status: "ok", service: "trentoviva-backend" });

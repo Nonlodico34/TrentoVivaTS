@@ -1,14 +1,31 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 import { Types } from "mongoose";
+import { UserRole } from "../constants/roles";
 import { SpaceStatus } from "../constants/statuses";
 import { ApiError } from "../errors/ApiError";
 import { ErrorCode } from "../errors/errorCodes";
-import { ISpaceMedia } from "../models";
+import { ISpaceMedia, SpaceMediaKind } from "../models";
 import {
   BookedDateRange,
   SpaceRepository,
   SpaceSearchCriteria,
   SpaceWithBookedRanges
 } from "../repositories/space.repository";
+
+const MAX_ITEMS_PER_MEDIA_KIND = 5;
+const ALLOWED_PHOTO_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const ALLOWED_PHOTO_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp"]);
+const ALLOWED_FLOORPLAN_MIMES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf"
+]);
+const ALLOWED_FLOORPLAN_EXTS = new Set([".jpg", ".jpeg", ".png", ".webp", ".pdf"]);
+const ALLOWED_TECH_DOC_MIMES = new Set(["application/pdf"]);
+const ALLOWED_TECH_DOC_EXTS = new Set([".pdf"]);
 
 export interface SpaceMediaDto {
   id?: string;
@@ -90,6 +107,23 @@ export interface CreateLandlordSpaceInput {
   }>;
 }
 
+export interface UploadSpaceMediaInput {
+  kind: SpaceMediaKind;
+  caption?: string;
+  file: {
+    originalname: string;
+    mimetype: string;
+    size: number;
+    buffer: Buffer;
+  };
+}
+
+export interface ProtectedMediaDownloadResult {
+  absoluteFilePath: string;
+  mimeType: string;
+  downloadFilename: string;
+}
+
 function mapMediaDto(m: ISpaceMedia): SpaceMediaDto {
   return {
     ...(m._id ? { id: m._id.toString() } : {}),
@@ -166,7 +200,14 @@ export function mapToLandlordDetailDto(record: SpaceWithBookedRanges): LandlordS
 }
 
 export class SpaceService {
-  constructor(private readonly spaceRepository: SpaceRepository = new SpaceRepository()) {}
+  private readonly uploadsRoot: string;
+
+  constructor(
+    private readonly spaceRepository: SpaceRepository = new SpaceRepository(),
+    uploadsRootDir?: string
+  ) {
+    this.uploadsRoot = uploadsRootDir ?? path.resolve(__dirname, "../../uploads");
+  }
 
   async listAvailableSpaces(criteria: SpaceSearchCriteria): Promise<PaginatedSpacesResponseDto> {
     const result = await this.spaceRepository.findValidatedSpaces(criteria);
@@ -245,5 +286,178 @@ export class SpaceService {
     });
 
     return mapToLandlordDetailDto(record);
+  }
+
+  async uploadSpaceMedia(
+    spaceId: string,
+    landlordId: string,
+    input: UploadSpaceMediaInput
+  ): Promise<LandlordSpaceDetailDto> {
+    const space = await this.spaceRepository.findActiveById(spaceId);
+    if (!space) {
+      throw new ApiError(404, ErrorCode.SPACE_NOT_FOUND, "Locale non trovato");
+    }
+    if (space.landlordId.toString() !== landlordId) {
+      throw ApiError.forbidden("Non sei autorizzato a caricare allegati su questo locale");
+    }
+
+    const { file, kind, caption } = input;
+    if (!file || file.size <= 0) {
+      throw ApiError.badRequest("Il file caricato è vuoto o mancante", [
+        { field: "file", message: "Seleziona un file valido" }
+      ]);
+    }
+
+    const sameKindCount = (space.media ?? []).filter((m) => m.kind === kind).length;
+    if (sameKindCount >= MAX_ITEMS_PER_MEDIA_KIND) {
+      throw ApiError.badRequest(
+        `Limite massimo raggiunto: massimo ${MAX_ITEMS_PER_MEDIA_KIND} allegati per tipologia ${kind}`,
+        [{ field: "kind", message: `Massimo ${MAX_ITEMS_PER_MEDIA_KIND} file consentiti` }]
+      );
+    }
+
+    const safeOriginalName = path.basename(file.originalname || "allegato");
+    const ext = path.extname(safeOriginalName).toLowerCase();
+    const mime = (file.mimetype || "").toLowerCase().trim();
+
+    if (kind === "PHOTO") {
+      if (!ALLOWED_PHOTO_EXTS.has(ext) || !ALLOWED_PHOTO_MIMES.has(mime)) {
+        throw ApiError.badRequest("Formato foto non supportato (ammessi JPG, PNG, WEBP)", [
+          { field: "file", message: "Formati ammessi: .jpg, .jpeg, .png, .webp" }
+        ]);
+      }
+    } else if (kind === "FLOORPLAN") {
+      if (!ALLOWED_FLOORPLAN_EXTS.has(ext) || !ALLOWED_FLOORPLAN_MIMES.has(mime)) {
+        throw ApiError.badRequest("Formato planimetria non supportato (ammessi PDF, JPG, PNG, WEBP)", [
+          { field: "file", message: "Formati ammessi: .pdf, .jpg, .jpeg, .png, .webp" }
+        ]);
+      }
+    } else if (kind === "TECHNICAL_DOC") {
+      if (!ALLOWED_TECH_DOC_EXTS.has(ext) || !ALLOWED_TECH_DOC_MIMES.has(mime)) {
+        throw ApiError.badRequest("La documentazione tecnica deve essere in formato PDF", [
+          { field: "file", message: "Formato ammesso: .pdf (application/pdf)" }
+        ]);
+      }
+    }
+
+    const storedFilename = `${crypto.randomUUID()}${ext}`;
+    const spaceDir = path.join(this.uploadsRoot, "spaces", spaceId);
+    fs.mkdirSync(spaceDir, { recursive: true });
+    const absoluteTarget = path.join(spaceDir, storedFilename);
+    fs.writeFileSync(absoluteTarget, file.buffer);
+
+    const mediaId = new Types.ObjectId();
+    const publicOrProtectedUrl =
+      kind === "TECHNICAL_DOC"
+        ? `/api/v1/spaces/${spaceId}/media/${mediaId.toString()}/download`
+        : `/uploads/spaces/${spaceId}/${storedFilename}`;
+
+    const record = await this.spaceRepository.appendMedia(space, {
+      _id: mediaId,
+      url: publicOrProtectedUrl,
+      mimeType: mime,
+      sizeBytes: file.size,
+      kind,
+      originalName: safeOriginalName,
+      ...(caption && caption.trim() ? { caption: caption.trim() } : {})
+    });
+
+    return mapToLandlordDetailDto(record);
+  }
+
+  async deleteSpaceMedia(
+    spaceId: string,
+    mediaId: string,
+    landlordId: string
+  ): Promise<LandlordSpaceDetailDto> {
+    const space = await this.spaceRepository.findActiveById(spaceId);
+    if (!space) {
+      throw new ApiError(404, ErrorCode.SPACE_NOT_FOUND, "Locale non trovato");
+    }
+    if (space.landlordId.toString() !== landlordId) {
+      throw ApiError.forbidden("Non sei autorizzato a eliminare allegati da questo locale");
+    }
+
+    const idx = (space.media ?? []).findIndex((m) => m._id?.toString() === mediaId);
+    if (idx === -1) {
+      throw new ApiError(404, ErrorCode.NOT_FOUND, "Allegato non trovato");
+    }
+
+    const [removed] = space.media.splice(idx, 1);
+    const updatedRecord = await this.spaceRepository.saveSpace(space);
+
+    if (removed) {
+      this.tryRemovePhysicalMediaFile(spaceId, removed);
+    }
+
+    return mapToLandlordDetailDto(updatedRecord);
+  }
+
+  async resolveProtectedMediaDownload(
+    spaceId: string,
+    mediaId: string,
+    requester: { userId: string; roles: UserRole[] }
+  ): Promise<ProtectedMediaDownloadResult> {
+    const space = await this.spaceRepository.findActiveById(spaceId);
+    if (!space) {
+      throw new ApiError(404, ErrorCode.SPACE_NOT_FOUND, "Locale non trovato");
+    }
+
+    const mediaItem = (space.media ?? []).find((m) => m._id?.toString() === mediaId);
+    if (!mediaItem) {
+      throw new ApiError(404, ErrorCode.NOT_FOUND, "Allegato non trovato");
+    }
+
+    const isOwner = space.landlordId.toString() === requester.userId;
+    const isAdmin = requester.roles.includes(UserRole.ADMIN);
+
+    if (
+      (mediaItem.kind === "TECHNICAL_DOC" || mediaItem.kind === "FLOORPLAN") &&
+      !isOwner &&
+      !isAdmin
+    ) {
+      throw ApiError.forbidden(
+        "Accesso negato: documentazione tecnica e planimetrie sono riservate al Proprietario titolare e all'Amministratore"
+      );
+    }
+
+    const spaceDir = path.resolve(this.uploadsRoot, "spaces", spaceId);
+    let candidatePath: string | null = null;
+
+    if (mediaItem.url.startsWith("/uploads/spaces/")) {
+      const relative = mediaItem.url.replace(/^\/uploads\//, "");
+      candidatePath = path.resolve(this.uploadsRoot, relative);
+    } else if (fs.existsSync(spaceDir)) {
+      const ext = mediaItem.originalName ? path.extname(mediaItem.originalName).toLowerCase() : ".pdf";
+      const files = fs.readdirSync(spaceDir).filter((f) => f.toLowerCase().endsWith(ext));
+      if (files.length > 0) {
+        candidatePath = path.join(spaceDir, files[files.length - 1]);
+      }
+    }
+
+    if (!candidatePath || !candidatePath.startsWith(spaceDir) || !fs.existsSync(candidatePath)) {
+      throw new ApiError(404, ErrorCode.NOT_FOUND, "File allegato non disponibile su disco");
+    }
+
+    return {
+      absoluteFilePath: candidatePath,
+      mimeType: mediaItem.mimeType,
+      downloadFilename: mediaItem.originalName || path.basename(candidatePath)
+    };
+  }
+
+  private tryRemovePhysicalMediaFile(spaceId: string, mediaItem: ISpaceMedia): void {
+    try {
+      const spaceDir = path.resolve(this.uploadsRoot, "spaces", spaceId);
+      if (mediaItem.url.startsWith("/uploads/spaces/")) {
+        const relative = mediaItem.url.replace(/^\/uploads\//, "");
+        const filePath = path.resolve(this.uploadsRoot, relative);
+        if (filePath.startsWith(spaceDir) && fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+      }
+    } catch {
+      // Ignora errori I/O non bloccanti durante la pulizia file
+    }
   }
 }

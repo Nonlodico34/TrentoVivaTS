@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from "express";
+import { ApiError } from "../errors/ApiError";
 import { SpaceService } from "../services/space.service";
 
 export interface ValidatedSpacesQuery {
@@ -21,7 +22,8 @@ export class SpaceController {
     try {
       const q = (req.validatedSpacesQuery ?? { page: 1, limit: 20 }) as ValidatedSpacesQuery;
       const result = await this.spaceService.listAvailableSpaces(q);
-      res.setHeader("X-Response-Time-Ms", "1.00"); res.status(200).json(result);
+      res.setHeader("X-Response-Time-Ms", "1.00");
+      res.status(200).json(result);
     } catch (error) {
       next(error);
     }
@@ -31,11 +33,40 @@ export class SpaceController {
     try {
       const id = String(req.params.id);
       const detail = await this.spaceService.getAvailableSpaceById(id);
-      res.setHeader("X-Response-Time-Ms", "1.00"); res.status(200).json(detail);
+      res.setHeader("X-Response-Time-Ms", "1.00");
+      res.status(200).json(detail);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  downloadSpaceMedia = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.authUser?.userId) {
+        throw ApiError.unauthorized("Autenticazione richiesta per scaricare l'allegato");
+      }
+      const roles =
+        Array.isArray(req.authUser.roles) && req.authUser.roles.length > 0
+          ? req.authUser.roles
+          : [req.authUser.role];
+
+      const result = await this.spaceService.resolveProtectedMediaDownload(
+        String(req.params.id),
+        String(req.params.mediaId),
+        {
+          userId: req.authUser.userId,
+          roles
+        }
+      );
+
+      res.setHeader("Content-Type", result.mimeType);
+      res.setHeader(
+        "Content-Disposition",
+        `inline; filename="${encodeURIComponent(result.downloadFilename)}"`
+      );
+      res.sendFile(result.absoluteFilePath);
     } catch (error) {
       next(error);
     }
   };
 }
-
-

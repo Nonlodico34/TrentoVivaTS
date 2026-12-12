@@ -1,4 +1,5 @@
 import { NextFunction, Request, Response } from "express";
+import { z } from "zod";
 import { ApiError } from "../errors/ApiError";
 import { CreateLandlordSpaceInput, SpaceService } from "../services/space.service";
 
@@ -9,6 +10,11 @@ function getAuthenticatedLandlordId(req: Request): string {
   }
   return userId;
 }
+
+const uploadMediaFieldsSchema = z.object({
+  kind: z.enum(["PHOTO", "FLOORPLAN", "TECHNICAL_DOC"]),
+  caption: z.string().trim().max(140).optional()
+});
 
 export class LandlordSpaceController {
   constructor(private readonly spaceService: SpaceService = new SpaceService()) {}
@@ -41,6 +47,57 @@ export class LandlordSpaceController {
         req.body as CreateLandlordSpaceInput
       );
       res.status(201).json(created);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  uploadMySpaceMedia = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const landlordId = getAuthenticatedLandlordId(req);
+      const parsedFields = uploadMediaFieldsSchema.safeParse(req.body);
+      if (!parsedFields.success) {
+        throw ApiError.badRequest(
+          "Specifica una tipologia allegato valida (PHOTO, FLOORPLAN, TECHNICAL_DOC)",
+          parsedFields.error.issues.map((i) => ({
+            field: i.path.join(".") || "kind",
+            message: i.message
+          }))
+        );
+      }
+
+      if (!req.file) {
+        throw ApiError.badRequest("File allegato obbligatorio nel campo multipart 'file'", [
+          { field: "file", message: "Nessun file ricevuto" }
+        ]);
+      }
+
+      const updated = await this.spaceService.uploadSpaceMedia(String(req.params.id), landlordId, {
+        kind: parsedFields.data.kind,
+        ...(parsedFields.data.caption ? { caption: parsedFields.data.caption } : {}),
+        file: {
+          originalname: req.file.originalname,
+          mimetype: req.file.mimetype,
+          size: req.file.size,
+          buffer: req.file.buffer
+        }
+      });
+
+      res.status(201).json(updated);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  deleteMySpaceMedia = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const landlordId = getAuthenticatedLandlordId(req);
+      const updated = await this.spaceService.deleteSpaceMedia(
+        String(req.params.id),
+        String(req.params.mediaId),
+        landlordId
+      );
+      res.status(200).json(updated);
     } catch (error) {
       next(error);
     }
