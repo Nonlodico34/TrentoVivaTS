@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 (15/15) e Sprint 1 (17/17) completati** -> **Sprint 2 — Identità, Autenticazione, RBAC & Profilo GDPR** (in corso: Epica 2.1 — 4/5)
+- **Stato Avanzamento:** **Sprint 0 (15/15) e Sprint 1 (17/17) completati** -> **Sprint 2 — Identità, Autenticazione, RBAC & Profilo GDPR** (Epica 2.1 completata 5/5; prossima: Epica 2.2)
 
 **Nota di perimetro:** RF-12 è parziale: AC-US06-02 (heatmap dei check-in) e metriche di afflusso da gamification restano rinviati insieme a RF-07. RF-11 resta escluso come da AGENTS.md.
 
@@ -95,7 +95,7 @@
 - [x] `test(auth): scrive test di accettazione (red) per registrazione, email duplicata, login valido, credenziali errate (401), recupero password e ruoli cumulabili`
 - [x] `feat(auth): implementa password hashing (Argon2id/bcrypt) e generazione token JWT access/refresh`
 - [x] `feat(auth): implementa POST /api/v1/auth/register e POST /api/v1/auth/login con email univoca, ruolo base e divieto di autoassegnazione ruoli istituzionali`
-- [ ] `feat(auth): implementa flusso recupero password via email con token monouso a scadenza`
+- [x] `feat(auth): implementa flusso recupero password via email con token monouso a scadenza`
 
 ### Epica 2.2 — Social Login (Google OAuth2) & Middleware RBAC
 *Riferimento: RF-01, UC-01*

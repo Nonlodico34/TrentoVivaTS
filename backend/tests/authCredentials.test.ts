@@ -2,21 +2,21 @@ import request from "supertest";
 import { createApp } from "../src/app";
 import { UserRole } from "../src/constants/roles";
 import { UserModel } from "../src/models/User.model";
-import { clearTestDatabase, connectTestDatabase, disconnectTestDatabase } from "./helpers/dbTestHelper";
+import { clearInMemoryDatabase, startInMemoryReplicaSet, stopInMemoryReplicaSet } from "./helpers/dbTestHelper";
 
 describe("Epica 2.1 — Registrazione, Hashing Sicuro & Login Credenziali (/api/v1/auth/*)", () => {
   const app = createApp();
 
   beforeAll(async () => {
-    await connectTestDatabase();
+    await startInMemoryReplicaSet();
   });
 
   afterAll(async () => {
-    await disconnectTestDatabase();
+    await stopInMemoryReplicaSet();
   });
 
   beforeEach(async () => {
-    await clearTestDatabase();
+    await clearInMemoryDatabase();
   });
 
   it("registra un nuovo Cittadino di default e restituisce sessione JWT senza esporre passwordHash", async () => {
