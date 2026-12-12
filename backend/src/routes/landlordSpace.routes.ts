@@ -1,0 +1,28 @@
+import { Router } from "express";
+import { UserRole } from "../constants/roles";
+import { LandlordSpaceController } from "../controllers/landlordSpace.controller";
+import { authenticateJwt } from "../middlewares/authenticateJwt";
+import { requireRole } from "../middlewares/requireRole";
+import { validateRequest } from "../middlewares/validateRequest";
+import {
+  createLandlordSpaceSchema,
+  landlordSpaceIdParamsSchema
+} from "../validators/landlordSpace.validator";
+
+export function createLandlordSpaceRouter(
+  controller: LandlordSpaceController = new LandlordSpaceController()
+): Router {
+  const router = Router();
+
+  router.use(authenticateJwt, requireRole(UserRole.LANDLORD));
+
+  router.get("/", controller.listMySpaces);
+  router.post("/", validateRequest({ body: createLandlordSpaceSchema }), controller.createMySpace);
+  router.get(
+    "/:id",
+    validateRequest({ params: landlordSpaceIdParamsSchema }),
+    controller.getMySpaceById
+  );
+
+  return router;
+}

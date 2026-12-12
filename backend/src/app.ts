@@ -6,6 +6,7 @@ import { mountSwaggerDocs } from "./config/swagger";
 import { globalErrorHandler, notFoundHandler } from "./middlewares/globalErrorHandler";
 import { createAuthRouter } from "./routes/auth.routes";
 import { createEventRouter } from "./routes/event.routes";
+import { createLandlordSpaceRouter } from "./routes/landlordSpace.routes";
 import { createSpaceRouter } from "./routes/space.routes";
 import { createUserRouter } from "./routes/user.routes";
 
@@ -31,6 +32,7 @@ export function createApp() {
 
   app.use("/api/v1/auth", createAuthRouter());
   app.use("/api/v1/users", createUserRouter());
+  app.use("/api/v1/landlord/spaces", createLandlordSpaceRouter());
   app.use("/api/v1/spaces", createSpaceRouter());
   app.use("/api/v1/events", createEventRouter());
 

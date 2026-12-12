@@ -131,7 +131,7 @@
 *Riferimento: RF-03, UC-03, US-02 (AC-US02-01..03), MU-Fig.2*
 - [x] `docs(epic-3.1): redige intent.md, spec.md e oas3.yaml per CRUD locali Proprietario`
 - [x] `test(landlord-spaces): scrive test (red) per creazione locale in stato PENDING_VALIDATION e vincoli ownership`
-- [ ] `feat(landlord-spaces): implementa POST /api/v1/landlord/spaces con indirizzo, coordinate, descrizione, categoria, metratura, tariffa giornaliera e disponibilità di calendario`
+- [x] `feat(landlord-spaces): implementa POST /api/v1/landlord/spaces con indirizzo, coordinate, descrizione, categoria, metratura, tariffa giornaliera e disponibilità di calendario`
 - [ ] `feat(landlord-spaces): implementa gestione upload foto, planimetrie e documentazione tecnica con validazione e accesso riservato ai documenti tecnici`
 - [ ] `feat(landlord-spaces): implementa PATCH, sospensione (SUSPENDED), riattivazione ed eliminazione logica propri locali senza compromettere prenotazioni confermate (UC-03 Est. 1-4)`
 - [ ] `feat(landlord-spaces): implementa gestione finestre di indisponibilità manuale a calendario`

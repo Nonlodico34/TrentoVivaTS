@@ -1,15 +1,20 @@
 import mongoose, { Document, Schema, Types } from "mongoose";
 import { SpaceStatus } from "../constants/statuses";
 
+export type SpaceMediaKind = "PHOTO" | "FLOORPLAN" | "TECHNICAL_DOC";
+
 export interface ISpaceMedia {
+  _id?: Types.ObjectId;
   url: string;
   mimeType: string;
   sizeBytes: number;
-  kind: "PHOTO" | "FLOORPLAN";
+  kind: SpaceMediaKind;
+  originalName?: string;
   caption?: string;
 }
 
 export interface IUnavailablePeriod {
+  _id?: Types.ObjectId;
   startDate: Date;
   endDate: Date;
   reason?: string;
@@ -40,6 +45,8 @@ export interface ISpace extends Document {
   unavailablePeriods: IUnavailablePeriod[];
   averageRating: number;
   reviewsCount: number;
+  isDeleted: boolean;
+  deletedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -49,10 +56,16 @@ const spaceMediaSchema = new Schema<ISpaceMedia>(
     url: { type: String, required: true, trim: true },
     mimeType: { type: String, required: true, trim: true },
     sizeBytes: { type: Number, required: true, min: 1 },
-    kind: { type: String, enum: ["PHOTO", "FLOORPLAN"], required: true, default: "PHOTO" },
+    kind: {
+      type: String,
+      enum: ["PHOTO", "FLOORPLAN", "TECHNICAL_DOC"],
+      required: true,
+      default: "PHOTO"
+    },
+    originalName: { type: String, trim: true, maxlength: 200 },
     caption: { type: String, trim: true, maxlength: 140 }
   },
-  { _id: false }
+  { _id: true }
 );
 
 const unavailablePeriodSchema = new Schema<IUnavailablePeriod>(
@@ -61,7 +74,7 @@ const unavailablePeriodSchema = new Schema<IUnavailablePeriod>(
     endDate: { type: Date, required: true },
     reason: { type: String, trim: true, maxlength: 200 }
   },
-  { _id: false }
+  { _id: true }
 );
 
 const spaceSchema = new Schema<ISpace>(
@@ -162,6 +175,13 @@ const spaceSchema = new Schema<ISpace>(
       type: Number,
       default: 0,
       min: 0
+    },
+    isDeleted: {
+      type: Boolean,
+      default: false
+    },
+    deletedAt: {
+      type: Date
     }
   },
   {
@@ -172,13 +192,14 @@ const spaceSchema = new Schema<ISpace>(
 spaceSchema.path("media").validate(function (mediaList: ISpaceMedia[]) {
   if (!Array.isArray(mediaList)) return true;
   const photos = mediaList.filter((m) => m.kind === "PHOTO");
-  if (photos.length > 5) return false;
+  const floorplans = mediaList.filter((m) => m.kind === "FLOORPLAN");
+  const techDocs = mediaList.filter((m) => m.kind === "TECHNICAL_DOC");
+  if (photos.length > 5 || floorplans.length > 5 || techDocs.length > 5) return false;
   return mediaList.every((m) => m.sizeBytes <= 2 * 1024 * 1024);
-}, "Massimo 5 foto consentite e dimensione massima 2MB per singolo file (AC-US02-02)");
+}, "Massimo 5 foto/planimetrie/documenti consentiti e dimensione massima 2MB per singolo file (AC-US02-02)");
 
 spaceSchema.index({ location: "2dsphere" });
-spaceSchema.index({ status: 1, category: 1, dailyRateEur: 1 });
-spaceSchema.index({ landlordId: 1, status: 1 });
+spaceSchema.index({ status: 1, isDeleted: 1, category: 1, dailyRateEur: 1 });
+spaceSchema.index({ landlordId: 1, isDeleted: 1, status: 1 });
 
 export const SpaceModel = mongoose.model<ISpace>("Space", spaceSchema);
-

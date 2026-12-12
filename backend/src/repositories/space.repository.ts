@@ -34,6 +34,27 @@ export interface PaginatedSpaceRecords {
   limit: number;
 }
 
+export interface CreateSpaceRecordInput {
+  landlordId: Types.ObjectId;
+  title: string;
+  description: string;
+  category: string;
+  address: string;
+  district: string;
+  location: {
+    type: "Point";
+    coordinates: [number, number];
+  };
+  areaSqm: number;
+  dailyRateEur: number;
+  amenities: string[];
+  unavailablePeriods: Array<{
+    startDate: Date;
+    endDate: Date;
+    reason?: string;
+  }>;
+}
+
 function escapeRegex(raw: string): string {
   return raw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -52,9 +73,31 @@ function rangesOverlap(
 }
 
 export class SpaceRepository {
+  private buildBookedRanges(
+    space: ISpace,
+    activeBookings: Array<{ startDate: Date; endDate: Date }>
+  ): BookedDateRange[] {
+    const manualBlocks: BookedDateRange[] = (space.unavailablePeriods ?? []).map((p) => ({
+      startDate: toIsoDateOnly(new Date(p.startDate)),
+      endDate: toIsoDateOnly(new Date(p.endDate)),
+      source: "LANDLORD_BLOCK"
+    }));
+
+    const bookingRanges: BookedDateRange[] = activeBookings.map((b) => ({
+      startDate: toIsoDateOnly(new Date(b.startDate)),
+      endDate: toIsoDateOnly(new Date(b.endDate)),
+      source: "BOOKING"
+    }));
+
+    return [...manualBlocks, ...bookingRanges].sort((a, b) =>
+      a.startDate.localeCompare(b.startDate)
+    );
+  }
+
   async findValidatedSpaces(criteria: SpaceSearchCriteria): Promise<PaginatedSpaceRecords> {
     const filter: FilterQuery<ISpace> = {
-      status: SpaceStatus.FREE
+      status: SpaceStatus.FREE,
+      isDeleted: { $ne: true }
     };
 
     if (criteria.minArea !== undefined || criteria.maxArea !== undefined) {
@@ -108,15 +151,11 @@ export class SpaceRepository {
       .lean()
       .exec();
 
-    const bookingsBySpace = new Map<string, BookedDateRange[]>();
+    const bookingsBySpace = new Map<string, Array<{ startDate: Date; endDate: Date }>>();
     for (const b of activeBookings) {
       const key = b.spaceId.toString();
       const list = bookingsBySpace.get(key) ?? [];
-      list.push({
-        startDate: toIsoDateOnly(new Date(b.startDate)),
-        endDate: toIsoDateOnly(new Date(b.endDate)),
-        source: "BOOKING"
-      });
+      list.push({ startDate: b.startDate, endDate: b.endDate });
       bookingsBySpace.set(key, list);
     }
 
@@ -128,16 +167,10 @@ export class SpaceRepository {
     const availableRecords: SpaceWithBookedRanges[] = [];
 
     for (const space of candidateSpaces) {
-      const manualBlocks: BookedDateRange[] = (space.unavailablePeriods ?? []).map((p) => ({
-        startDate: toIsoDateOnly(new Date(p.startDate)),
-        endDate: toIsoDateOnly(new Date(p.endDate)),
-        source: "LANDLORD_BLOCK"
-      }));
-
-      const bookedRanges = [
-        ...manualBlocks,
-        ...(bookingsBySpace.get(space._id.toString()) ?? [])
-      ].sort((a, b) => a.startDate.localeCompare(b.startDate));
+      const bookedRanges = this.buildBookedRanges(
+        space,
+        bookingsBySpace.get(space._id.toString()) ?? []
+      );
 
       if (reqStartStr && reqEndStr) {
         const hasConflict = bookedRanges.some((range) =>
@@ -172,7 +205,8 @@ export class SpaceRepository {
 
     const space = await SpaceModel.findOne({
       _id: new Types.ObjectId(id),
-      status: SpaceStatus.FREE
+      status: SpaceStatus.FREE,
+      isDeleted: { $ne: true }
     }).exec();
 
     if (!space) {
@@ -187,22 +221,130 @@ export class SpaceRepository {
       .lean()
       .exec();
 
-    const manualBlocks: BookedDateRange[] = (space.unavailablePeriods ?? []).map((p) => ({
-      startDate: toIsoDateOnly(new Date(p.startDate)),
-      endDate: toIsoDateOnly(new Date(p.endDate)),
-      source: "LANDLORD_BLOCK"
+    return {
+      space,
+      bookedRanges: this.buildBookedRanges(space, activeBookings)
+    };
+  }
+
+  async findActiveById(id: string): Promise<ISpace | null> {
+    if (!Types.ObjectId.isValid(id)) {
+      return null;
+    }
+    return SpaceModel.findOne({
+      _id: new Types.ObjectId(id),
+      isDeleted: { $ne: true }
+    }).exec();
+  }
+
+  async findWithBookedRangesById(id: string): Promise<SpaceWithBookedRanges | null> {
+    const space = await this.findActiveById(id);
+    if (!space) {
+      return null;
+    }
+    const activeBookings = await BookingModel.find({
+      spaceId: space._id,
+      status: { $in: [BookingStatus.CONFIRMED, BookingStatus.ACTIVE] }
+    })
+      .select("startDate endDate")
+      .lean()
+      .exec();
+
+    return {
+      space,
+      bookedRanges: this.buildBookedRanges(space, activeBookings)
+    };
+  }
+
+  async findByLandlordId(landlordId: string): Promise<SpaceWithBookedRanges[]> {
+    if (!Types.ObjectId.isValid(landlordId)) {
+      return [];
+    }
+    const spaces = await SpaceModel.find({
+      landlordId: new Types.ObjectId(landlordId),
+      isDeleted: { $ne: true }
+    })
+      .sort({ createdAt: -1, _id: -1 })
+      .exec();
+
+    if (spaces.length === 0) {
+      return [];
+    }
+
+    const spaceIds = spaces.map((s) => s._id);
+    const activeBookings = await BookingModel.find({
+      spaceId: { $in: spaceIds },
+      status: { $in: [BookingStatus.CONFIRMED, BookingStatus.ACTIVE] }
+    })
+      .select("spaceId startDate endDate")
+      .lean()
+      .exec();
+
+    const bookingsBySpace = new Map<string, Array<{ startDate: Date; endDate: Date }>>();
+    for (const b of activeBookings) {
+      const key = b.spaceId.toString();
+      const list = bookingsBySpace.get(key) ?? [];
+      list.push({ startDate: b.startDate, endDate: b.endDate });
+      bookingsBySpace.set(key, list);
+    }
+
+    return spaces.map((space) => ({
+      space,
+      bookedRanges: this.buildBookedRanges(space, bookingsBySpace.get(space._id.toString()) ?? [])
     }));
+  }
 
-    const bookingRanges: BookedDateRange[] = activeBookings.map((b) => ({
-      startDate: toIsoDateOnly(new Date(b.startDate)),
-      endDate: toIsoDateOnly(new Date(b.endDate)),
-      source: "BOOKING"
-    }));
+  async createSpace(input: CreateSpaceRecordInput): Promise<SpaceWithBookedRanges> {
+    const created = await SpaceModel.create({
+      landlordId: input.landlordId,
+      title: input.title,
+      description: input.description,
+      category: input.category,
+      address: input.address,
+      district: input.district,
+      location: input.location,
+      areaSqm: input.areaSqm,
+      dailyRateEur: input.dailyRateEur,
+      amenities: input.amenities,
+      unavailablePeriods: input.unavailablePeriods,
+      status: SpaceStatus.PENDING_VALIDATION,
+      isDeleted: false
+    });
 
-    const bookedRanges = [...manualBlocks, ...bookingRanges].sort((a, b) =>
-      a.startDate.localeCompare(b.startDate)
-    );
+    return {
+      space: created,
+      bookedRanges: this.buildBookedRanges(created, [])
+    };
+  }
 
-    return { space, bookedRanges };
+  async hasActiveOrFutureConfirmedBookings(spaceId: string): Promise<boolean> {
+    if (!Types.ObjectId.isValid(spaceId)) {
+      return false;
+    }
+    const todayUtc = new Date();
+    todayUtc.setUTCHours(0, 0, 0, 0);
+
+    const count = await BookingModel.countDocuments({
+      spaceId: new Types.ObjectId(spaceId),
+      status: { $in: [BookingStatus.CONFIRMED, BookingStatus.ACTIVE] },
+      endDate: { $gte: todayUtc }
+    }).exec();
+
+    return count > 0;
+  }
+
+  async findConfirmedBookingsForSpace(
+    spaceId: string
+  ): Promise<Array<{ startDate: Date; endDate: Date }>> {
+    if (!Types.ObjectId.isValid(spaceId)) {
+      return [];
+    }
+    return BookingModel.find({
+      spaceId: new Types.ObjectId(spaceId),
+      status: { $in: [BookingStatus.CONFIRMED, BookingStatus.ACTIVE] }
+    })
+      .select("startDate endDate")
+      .lean()
+      .exec();
   }
 }
