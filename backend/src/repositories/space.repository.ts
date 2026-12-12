@@ -1,6 +1,6 @@
 import { FilterQuery, Types } from "mongoose";
 import { BookingStatus, SpaceStatus } from "../constants/statuses";
-import { BookingModel, ISpace, ISpaceMedia, SpaceModel } from "../models";
+import { BookingModel, ISpace, ISpaceMedia, SpaceModel, UserModel } from "../models";
 
 export interface BookedDateRange {
   startDate: string;
@@ -10,6 +10,21 @@ export interface BookedDateRange {
 
 export interface SpaceWithBookedRanges {
   space: ISpace;
+  bookedRanges: BookedDateRange[];
+}
+
+export interface PopulatedLandlordSummary {
+  _id: Types.ObjectId;
+  fullName: string;
+  email: string;
+  phone?: string;
+  organizationName?: string;
+  vatOrTaxCode?: string;
+}
+
+export interface AdminSpaceRecord {
+  space: ISpace;
+  landlord: PopulatedLandlordSummary | null;
   bookedRanges: BookedDateRange[];
 }
 
@@ -292,6 +307,85 @@ export class SpaceRepository {
       space,
       bookedRanges: this.buildBookedRanges(space, bookingsBySpace.get(space._id.toString()) ?? [])
     }));
+  }
+
+  async findPendingSpacesForAdmin(): Promise<AdminSpaceRecord[]> {
+    const spaces = await SpaceModel.find({
+      status: SpaceStatus.PENDING_VALIDATION,
+      isDeleted: { $ne: true }
+    })
+      .sort({ updatedAt: 1, createdAt: 1 })
+      .exec();
+
+    if (spaces.length === 0) {
+      return [];
+    }
+
+    const landlordIds = Array.from(new Set(spaces.map((s) => s.landlordId.toString()))).map(
+      (id) => new Types.ObjectId(id)
+    );
+    const landlords = await UserModel.find({ _id: { $in: landlordIds } })
+      .select("fullName email phone organizationName vatOrTaxCode")
+      .lean()
+      .exec();
+
+    const landlordMap = new Map<string, PopulatedLandlordSummary>();
+    for (const u of landlords) {
+      landlordMap.set(u._id.toString(), {
+        _id: u._id,
+        fullName: u.fullName,
+        email: u.email,
+        ...(u.phone ? { phone: u.phone } : {}),
+        ...(u.organizationName ? { organizationName: u.organizationName } : {}),
+        ...(u.vatOrTaxCode ? { vatOrTaxCode: u.vatOrTaxCode } : {})
+      });
+    }
+
+    return spaces.map((doc) => ({
+      space: doc,
+      landlord: landlordMap.get(doc.landlordId.toString()) ?? null,
+      bookedRanges: this.buildBookedRanges(doc, [])
+    }));
+  }
+
+  async findSpaceByIdForAdmin(spaceId: string): Promise<AdminSpaceRecord | null> {
+    const doc = await this.findActiveById(spaceId);
+    if (!doc) {
+      return null;
+    }
+
+    const [activeBookings, landlordDoc] = await Promise.all([
+      BookingModel.find({
+        spaceId: doc._id,
+        status: { $in: [BookingStatus.CONFIRMED, BookingStatus.ACTIVE] }
+      })
+        .select("startDate endDate")
+        .lean()
+        .exec(),
+      UserModel.findById(doc.landlordId)
+        .select("fullName email phone organizationName vatOrTaxCode")
+        .lean()
+        .exec()
+    ]);
+
+    const landlord: PopulatedLandlordSummary | null = landlordDoc
+      ? {
+          _id: landlordDoc._id,
+          fullName: landlordDoc.fullName,
+          email: landlordDoc.email,
+          ...(landlordDoc.phone ? { phone: landlordDoc.phone } : {}),
+          ...(landlordDoc.organizationName
+            ? { organizationName: landlordDoc.organizationName }
+            : {}),
+          ...(landlordDoc.vatOrTaxCode ? { vatOrTaxCode: landlordDoc.vatOrTaxCode } : {})
+        }
+      : null;
+
+    return {
+      space: doc,
+      landlord,
+      bookedRanges: this.buildBookedRanges(doc, activeBookings)
+    };
   }
 
   async createSpace(input: CreateSpaceRecordInput): Promise<SpaceWithBookedRanges> {

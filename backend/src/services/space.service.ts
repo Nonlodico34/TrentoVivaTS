@@ -8,6 +8,7 @@ import { ApiError } from "../errors/ApiError";
 import { ErrorCode } from "../errors/errorCodes";
 import { ISpaceMedia, SpaceMediaKind } from "../models";
 import {
+  AdminSpaceRecord,
   BookedDateRange,
   SpaceRepository,
   SpaceSearchCriteria,
@@ -75,6 +76,21 @@ export interface SpaceDetailDto extends SpaceSummaryDto {
 export interface LandlordSpaceDetailDto extends SpaceDetailDto {
   rejectionReason?: string;
   unavailablePeriods: UnavailablePeriodDto[];
+}
+
+export interface AdminSpaceLandlordDto {
+  id: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  organizationName?: string;
+  vatOrTaxCode?: string;
+}
+
+export interface AdminSpaceDetailDto extends LandlordSpaceDetailDto {
+  landlord: AdminSpaceLandlordDto;
+  validatedBy?: string;
+  validatedAt?: string;
 }
 
 export interface PaginatedSpacesResponseDto {
@@ -157,13 +173,20 @@ function mapMediaDto(m: ISpaceMedia): SpaceMediaDto {
   };
 }
 
+function extractRawLandlordId(landlordField: unknown): string {
+  if (landlordField && typeof landlordField === "object" && "_id" in landlordField) {
+    return String((landlordField as { _id: Types.ObjectId })._id);
+  }
+  return String(landlordField);
+}
+
 function mapToSummaryDto(record: SpaceWithBookedRanges): SpaceSummaryDto {
   const { space, bookedRanges } = record;
   const firstPhoto = (space.media ?? []).find((m) => m.kind === "PHOTO");
 
   return {
     id: space._id.toString(),
-    landlordId: space.landlordId.toString(),
+    landlordId: extractRawLandlordId(space.landlordId),
     title: space.title,
     description: space.description,
     category: space.category,
@@ -220,6 +243,34 @@ export function mapToLandlordDetailDto(record: SpaceWithBookedRanges): LandlordS
   };
 }
 
+export function mapToAdminDetailDto(record: AdminSpaceRecord): AdminSpaceDetailDto {
+  const base = mapToLandlordDetailDto({
+    space: record.space,
+    bookedRanges: record.bookedRanges
+  });
+  const { space, landlord } = record;
+
+  return {
+    ...base,
+    landlord: landlord
+      ? {
+          id: landlord._id.toString(),
+          fullName: landlord.fullName,
+          email: landlord.email,
+          ...(landlord.phone ? { phone: landlord.phone } : {}),
+          ...(landlord.organizationName ? { organizationName: landlord.organizationName } : {}),
+          ...(landlord.vatOrTaxCode ? { vatOrTaxCode: landlord.vatOrTaxCode } : {})
+        }
+      : {
+          id: base.landlordId,
+          fullName: "Proprietario",
+          email: ""
+        },
+    ...(space.validatedBy ? { validatedBy: space.validatedBy.toString() } : {}),
+    ...(space.validatedAt ? { validatedAt: space.validatedAt.toISOString() } : {})
+  };
+}
+
 export class SpaceService {
   private readonly uploadsRoot: string;
 
@@ -271,6 +322,19 @@ export class SpaceService {
       throw ApiError.forbidden("Non sei autorizzato ad accedere a questo locale");
     }
     return mapToLandlordDetailDto(record);
+  }
+
+  async listPendingSpacesForAdmin(): Promise<AdminSpaceDetailDto[]> {
+    const records = await this.spaceRepository.findPendingSpacesForAdmin();
+    return records.map(mapToAdminDetailDto);
+  }
+
+  async getSpaceByIdForAdmin(spaceId: string): Promise<AdminSpaceDetailDto> {
+    const record = await this.spaceRepository.findSpaceByIdForAdmin(spaceId);
+    if (!record) {
+      throw new ApiError(404, ErrorCode.SPACE_NOT_FOUND, "Locale non trovato");
+    }
+    return mapToAdminDetailDto(record);
   }
 
   async createLandlordSpace(
