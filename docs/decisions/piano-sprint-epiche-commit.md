@@ -167,7 +167,7 @@
 
 ### Epica 3.5.2 — Architettura di Navigazione Gerarchica & AppShell Multi-Superficie
 *Riferimento: RNF-02, legacy `docs/other/06-frontend-navigation.md`, `navigation.ts` & `AppShell.tsx`*
-- [ ] `feat(ui-nav): implementa sorgente dichiarativa centralizzata navigation.ts con macro-sezioni per ruolo e matchPrefixes`
+- [x] `feat(ui-nav): implementa sorgente dichiarativa centralizzata navigation.ts con macro-sezioni per ruolo e matchPrefixes`
 - [ ] `feat(ui-shell): refactor AppShell con topbar 58px, user dropdown con NotificationCenter, sidebar contestuale verde (items > 1), bottom bar mobile e burger drawer`
 - [ ] `feat(ui-router): riorganizza App.vue e router (/explore, /profile, /admin/validation, /landlord) con layout full-screen per auth e shell persistente`
 
