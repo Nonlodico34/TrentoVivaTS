@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 (15/15) e Sprint 1 (17/17) completati** -> **Sprint 2 — Identità, Autenticazione, RBAC & Profilo GDPR** (Epica 2.1 completata 5/5; prossima: Epica 2.2)
+- **Stato Avanzamento:** **Sprint 0 (15/15) e Sprint 1 (17/17) completati** -> **Sprint 2 — Identità, Autenticazione, RBAC & Profilo GDPR** (Epica 2.1: 5/5; in corso: Epica 2.2 — 1/4)
 
 **Nota di perimetro:** RF-12 è parziale: AC-US06-02 (heatmap dei check-in) e metriche di afflusso da gamification restano rinviati insieme a RF-07. RF-11 resta escluso come da AGENTS.md.
 
@@ -99,7 +99,7 @@
 
 ### Epica 2.2 — Social Login (Google OAuth2) & Middleware RBAC
 *Riferimento: RF-01, UC-01*
-- [ ] `docs(epic-2.2): aggiorna spec.md e oas3.yaml per autenticazione provider esterno Google`
+- [x] `docs(epic-2.2): aggiorna spec.md e oas3.yaml per autenticazione provider esterno Google`
 - [ ] `feat(auth): implementa verifica ID token Google e provisioning sicuro account con ruolo base, senza autoassegnazione di ruoli istituzionali`
 - [ ] `feat(security): implementa middleware authenticateJwt e requireRole (CITIZEN, CREATOR, LANDLORD, ADMIN, PUBLIC_ENTITY), supporta ruoli cumulabili e protegge le API locali dello Sprint 1 sostituendo la demo dev`
 - [ ] `test(security): scrive test di autorizzazione incrociata (403 Forbidden su rotte riservate ad altri ruoli)`

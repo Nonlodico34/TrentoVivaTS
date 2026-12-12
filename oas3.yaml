@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Trento Viva REST API
-  version: 0.4.0
+  version: 0.5.0
   description: |
     Contratto OpenAPI 3.0 per la piattaforma Trento Viva (rigenerazione urbana, affitti flash 1-30 giorni e pop-up store nel Comune di Trento).
     Perimetro attivo: RF-01..RF-06, RF-08..RF-10, RF-12 (esclusi RF-07 Gamification e RF-11 Reportistica TARI/IMU).
@@ -220,6 +220,48 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/auth/google:
+    post:
+      tags:
+        - Auth
+      summary: Autenticazione o provisioning account tramite Google OAuth2 (RF-01, UC-01)
+      description: |
+        Verifica un ID token Google OAuth2, collega o crea l'account utente con ruolo base
+        (`CITIZEN`) o ruoli operativi autoassegnabili (`CREATOR`, `LANDLORD`) e restituisce
+        una sessione JWT Trento Viva. I ruoli istituzionali non sono autoassegnabili (`403`).
+      operationId: loginWithGoogle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleAuthRequest"
+      responses:
+        "200":
+          description: Autenticazione Google riuscita
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSessionResponse"
+        "400":
+          description: Payload non valido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: ID token Google non valido o scaduto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Tentativo di autoassegnazione di ruolo istituzionale
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /api/v1/spaces:
     get:
       tags:
@@ -946,6 +988,21 @@ components:
         - FAILED
         - TIMEOUT
         - REFUNDED
+
+    GoogleAuthRequest:
+      type: object
+      required:
+        - idToken
+      properties:
+        idToken:
+          type: string
+          description: ID token rilasciato da Google Identity Services / OAuth2
+        role:
+          $ref: "#/components/schemas/UserRole"
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRole"
 
     RegisterRequest:
       type: object
