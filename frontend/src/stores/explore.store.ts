@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
+import { useAuthStore } from "@/stores/auth.store";
 import type {
   EventSummary,
   MapPinItem,
@@ -19,8 +20,16 @@ export interface ExploreFilters {
 export const RNF06_MAP_RESPONSE_TARGET_MS = 250;
 
 export const useExploreStore = defineStore("explore", () => {
+  const authStore = useAuthStore();
   const isDevEnvironment = Boolean(import.meta.env.DEV);
   const creatorDemoMode = ref<boolean>(false);
+
+  const canViewSpaces = computed<boolean>(() => {
+    if (authStore.canExploreSpaces) {
+      return true;
+    }
+    return isDevEnvironment && creatorDemoMode.value;
+  });
 
   const events = ref<EventSummary[]>([]);
   const spaces = ref<SpaceSummary[]>([]);
@@ -51,7 +60,7 @@ export const useExploreStore = defineStore("explore", () => {
       return;
     }
     creatorDemoMode.value = enabled;
-    if (!enabled) {
+    if (!enabled && !authStore.canExploreSpaces) {
       spaces.value = [];
       if (selectedPin.value?.kind === "SPACE") {
         selectedPin.value = null;
@@ -91,7 +100,7 @@ export const useExploreStore = defineStore("explore", () => {
       metaSecondary: ev.openingHours
     }));
 
-    if (!creatorDemoMode.value || !isDevEnvironment) {
+    if (!canViewSpaces.value) {
       return eventPins;
     }
 
@@ -139,7 +148,7 @@ export const useExploreStore = defineStore("explore", () => {
         { query: eventQuery, signal: controller.signal }
       );
 
-      if (creatorDemoMode.value && isDevEnvironment) {
+      if (canViewSpaces.value) {
         const spaceQuery = {
           limit: 50,
           ...(filters.value.category ? { category: filters.value.category } : {}),
@@ -148,11 +157,16 @@ export const useExploreStore = defineStore("explore", () => {
           ...(filters.value.maxPrice ? { maxPrice: Number(filters.value.maxPrice) } : {})
         };
 
+        const headers: Record<string, string> = {};
+        if (!authStore.isAuthenticated && isDevEnvironment && creatorDemoMode.value) {
+          headers["X-Dev-Role"] = "CREATOR";
+        }
+
         const spacesPromise = httpClient.get<PaginatedResponse<SpaceSummary>>(
           "/api/v1/spaces",
           {
             query: spaceQuery,
-            headers: { "X-Dev-Role": "CREATOR" },
+            headers,
             signal: controller.signal
           }
         );
@@ -195,6 +209,7 @@ export const useExploreStore = defineStore("explore", () => {
   return {
     isDevEnvironment,
     creatorDemoMode,
+    canViewSpaces,
     events,
     spaces,
     loading,

@@ -2,10 +2,12 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import { HttpClientError, httpClient } from "@/services/httpClient";
+import { useAuthStore } from "@/stores/auth.store";
 import { useExploreStore } from "@/stores/explore.store";
 import type { SpaceDetail } from "@/types/api.types";
 
 const route = useRoute();
+const authStore = useAuthStore();
 const exploreStore = useExploreStore();
 
 const space = ref<SpaceDetail | null>(null);
@@ -53,7 +55,7 @@ async function loadSpaceDetail(): Promise<void> {
 
   try {
     const headers: Record<string, string> = {};
-    if (exploreStore.isDevEnvironment && exploreStore.creatorDemoMode) {
+    if (!authStore.isAuthenticated && exploreStore.isDevEnvironment && exploreStore.creatorDemoMode) {
       headers["X-Dev-Role"] = "CREATOR";
     }
 

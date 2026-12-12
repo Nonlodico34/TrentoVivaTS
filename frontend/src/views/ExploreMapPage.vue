@@ -36,7 +36,7 @@ function handleClearSelection(): void {
         <span class="stat-badge">
           {{ store.events.length }} {{ store.events.length === 1 ? "evento attivo" : "eventi attivi" }}
         </span>
-        <span v-if="store.creatorDemoMode" class="stat-badge stat-badge--space">
+        <span v-if="store.canViewSpaces" class="stat-badge stat-badge--space">
           {{ store.spaces.length }} {{ store.spaces.length === 1 ? "locale sfitto" : "locali sfitti" }}
         </span>
         <span v-if="store.lastFetchDurationMs !== null" class="stat-latency">
@@ -55,7 +55,7 @@ function handleClearSelection(): void {
       <TrentoMap
         :pins="store.mapPins"
         :selected-pin-id="store.selectedPin?.id ?? null"
-        :show-spaces-legend="store.creatorDemoMode && store.isDevEnvironment"
+        :show-spaces-legend="store.canViewSpaces"
         @select-pin="handleSelectPin"
         @clear-selection="handleClearSelection"
       />

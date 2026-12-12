@@ -162,3 +162,67 @@ export interface MapPinItem {
   metaPrimary: string;
   metaSecondary: string;
 }
+
+export interface AuthenticatedUserSummary {
+  id: string;
+  email: string;
+  fullName: string;
+  role: UserRole;
+  roles: UserRole[];
+  phone?: string;
+  avatarUrl?: string;
+  bio?: string;
+  organizationName?: string;
+  vatOrTaxCode?: string;
+  preferredCategories: string[];
+  createdAt: string;
+}
+
+export interface AuthSessionResponse {
+  user: AuthenticatedUserSummary;
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: string;
+}
+
+export interface RegisterPayload {
+  email: string;
+  password: string;
+  fullName: string;
+  role?: UserRole;
+  roles?: UserRole[];
+  phone?: string;
+  organizationName?: string;
+  vatOrTaxCode?: string;
+  preferredCategories?: string[];
+}
+
+export interface UpdateUserProfilePayload {
+  fullName?: string;
+  phone?: string;
+  avatarUrl?: string;
+  bio?: string;
+  organizationName?: string;
+  vatOrTaxCode?: string;
+  preferredCategories?: string[];
+  addRoles?: UserRole[];
+}
+
+export interface PublicUserProfile {
+  id: string;
+  displayName: string;
+  role: UserRole;
+  roles: UserRole[];
+  avatarUrl?: string;
+  bio?: string;
+  organizationName?: string;
+  averageRating: number;
+  reviewsCount: number;
+  isAnonymized: boolean;
+  memberSince: string;
+}
+
+export interface ForgotPasswordResponse {
+  message: string;
+  resetTokenPreview?: string;
+}

@@ -1,4 +1,4 @@
-import type { ErrorResponse } from "@/types/api.types";
+import type { AuthSessionResponse, ErrorResponse } from "@/types/api.types";
 
 export class HttpClientError extends Error {
   public readonly statusCode: number;
@@ -23,9 +23,12 @@ export interface RequestOptions {
   headers?: Record<string, string>;
   token?: string | null;
   signal?: AbortSignal;
+  skipAuthRefresh?: boolean;
 }
 
-const AUTH_TOKEN_STORAGE_KEY = "trentoviva_access_token";
+export const AUTH_TOKEN_STORAGE_KEY = "trentoviva_access_token";
+export const REFRESH_TOKEN_STORAGE_KEY = "trentoviva_refresh_token";
+export const AUTH_USER_STORAGE_KEY = "trentoviva_auth_user";
 
 function getStoredToken(): string | null {
   try {
@@ -35,6 +38,24 @@ function getStoredToken(): string | null {
       throw err;
     }
     return null;
+  }
+}
+
+function getStoredRefreshToken(): string | null {
+  try {
+    return window.localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function clearStoredSession(): void {
+  try {
+    window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    window.localStorage.removeItem(REFRESH_TOKEN_STORAGE_KEY);
+    window.localStorage.removeItem(AUTH_USER_STORAGE_KEY);
+  } catch {
+    // Ignore storage quota / private mode restrictions
   }
 }
 
@@ -55,6 +76,47 @@ function buildUrl(path: string, query?: QueryParams): string {
 
   const qs = searchParams.toString();
   return qs ? `${fullPath}?${qs}` : fullPath;
+}
+
+let inFlightRefresh: Promise<string | null> | null = null;
+
+async function tryRefreshAccessToken(): Promise<string | null> {
+  if (inFlightRefresh) {
+    return inFlightRefresh;
+  }
+
+  const refreshToken = getStoredRefreshToken();
+  if (!refreshToken) {
+    return null;
+  }
+
+  inFlightRefresh = (async () => {
+    try {
+      const response = await fetch(buildUrl("/api/v1/auth/refresh"), {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ refreshToken })
+      });
+      if (!response.ok) {
+        clearStoredSession();
+        return null;
+      }
+      const session = (await response.json()) as AuthSessionResponse;
+      window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, session.accessToken);
+      window.localStorage.setItem(REFRESH_TOKEN_STORAGE_KEY, session.refreshToken);
+      window.localStorage.setItem(AUTH_USER_STORAGE_KEY, JSON.stringify(session.user));
+      return session.accessToken;
+    } catch {
+      return null;
+    } finally {
+      inFlightRefresh = null;
+    }
+  })();
+
+  return inFlightRefresh;
 }
 
 async function request<T>(
@@ -90,6 +152,21 @@ async function request<T>(
       timestamp: new Date().toISOString(),
       path
     });
+  }
+
+  if (
+    response.status === 401 &&
+    !options.skipAuthRefresh &&
+    !path.startsWith("/api/v1/auth/")
+  ) {
+    const refreshedToken = await tryRefreshAccessToken();
+    if (refreshedToken) {
+      return request<T>(method, path, body, {
+        ...options,
+        token: refreshedToken,
+        skipAuthRefresh: true
+      });
+    }
   }
 
   if (response.status === 204) {
@@ -141,4 +218,3 @@ export const httpClient = {
     return request<T>("DELETE", path, undefined, options);
   }
 };
-

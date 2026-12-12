@@ -110,7 +110,7 @@ function toggleCreatorDemo(event: Event): void {
         </label>
       </div>
 
-      <template v-if="store.creatorDemoMode && store.isDevEnvironment">
+      <template v-if="store.canViewSpaces">
         <div class="filter-field filter-field--compact">
           <label for="filter-min-area">Metratura min (m²)</label>
           <input
