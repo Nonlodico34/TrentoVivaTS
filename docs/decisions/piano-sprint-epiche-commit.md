@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 (15/15) e Sprint 1 (17/17) completati** -> **Sprint 2 — Identità, Autenticazione, RBAC & Profilo GDPR** (Epica 2.1: 5/5, Epica 2.2: 4/4, Epica 2.3: 5/5; in corso: Epica 2.4 — 6/7)
+- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17) e Sprint 2 (21/21) completati** -> **Sprint 3 — Gestione Locali Sfitti & Validazione Comunali (Back-office)** (in partenza: Epica 3.1)
 
 **Nota di perimetro:** RF-12 è parziale: AC-US06-02 (heatmap dei check-in) e metriche di afflusso da gamification restano rinviati insieme a RF-07. RF-11 resta escluso come da AGENTS.md.
 
@@ -120,7 +120,7 @@
 - [x] `feat(ui-account): implementa AccountSettingsPage con modifica profilo, attivazione ruoli aggiuntivi ed eliminazione account GDPR`
 - [x] `feat(ui-account): implementa PublicProfilePage per visualizzare affidabilità di Proprietari e Creatori`
 - [x] `test(e2e-auth): verifica flussi registrazione, login, recupero password, ruoli cumulabili, guardie di ruolo (incluso catalogo locali) e cancellazione account`
-- [ ] `docs(sprint-2): aggiorna documentazione contrattuale e chiude DoD Sprint 2`
+- [x] `docs(sprint-2): aggiorna documentazione contrattuale e chiude DoD Sprint 2`
 
 ---
 
