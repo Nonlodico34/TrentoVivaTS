@@ -962,6 +962,124 @@ paths:
         "401": *a1
         "403": *a2
         "404": *a5
+  /api/v1/admin/spaces/pending:
+    get:
+      tags: [AdminSpaces]
+      summary: Elenca i locali in attesa di validazione tecnica (PENDING_VALIDATION)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Lista locali in attesa di validazione con dettagli proprietario e allegati tecnici
+        "401":
+          description: Non autenticato
+        "403":
+          description: Ruolo ADMIN richiesto
+
+  /api/v1/admin/spaces/{id}:
+    get:
+      tags: [AdminSpaces]
+      summary: Dettaglio completo di un locale per revisione amministrativa
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Dettaglio locale e allegati tecnici
+        "404":
+          description: Locale non trovato
+
+  /api/v1/admin/spaces/{id}/approve:
+    post:
+      tags: [AdminSpaces]
+      summary: Approva un locale in attesa di validazione e lo pubblica nel catalogo (FREE)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Locale approvato e pubblicato; notifica inviata al Proprietario
+        "409":
+          description: Stato del locale non compatibile con l'approvazione
+
+  /api/v1/admin/spaces/{id}/reject:
+    post:
+      tags: [AdminSpaces]
+      summary: Rifiuta un locale in attesa di validazione con motivazione obbligatoria
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rejectionReason]
+              properties:
+                rejectionReason:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
+      responses:
+        "200":
+          description: Locale rifiutato (REJECTED); notifica inviata al Proprietario con motivazione
+        "400":
+          description: Motivazione mancante o non valida
+        "409":
+          description: Stato del locale non compatibile con il rifiuto
+
+  /api/v1/notifications:
+    get:
+      tags: [Notifications]
+      summary: Elenca le notifiche dell'utente autenticato con conteggio non lette
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Lista notifiche dell'utente autenticato
+
+  /api/v1/notifications/{id}/read:
+    patch:
+      tags: [Notifications]
+      summary: Segna una notifica dell'utente come letta
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Notifica aggiornata come letta
+
+  /api/v1/notifications/read-all:
+    patch:
+      tags: [Notifications]
+      summary: Segna tutte le notifiche dell'utente come lette
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Tutte le notifiche dell'utente marcate come lette
+
 components:
   securitySchemes:
     BearerAuth:
