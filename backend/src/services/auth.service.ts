@@ -12,7 +12,12 @@ import {
   verifyPassword
 } from "../utils/cryptoAuth";
 import {
+  defaultVerifyGoogleIdToken,
+  GoogleTokenVerifierFn
+} from "../utils/googleTokenVerifier";
+import {
   ForgotPasswordBodyInput,
+  GoogleAuthBodyInput,
   LoginBodyInput,
   RefreshBodyInput,
   RegisterBodyInput,
@@ -52,9 +57,15 @@ export interface ForgotPasswordResponse {
 }
 
 export class AuthService {
-  constructor(private readonly userRepository: UserRepository = new UserRepository()) {}
+  constructor(
+    private readonly userRepository: UserRepository = new UserRepository(),
+    private readonly verifyGoogleToken: GoogleTokenVerifierFn = defaultVerifyGoogleIdToken
+  ) {}
 
-  private resolveRegistrationRoles(input: RegisterBodyInput): {
+  private resolveRegistrationRoles(input: {
+    role?: UserRole;
+    roles?: UserRole[];
+  }): {
     primaryRole: UserRole;
     roles: UserRole[];
   } {
@@ -69,7 +80,7 @@ export class AuthService {
     for (const candidate of requestedRoles) {
       if (RESTRICTED_ROLES.has(candidate)) {
         throw ApiError.forbidden(
-          `Il ruolo ${candidate} è istituzionale e non può essere autoassegnato in fase di registrazione`
+          `Il ruolo ${candidate} è istituzionale e non può essere autoassegnato`
         );
       }
     }
@@ -173,6 +184,44 @@ export class AuthService {
     }
 
     return this.buildSession(user);
+  }
+
+  async loginWithGoogle(input: GoogleAuthBodyInput): Promise<AuthSessionResponse> {
+    const { primaryRole, roles } = this.resolveRegistrationRoles(input);
+    const googleProfile = await this.verifyGoogleToken(input.idToken);
+
+    let user = await this.userRepository.findByGoogleId(googleProfile.googleSub);
+    if (!user) {
+      user = await this.userRepository.findByEmail(googleProfile.email, false);
+    }
+
+    if (user) {
+      if (user.isAnonymized) {
+        throw ApiError.unauthorized("Account non più attivo");
+      }
+      if (!user.googleId) {
+        const linked = await this.userRepository.linkGoogleIdentity(
+          user._id,
+          googleProfile.googleSub,
+          user.avatarUrl ?? googleProfile.avatarUrl
+        );
+        if (linked) {
+          user = linked;
+        }
+      }
+      return this.buildSession(user);
+    }
+
+    const created = await this.userRepository.createUser({
+      email: googleProfile.email,
+      googleId: googleProfile.googleSub,
+      fullName: googleProfile.fullName,
+      avatarUrl: googleProfile.avatarUrl,
+      role: primaryRole,
+      roles
+    });
+
+    return this.buildSession(created);
   }
 
   async refresh(input: RefreshBodyInput): Promise<AuthSessionResponse> {

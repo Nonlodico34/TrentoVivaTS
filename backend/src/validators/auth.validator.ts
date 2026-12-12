@@ -46,3 +46,10 @@ export type LoginBodyInput = z.infer<typeof loginBodySchema>;
 export type RefreshBodyInput = z.infer<typeof refreshBodySchema>;
 export type ForgotPasswordBodyInput = z.infer<typeof forgotPasswordBodySchema>;
 export type ResetPasswordBodyInput = z.infer<typeof resetPasswordBodySchema>;
+export const googleAuthBodySchema = z.object({
+  idToken: z.string().trim().min(1, "L'ID token Google è obbligatorio"),
+  role: roleEnum.optional(),
+  roles: z.array(roleEnum).min(1).optional()
+});
+
+export type GoogleAuthBodyInput = z.infer<typeof googleAuthBodySchema>;

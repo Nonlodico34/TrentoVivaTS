@@ -2,6 +2,7 @@ import { NextFunction, Request, Response } from "express";
 import { AuthService } from "../services/auth.service";
 import {
   ForgotPasswordBodyInput,
+  GoogleAuthBodyInput,
   LoginBodyInput,
   RefreshBodyInput,
   RegisterBodyInput,
@@ -23,6 +24,15 @@ export class AuthController {
   login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const session = await this.authService.login(req.body as LoginBodyInput);
+      res.status(200).json(session);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  googleLogin = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const session = await this.authService.loginWithGoogle(req.body as GoogleAuthBodyInput);
       res.status(200).json(session);
     } catch (error) {
       next(error);

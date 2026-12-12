@@ -3,6 +3,7 @@ import { AuthController } from "../controllers/auth.controller";
 import { validateRequest } from "../middlewares/validateRequest";
 import {
   forgotPasswordBodySchema,
+  googleAuthBodySchema,
   loginBodySchema,
   refreshBodySchema,
   registerBodySchema,
@@ -23,6 +24,12 @@ export function createAuthRouter(): Router {
     "/login",
     validateRequest({ body: loginBodySchema }),
     controller.login
+  );
+
+  router.post(
+    "/google",
+    validateRequest({ body: googleAuthBodySchema }),
+    controller.googleLogin
   );
 
   router.post(

@@ -10,6 +10,7 @@ export interface CreateUserInput {
   role: UserRole;
   roles: UserRole[];
   phone?: string;
+  avatarUrl?: string;
   organizationName?: string;
   vatOrTaxCode?: string;
   preferredCategories?: string[];
@@ -25,6 +26,10 @@ export class UserRepository {
     return query.exec();
   }
 
+  async findByGoogleId(googleId: string): Promise<IUser | null> {
+    return UserModel.findOne({ googleId }).exec();
+  }
+
   async findById(id: string | Types.ObjectId): Promise<IUser | null> {
     if (!Types.ObjectId.isValid(id)) {
       return null;
@@ -35,6 +40,18 @@ export class UserRepository {
   async createUser(input: CreateUserInput): Promise<IUser> {
     const created = await UserModel.create(input);
     return created;
+  }
+
+  async linkGoogleIdentity(
+    userId: Types.ObjectId,
+    googleId: string,
+    avatarUrl?: string
+  ): Promise<IUser | null> {
+    const update: Record<string, unknown> = { googleId };
+    if (avatarUrl) {
+      update.avatarUrl = avatarUrl;
+    }
+    return UserModel.findByIdAndUpdate(userId, { $set: update }, { new: true }).exec();
   }
 
   async setPasswordResetToken(
