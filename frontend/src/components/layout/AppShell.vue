@@ -43,6 +43,13 @@ async function handleLogout(): Promise<void> {
 
         <template v-if="authStore.isAuthenticated && authStore.user">
           <RouterLink
+            v-if="authStore.hasRole('LANDLORD')"
+            to="/landlord"
+            data-testid="nav-landlord-link"
+          >
+            Area Proprietario
+          </RouterLink>
+          <RouterLink
             v-if="authStore.hasRole('CREATOR') || authStore.hasRole('LANDLORD')"
             :to="`/users/${authStore.user.id}/public`"
           >

@@ -72,12 +72,23 @@ export interface BookedDateRange {
   source: "BOOKING" | "LANDLORD_BLOCK";
 }
 
+export type SpaceMediaKind = "PHOTO" | "FLOORPLAN" | "TECHNICAL_DOC";
+
 export interface SpaceMediaItem {
+  id?: string;
   url: string;
   mimeType: string;
   sizeBytes: number;
-  kind: "PHOTO" | "FLOORPLAN";
+  kind: SpaceMediaKind;
+  originalName?: string;
   caption?: string;
+}
+
+export interface UnavailablePeriodItem {
+  id?: string;
+  startDate: string;
+  endDate: string;
+  reason?: string;
 }
 
 export interface SpaceSummary {
@@ -103,6 +114,79 @@ export interface SpaceDetail extends SpaceSummary {
   media: SpaceMediaItem[];
   createdAt: string;
   updatedAt: string;
+}
+
+export interface LandlordSpaceDetail extends SpaceDetail {
+  rejectionReason?: string;
+  unavailablePeriods: UnavailablePeriodItem[];
+}
+
+export interface AdminSpaceLandlordSummary {
+  id: string;
+  fullName: string;
+  email: string;
+  phone?: string;
+  organizationName?: string;
+  vatOrTaxCode?: string;
+}
+
+export interface AdminSpaceDetail extends LandlordSpaceDetail {
+  landlord: AdminSpaceLandlordSummary;
+  validatedBy?: string;
+  validatedAt?: string;
+}
+
+export interface CreateLandlordSpacePayload {
+  title: string;
+  description: string;
+  category: string;
+  address: string;
+  district?: string;
+  location: GeoPoint;
+  areaSqm: number;
+  dailyRateEur: number;
+  amenities?: string[];
+  unavailablePeriods?: Array<{
+    startDate: string;
+    endDate: string;
+    reason?: string;
+  }>;
+}
+
+export interface UpdateLandlordSpacePayload {
+  title?: string;
+  description?: string;
+  category?: string;
+  address?: string;
+  district?: string;
+  location?: GeoPoint;
+  areaSqm?: number;
+  dailyRateEur?: number;
+  amenities?: string[];
+}
+
+export type NotificationType =
+  | "SPACE_SUBMITTED"
+  | "SPACE_APPROVED"
+  | "SPACE_REJECTED"
+  | "SYSTEM";
+
+export interface NotificationItem {
+  id: string;
+  recipientUserId: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  relatedEntityType?: "SPACE" | "BOOKING" | "USER";
+  relatedEntityId?: string;
+  isRead: boolean;
+  readAt?: string;
+  createdAt: string;
+}
+
+export interface UserNotificationsResponse {
+  data: NotificationItem[];
+  unreadCount: number;
 }
 
 export interface EventCreatorSummary {

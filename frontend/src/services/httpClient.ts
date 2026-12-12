@@ -59,9 +59,9 @@ export function clearStoredSession(): void {
   }
 }
 
-function buildUrl(path: string, query?: QueryParams): string {
+export function resolveApiUrl(path: string, query?: QueryParams): string {
   const baseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "";
-  const fullPath = `${baseUrl}${path}`;
+  const fullPath = path.startsWith("http://") || path.startsWith("https://") ? path : `${baseUrl}${path}`;
 
   if (!query) {
     return fullPath;
@@ -92,7 +92,7 @@ async function tryRefreshAccessToken(): Promise<string | null> {
 
   inFlightRefresh = (async () => {
     try {
-      const response = await fetch(buildUrl("/api/v1/auth/refresh"), {
+      const response = await fetch(resolveApiUrl("/api/v1/auth/refresh"), {
         method: "POST",
         headers: {
           Accept: "application/json",
@@ -125,21 +125,24 @@ async function request<T>(
   body?: unknown,
   options: RequestOptions = {}
 ): Promise<T> {
+  const isFormData = typeof FormData !== "undefined" && body instanceof FormData;
   const token = options.token !== undefined ? options.token : getStoredToken();
   const headers: Record<string, string> = {
     Accept: "application/json",
-    ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+    ...(body !== undefined && !isFormData ? { "Content-Type": "application/json" } : {}),
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers ?? {})
   };
 
   let response: Response;
   try {
-    response = await fetch(buildUrl(path, options.query), {
+    response = await fetch(resolveApiUrl(path, options.query), {
       method,
       headers,
       ...(options.signal ? { signal: options.signal } : {}),
-      ...(body !== undefined ? { body: JSON.stringify(body) } : {})
+      ...(body !== undefined
+        ? { body: isFormData ? (body as FormData) : JSON.stringify(body) }
+        : {})
     });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
@@ -201,12 +204,49 @@ async function request<T>(
   return parsedBody as T;
 }
 
+async function downloadProtectedBlob(path: string, options: RequestOptions = {}): Promise<Blob> {
+  const token = options.token !== undefined ? options.token : getStoredToken();
+  const response = await fetch(resolveApiUrl(path, options.query), {
+    method: "GET",
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers ?? {})
+    }
+  });
+
+  if (response.status === 401 && !options.skipAuthRefresh) {
+    const refreshedToken = await tryRefreshAccessToken();
+    if (refreshedToken) {
+      return downloadProtectedBlob(path, {
+        ...options,
+        token: refreshedToken,
+        skipAuthRefresh: true
+      });
+    }
+  }
+
+  if (!response.ok) {
+    throw new HttpClientError({
+      statusCode: response.status,
+      code: "DOWNLOAD_ERROR",
+      message: `Impossibile scaricare il documento (HTTP ${response.status})`,
+      timestamp: new Date().toISOString(),
+      path
+    });
+  }
+
+  return response.blob();
+}
+
 export const httpClient = {
   get<T>(path: string, options?: RequestOptions): Promise<T> {
     return request<T>("GET", path, undefined, options);
   },
   post<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T> {
     return request<T>("POST", path, body, options);
+  },
+  postFormData<T>(path: string, formData: FormData, options?: RequestOptions): Promise<T> {
+    return request<T>("POST", path, formData, options);
   },
   patch<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T> {
     return request<T>("PATCH", path, body, options);
@@ -216,5 +256,8 @@ export const httpClient = {
   },
   delete<T>(path: string, options?: RequestOptions): Promise<T> {
     return request<T>("DELETE", path, undefined, options);
+  },
+  downloadBlob(path: string, options?: RequestOptions): Promise<Blob> {
+    return downloadProtectedBlob(path, options);
   }
 };

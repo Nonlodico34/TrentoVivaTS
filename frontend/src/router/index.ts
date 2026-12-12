@@ -5,6 +5,8 @@ import EventDetailPage from "@/views/EventDetailPage.vue";
 import ExploreListPage from "@/views/ExploreListPage.vue";
 import ExploreMapPage from "@/views/ExploreMapPage.vue";
 import ForgotPasswordPage from "@/views/ForgotPasswordPage.vue";
+import LandlordDashboardPage from "@/views/LandlordDashboardPage.vue";
+import LandlordSpacesPage from "@/views/LandlordSpacesPage.vue";
 import LoginPage from "@/views/LoginPage.vue";
 import PublicProfilePage from "@/views/PublicProfilePage.vue";
 import RegisterPage from "@/views/RegisterPage.vue";
@@ -32,6 +34,18 @@ const router = createRouter({
       path: "/spaces/:id",
       name: "space-detail",
       component: SpaceDetailPage
+    },
+    {
+      path: "/landlord",
+      name: "landlord-dashboard",
+      component: LandlordDashboardPage,
+      meta: { requiresAuth: true, allowedRoles: ["LANDLORD"] }
+    },
+    {
+      path: "/landlord/spaces",
+      name: "landlord-spaces",
+      component: LandlordSpacesPage,
+      meta: { requiresAuth: true, allowedRoles: ["LANDLORD"] }
     },
     {
       path: "/login",
