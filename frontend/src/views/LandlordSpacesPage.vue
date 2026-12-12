@@ -1,23 +1,29 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
+import ConfirmModal, { type ConfirmModalTone } from "@/components/common/ConfirmModal.vue";
+import StatusBadge from "@/components/common/StatusBadge.vue";
 import { resolveApiUrl } from "@/services/httpClient";
 import { useLandlordSpacesStore } from "@/stores/landlordSpaces.store";
 import type { LandlordSpaceDetail, SpaceStatus } from "@/types/api.types";
+
+type SpaceLifecycleAction = "SUSPEND" | "REACTIVATE" | "DELETE";
+
+interface PendingActionState {
+  type: SpaceLifecycleAction;
+  space: LandlordSpaceDetail;
+  title: string;
+  message: string;
+  confirmLabel: string;
+  tone: ConfirmModalTone;
+  confirmTestId: string;
+}
 
 const landlordStore = useLandlordSpacesStore();
 
 const selectedStatusFilter = ref<"ALL" | SpaceStatus>("ALL");
 const feedbackMessage = ref<string | null>(null);
-const pendingDeleteSpace = ref<LandlordSpaceDetail | null>(null);
-
-const statusLabels: Record<SpaceStatus, string> = {
-  PENDING_VALIDATION: "In validazione",
-  FREE: "Pubblicato",
-  OCCUPIED: "Occupato",
-  SUSPENDED: "Sospeso",
-  REJECTED: "Rifiutato"
-};
+const pendingAction = ref<PendingActionState | null>(null);
 
 const filteredSpaces = computed(() => {
   if (selectedStatusFilter.value === "ALL") {
@@ -30,33 +36,68 @@ onMounted(async () => {
   await landlordStore.fetchMySpaces();
 });
 
-async function handleSuspend(space: LandlordSpaceDetail): Promise<void> {
+function openActionModal(type: SpaceLifecycleAction, space: LandlordSpaceDetail): void {
   feedbackMessage.value = null;
-  await landlordStore.suspendSpace(space.id);
-  feedbackMessage.value = `Il locale "${space.title}" è stato sospeso e nascosto dal catalogo pubblico.`;
+  if (type === "SUSPEND") {
+    pendingAction.value = {
+      type,
+      space,
+      title: "Sospendi annuncio locale",
+      message: `Vuoi sospendere "${space.title}"? Il locale verrà temporaneamente nascosto dal catalogo pubblico dei Creatori senza annullare eventuali prenotazioni già confermate.`,
+      confirmLabel: "Conferma Sospensione",
+      tone: "warning",
+      confirmTestId: "confirm-suspend-space-btn"
+    };
+    return;
+  }
+
+  if (type === "REACTIVATE") {
+    pendingAction.value = {
+      type,
+      space,
+      title: "Riattiva annuncio locale",
+      message: `Vuoi riattivare "${space.title}" e renderlo nuovamente visibile e prenotabile nel catalogo pubblico?`,
+      confirmLabel: "Conferma Riattivazione",
+      tone: "primary",
+      confirmTestId: "confirm-reactivate-space-btn"
+    };
+    return;
+  }
+
+  pendingAction.value = {
+    type: "DELETE",
+    space,
+    title: "Conferma eliminazione locale",
+    message: `Sei sicuro di voler eliminare definitivamente "${space.title}"? L'operazione non è consentita in presenza di prenotazioni confermate o attive.`,
+    confirmLabel: "Conferma Eliminazione",
+    tone: "danger",
+    confirmTestId: "confirm-delete-space-btn"
+  };
 }
 
-async function handleReactivate(space: LandlordSpaceDetail): Promise<void> {
+function closeActionModal(): void {
+  pendingAction.value = null;
+}
+
+async function executePendingAction(): Promise<void> {
+  if (!pendingAction.value) return;
+  const action = pendingAction.value;
   feedbackMessage.value = null;
-  await landlordStore.reactivateSpace(space.id);
-  feedbackMessage.value = `Il locale "${space.title}" è stato riattivato ed è nuovamente visibile.`;
-}
 
-function requestDelete(space: LandlordSpaceDetail): void {
-  pendingDeleteSpace.value = space;
-}
-
-function cancelDelete(): void {
-  pendingDeleteSpace.value = null;
-}
-
-async function confirmDelete(): Promise<void> {
-  if (!pendingDeleteSpace.value) return;
-  const target = pendingDeleteSpace.value;
-  feedbackMessage.value = null;
-  await landlordStore.deleteSpace(target.id);
-  pendingDeleteSpace.value = null;
-  feedbackMessage.value = `Il locale "${target.title}" è stato eliminato correttamente.`;
+  try {
+    if (action.type === "SUSPEND") {
+      await landlordStore.suspendSpace(action.space.id);
+      feedbackMessage.value = `Il locale "${action.space.title}" è stato sospeso e nascosto dal catalogo pubblico.`;
+    } else if (action.type === "REACTIVATE") {
+      await landlordStore.reactivateSpace(action.space.id);
+      feedbackMessage.value = `Il locale "${action.space.title}" è stato riattivato ed è nuovamente visibile.`;
+    } else {
+      await landlordStore.deleteSpace(action.space.id);
+      feedbackMessage.value = `Il locale "${action.space.title}" è stato eliminato correttamente.`;
+    }
+  } finally {
+    pendingAction.value = null;
+  }
 }
 </script>
 
@@ -161,13 +202,10 @@ async function confirmDelete(): Promise<void> {
         <div class="space-body">
           <div class="row-top">
             <span class="category-chip">{{ space.category }} · {{ space.district }}</span>
-            <span
-              class="status-badge"
-              :class="`status-badge--${space.status.toLowerCase()}`"
+            <StatusBadge
+              :status="space.status"
               :data-testid="`space-status-badge-${space.id}`"
-            >
-              {{ statusLabels[space.status] }}
-            </span>
+            />
           </div>
 
           <h2>{{ space.title }}</h2>
@@ -203,7 +241,7 @@ async function confirmDelete(): Promise<void> {
               class="btn-action btn-action--warn"
               :disabled="landlordStore.actionLoading"
               :data-testid="`suspend-space-btn-${space.id}`"
-              @click="handleSuspend(space)"
+              @click="openActionModal('SUSPEND', space)"
             >
               Sospendi Annuncio
             </button>
@@ -214,7 +252,7 @@ async function confirmDelete(): Promise<void> {
               class="btn-action btn-action--success"
               :disabled="landlordStore.actionLoading"
               :data-testid="`reactivate-space-btn-${space.id}`"
-              @click="handleReactivate(space)"
+              @click="openActionModal('REACTIVATE', space)"
             >
               Riattiva Annuncio
             </button>
@@ -224,7 +262,7 @@ async function confirmDelete(): Promise<void> {
               class="btn-action btn-action--danger"
               :disabled="landlordStore.actionLoading"
               :data-testid="`delete-space-btn-${space.id}`"
-              @click="requestDelete(space)"
+              @click="openActionModal('DELETE', space)"
             >
               Elimina
             </button>
@@ -233,33 +271,17 @@ async function confirmDelete(): Promise<void> {
       </article>
     </div>
 
-    <div
-      v-if="pendingDeleteSpace"
-      class="modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="delete-space-modal-title"
-    >
-      <div class="modal-card card">
-        <h3 id="delete-space-modal-title">Conferma eliminazione locale</h3>
-        <p>
-          Sei sicuro di voler eliminare <strong>{{ pendingDeleteSpace.title }}</strong>?
-          L'operazione non è consentita se sono presenti prenotazioni confermate o attive.
-        </p>
-        <div class="modal-actions">
-          <button type="button" class="btn-secondary" @click="cancelDelete">Annulla</button>
-          <button
-            type="button"
-            class="btn-action btn-action--danger"
-            :disabled="landlordStore.actionLoading"
-            data-testid="confirm-delete-space-btn"
-            @click="confirmDelete"
-          >
-            Conferma Eliminazione
-          </button>
-        </div>
-      </div>
-    </div>
+    <ConfirmModal
+      :open="Boolean(pendingAction)"
+      :title="pendingAction?.title || ''"
+      :message="pendingAction?.message || ''"
+      :confirm-label="pendingAction?.confirmLabel"
+      :tone="pendingAction?.tone"
+      :loading="landlordStore.actionLoading"
+      :confirm-test-id="pendingAction?.confirmTestId"
+      @cancel="closeActionModal"
+      @confirm="executePendingAction"
+    />
   </section>
 </template>
 
@@ -411,38 +433,6 @@ async function confirmDelete(): Promise<void> {
   border-radius: 6px;
 }
 
-.status-badge {
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 999px;
-
-  &--free {
-    background: #dcfce7;
-    color: #166534;
-  }
-
-  &--pending_validation {
-    background: #fef3c7;
-    color: #92400e;
-  }
-
-  &--suspended {
-    background: #e2e8f0;
-    color: #334155;
-  }
-
-  &--rejected {
-    background: #fee2e2;
-    color: #991b1b;
-  }
-
-  &--occupied {
-    background: #dbeafe;
-    color: #1e40af;
-  }
-}
-
 .address,
 .specs {
   margin: 0;
@@ -529,37 +519,5 @@ async function confirmDelete(): Promise<void> {
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
-}
-
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.55);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  z-index: 1000;
-}
-
-.modal-card {
-  max-width: 440px;
-  width: 100%;
-
-  h3 {
-    margin: 0 0 0.5rem;
-    color: #1d242b;
-  }
-
-  p {
-    margin: 0 0 1rem;
-    color: #475569;
-  }
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.65rem;
 }
 </style>

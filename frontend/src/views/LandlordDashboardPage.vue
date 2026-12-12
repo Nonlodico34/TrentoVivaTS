@@ -1,20 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
 import { RouterLink } from "vue-router";
+import StatusBadge from "@/components/common/StatusBadge.vue";
 import { useAuthStore } from "@/stores/auth.store";
 import { useLandlordSpacesStore } from "@/stores/landlordSpaces.store";
-import type { SpaceStatus } from "@/types/api.types";
 
 const authStore = useAuthStore();
 const landlordStore = useLandlordSpacesStore();
-
-const statusLabels: Record<SpaceStatus, string> = {
-  PENDING_VALIDATION: "In validazione",
-  FREE: "Pubblicato",
-  OCCUPIED: "Occupato",
-  SUSPENDED: "Sospeso",
-  REJECTED: "Rifiutato"
-};
 
 const recentSpaces = computed(() => landlordStore.spaces.slice(0, 4));
 const rejectedSpaces = computed(() =>
@@ -112,9 +104,7 @@ onMounted(async () => {
         <article v-for="space in recentSpaces" :key="space.id" class="space-mini-card">
           <div class="mini-header">
             <span class="category-tag">{{ space.category }}</span>
-            <span class="status-tag" :class="`status-tag--${space.status.toLowerCase()}`">
-              {{ statusLabels[space.status] }}
-            </span>
+            <StatusBadge :status="space.status" size="sm" />
           </div>
           <h3>{{ space.title }}</h3>
           <p class="meta">{{ space.address }} · {{ space.areaSqm }} mq</p>
@@ -308,38 +298,6 @@ h1 {
   background: #f1f5f9;
   padding: 2px 8px;
   border-radius: 6px;
-}
-
-.status-tag {
-  font-size: 0.74rem;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-
-  &--free {
-    background: #dcfce7;
-    color: #166534;
-  }
-
-  &--pending_validation {
-    background: #fef3c7;
-    color: #92400e;
-  }
-
-  &--suspended {
-    background: #e2e8f0;
-    color: #334155;
-  }
-
-  &--rejected {
-    background: #fee2e2;
-    color: #991b1b;
-  }
-
-  &--occupied {
-    background: #dbeafe;
-    color: #1e40af;
-  }
 }
 
 .meta {

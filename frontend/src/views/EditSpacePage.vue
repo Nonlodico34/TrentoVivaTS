@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { RouterLink, useRoute } from "vue-router";
+import StatusBadge from "@/components/common/StatusBadge.vue";
 import MediaDropzone from "@/components/landlord/MediaDropzone.vue";
 import { useLandlordSpacesStore } from "@/stores/landlordSpaces.store";
 import type { SpaceMediaKind, SpaceStatus } from "@/types/api.types";
@@ -207,10 +208,8 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
         <span class="eyebrow">Gestione Locale</span>
         <h1>{{ space?.title || "Modifica Locale" }}</h1>
         <p v-if="space" class="status-line">
-          Stato attuale:
-          <strong class="status-pill-inline" :class="`status-pill-inline--${space.status.toLowerCase()}`">
-            {{ statusLabels[space.status] }}
-          </strong>
+          <span>Stato attuale:</span>
+          <StatusBadge :status="space.status" :custom-label="statusLabels[space.status]" />
         </p>
       </div>
       <RouterLink to="/landlord/spaces" class="btn-secondary">← Torna ai Miei Locali</RouterLink>
@@ -427,32 +426,9 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
   margin: 0;
   color: #475569;
   font-size: 0.92rem;
-}
-
-.status-pill-inline {
-  padding: 2px 10px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-
-  &--free {
-    background: #dcfce7;
-    color: #166534;
-  }
-
-  &--pending_validation {
-    background: #fef3c7;
-    color: #92400e;
-  }
-
-  &--suspended {
-    background: #e2e8f0;
-    color: #334155;
-  }
-
-  &--rejected {
-    background: #fee2e2;
-    color: #991b1b;
-  }
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
 }
 
 .rejection-alert {
