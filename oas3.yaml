@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Trento Viva REST API
-  version: 0.5.0
+  version: 0.6.0
   description: |
     Contratto OpenAPI 3.0 per la piattaforma Trento Viva (rigenerazione urbana, affitti flash 1-30 giorni e pop-up store nel Comune di Trento).
     Perimetro attivo: RF-01..RF-06, RF-08..RF-10, RF-12 (esclusi RF-07 Gamification e RF-11 Reportistica TARI/IMU).
@@ -257,6 +257,124 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Tentativo di autoassegnazione di ruolo istituzionale
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/users/me:
+    get:
+      tags:
+        - Users
+      summary: Consultazione profilo utente autenticato (RF-02)
+      operationId: getMyProfile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Profilo utente corrente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticatedUserSummary"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      tags:
+        - Users
+      summary: Aggiornamento profilo e acquisizione ruoli operativi cumulabili (RF-02)
+      operationId: updateMyProfile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserProfileRequest"
+      responses:
+        "200":
+          description: Profilo aggiornato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthenticatedUserSummary"
+        "400":
+          description: Dati non validi o metadati richiesti per il ruolo mancanti
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Tentativo di autoassegnazione ruolo istituzionale
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      tags:
+        - Users
+      summary: Cancellazione account e anonimizzazione GDPR (RF-02, RNF-05)
+      operationId: deleteMyAccountGdpr
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Account anonimizzato irreversibilmente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Prenotazioni confermate attive impediscono la chiusura immediata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/users/{id}/public:
+    get:
+      tags:
+        - Users
+      summary: Profilo pubblico minimale Privacy by Design (RF-02, RNF-05)
+      operationId: getPublicUserProfile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Scheda pubblica minimale senza PII sensibili
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicUserProfile"
+        "400":
+          description: ID non valido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Utente non trovato
           content:
             application/json:
               schema:
@@ -988,6 +1106,75 @@ components:
         - FAILED
         - TIMEOUT
         - REFUNDED
+
+    UpdateUserProfileRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 120
+        phone:
+          type: string
+        avatarUrl:
+          type: string
+        bio:
+          type: string
+          maxLength: 500
+        organizationName:
+          type: string
+          maxLength: 150
+        vatOrTaxCode:
+          type: string
+        preferredCategories:
+          type: array
+          items:
+            type: string
+        addRoles:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRole"
+
+    PublicUserProfile:
+      type: object
+      required:
+        - id
+        - displayName
+        - role
+        - roles
+        - averageRating
+        - reviewsCount
+        - isAnonymized
+        - memberSince
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        role:
+          $ref: "#/components/schemas/UserRole"
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRole"
+        avatarUrl:
+          type: string
+          nullable: true
+        bio:
+          type: string
+          nullable: true
+        organizationName:
+          type: string
+          nullable: true
+        averageRating:
+          type: number
+        reviewsCount:
+          type: integer
+        isAnonymized:
+          type: boolean
+        memberSince:
+          type: string
+          format: date-time
 
     GoogleAuthRequest:
       type: object
