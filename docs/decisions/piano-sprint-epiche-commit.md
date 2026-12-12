@@ -129,7 +129,7 @@
 
 ### Epica 3.1 — Inserimento & Gestione Locali (Proprietario)
 *Riferimento: RF-03, UC-03, US-02 (AC-US02-01..03), MU-Fig.2*
-- [ ] `docs(epic-3.1): redige intent.md, spec.md e oas3.yaml per CRUD locali Proprietario`
+- [x] `docs(epic-3.1): redige intent.md, spec.md e oas3.yaml per CRUD locali Proprietario`
 - [ ] `test(landlord-spaces): scrive test (red) per creazione locale in stato PENDING_VALIDATION e vincoli ownership`
 - [ ] `feat(landlord-spaces): implementa POST /api/v1/landlord/spaces con indirizzo, coordinate, descrizione, categoria, metratura, tariffa giornaliera e disponibilità di calendario`
 - [ ] `feat(landlord-spaces): implementa gestione upload foto, planimetrie e documentazione tecnica con validazione e accesso riservato ai documenti tecnici`
