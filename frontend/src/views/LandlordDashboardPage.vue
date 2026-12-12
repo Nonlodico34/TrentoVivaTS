@@ -19,27 +19,29 @@ onMounted(async () => {
 </script>
 
 <template>
-  <section class="landlord-dashboard" data-testid="landlord-dashboard-page">
-    <header class="dashboard-hero card">
+  <section class="mx-auto d-flex flex-column gap-4" style="max-width: 1140px" data-testid="landlord-dashboard-page">
+    <header class="tv-card p-4 p-md-5 d-flex flex-wrap justify-content-between align-items-center gap-3">
       <div>
-        <span class="eyebrow">Area Proprietario</span>
-        <h1>Bentornato, {{ authStore.user?.fullName }}</h1>
-        <p class="subtitle">
+        <span class="badge bg-primary-subtle text-primary text-uppercase fw-bold mb-2">
+          Area Proprietario
+        </span>
+        <h1 class="h3 fw-bold mb-1">Bentornato, {{ authStore.user?.fullName }}</h1>
+        <p class="text-secondary small mb-0" style="max-width: 640px">
           Monitora lo stato di validazione dei tuoi locali commerciali nel centro di Trento,
           gestisci foto e documentazione tecnica o inserisci un nuovo spazio.
         </p>
       </div>
-      <div class="hero-actions">
+      <div class="d-flex flex-wrap gap-2">
         <RouterLink
           to="/landlord/spaces/new"
-          class="btn-primary"
+          class="btn btn-primary fw-semibold"
           data-testid="dashboard-add-space-btn"
         >
-          + Inserisci Nuovo Locale
+          <i class="bi bi-plus-lg me-1" aria-hidden="true" /> Inserisci Nuovo Locale
         </RouterLink>
         <RouterLink
           to="/landlord/spaces"
-          class="btn-secondary"
+          class="btn btn-outline-secondary fw-semibold"
           data-testid="dashboard-manage-spaces-btn"
         >
           Gestisci Tutti i Locali
@@ -47,302 +49,103 @@ onMounted(async () => {
       </div>
     </header>
 
-    <div v-if="landlordStore.errorMessage" class="alert-error" role="alert">
+    <div v-if="landlordStore.errorMessage" class="alert alert-danger py-2 px-3 small mb-0" role="alert">
       {{ landlordStore.errorMessage }}
     </div>
 
-    <div class="kpi-grid">
-      <article class="kpi-card card">
-        <span class="kpi-label">Locali Totali</span>
-        <strong class="kpi-value">{{ landlordStore.stats.total }}</strong>
-      </article>
-      <article class="kpi-card card kpi-card--success">
-        <span class="kpi-label">Pubblicati (Attivi)</span>
-        <strong class="kpi-value">{{ landlordStore.stats.free }}</strong>
-      </article>
-      <article class="kpi-card card kpi-card--warn">
-        <span class="kpi-label">In Validazione Admin</span>
-        <strong class="kpi-value">{{ landlordStore.stats.pending }}</strong>
-      </article>
-      <article class="kpi-card card kpi-card--muted">
-        <span class="kpi-label">Sospesi / Rifiutati</span>
-        <strong class="kpi-value">
-          {{ landlordStore.stats.suspended + landlordStore.stats.rejected }}
-        </strong>
-      </article>
+    <div class="row g-3">
+      <div class="col-12 col-sm-6 col-lg-3">
+        <article class="tv-card p-3 p-md-4 h-100 border-start border-4 border-primary">
+          <span class="small fw-semibold text-secondary d-block mb-1">Locali Totali</span>
+          <strong class="fs-2 fw-bold text-dark">{{ landlordStore.stats.total }}</strong>
+        </article>
+      </div>
+      <div class="col-12 col-sm-6 col-lg-3">
+        <article class="tv-card p-3 p-md-4 h-100 border-start border-4 border-success">
+          <span class="small fw-semibold text-secondary d-block mb-1">Pubblicati (Attivi)</span>
+          <strong class="fs-2 fw-bold text-success">{{ landlordStore.stats.free }}</strong>
+        </article>
+      </div>
+      <div class="col-12 col-sm-6 col-lg-3">
+        <article class="tv-card p-3 p-md-4 h-100 border-start border-4 border-warning">
+          <span class="small fw-semibold text-secondary d-block mb-1">In Validazione Admin</span>
+          <strong class="fs-2 fw-bold text-warning-emphasis">{{ landlordStore.stats.pending }}</strong>
+        </article>
+      </div>
+      <div class="col-12 col-sm-6 col-lg-3">
+        <article class="tv-card p-3 p-md-4 h-100 border-start border-4 border-secondary">
+          <span class="small fw-semibold text-secondary d-block mb-1">Sospesi / Rifiutati</span>
+          <strong class="fs-2 fw-bold text-secondary">
+            {{ landlordStore.stats.suspended + landlordStore.stats.rejected }}
+          </strong>
+        </article>
+      </div>
     </div>
 
-    <div v-if="rejectedSpaces.length > 0" class="rejection-banner card" role="status">
-      <h2>Locali che richiedono integrazioni ({{ rejectedSpaces.length }})</h2>
-      <ul>
+    <div
+      v-if="rejectedSpaces.length > 0"
+      class="tv-card p-4 bg-danger-subtle border border-danger-subtle border-start border-4 border-danger"
+      role="status"
+    >
+      <h2 class="h6 fw-bold text-danger mb-2">
+        <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true" />
+        Locali che richiedono integrazioni ({{ rejectedSpaces.length }})
+      </h2>
+      <ul class="small text-danger-emphasis mb-0 ps-3 d-flex flex-column gap-1">
         <li v-for="space in rejectedSpaces" :key="space.id">
           <strong>{{ space.title }}:</strong>
           <span>{{ space.rejectionReason || "Verifica i documenti tecnici e ripresenta l'annuncio." }}</span>
-          <RouterLink :to="`/landlord/spaces/${space.id}/edit`">Modifica e reinvia →</RouterLink>
+          <RouterLink :to="`/landlord/spaces/${space.id}/edit`" class="fw-bold text-primary ms-2 text-decoration-none">
+            Modifica e reinvia →
+          </RouterLink>
         </li>
       </ul>
     </div>
 
-    <section class="recent-section card">
-      <div class="section-header">
-        <h2>I tuoi locali recenti</h2>
-        <RouterLink to="/landlord/spaces">Vedi elenco completo →</RouterLink>
+    <section class="tv-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+        <h2 class="h5 fw-bold mb-0">I tuoi locali recenti</h2>
+        <RouterLink to="/landlord/spaces" class="small fw-semibold text-primary text-decoration-none">
+          Vedi elenco completo →
+        </RouterLink>
       </div>
 
-      <div v-if="landlordStore.loading" class="empty-state">
+      <div v-if="landlordStore.loading" class="text-center py-4 text-secondary">
+        <div class="spinner-border spinner-border-sm text-primary me-2" role="status" />
         Caricamento locali in corso...
       </div>
 
-      <div v-else-if="recentSpaces.length === 0" class="empty-state">
-        <p>Non hai ancora inserito alcun locale commerciale.</p>
-        <RouterLink to="/landlord/spaces/new" class="btn-primary">
+      <div v-else-if="recentSpaces.length === 0" class="text-center py-5 text-secondary">
+        <p class="mb-3">Non hai ancora inserito alcun locale commerciale.</p>
+        <RouterLink to="/landlord/spaces/new" class="btn btn-primary fw-semibold">
           Inserisci il tuo primo locale
         </RouterLink>
       </div>
 
-      <div v-else class="spaces-summary-grid">
-        <article v-for="space in recentSpaces" :key="space.id" class="space-mini-card">
-          <div class="mini-header">
-            <span class="category-tag">{{ space.category }}</span>
-            <StatusBadge :status="space.status" size="sm" />
-          </div>
-          <h3>{{ space.title }}</h3>
-          <p class="meta">{{ space.address }} · {{ space.areaSqm }} mq</p>
-          <p class="price">€ {{ space.dailyRateEur }} / giorno</p>
-          <div class="mini-footer">
-            <span>{{ space.media.length }} allegati</span>
-            <RouterLink :to="`/landlord/spaces/${space.id}/edit`">Gestisci</RouterLink>
-          </div>
-        </article>
+      <div v-else class="row g-3">
+        <div v-for="space in recentSpaces" :key="space.id" class="col-12 col-md-6 col-lg-3">
+          <article class="border rounded-4 p-3 h-100 d-flex flex-column gap-2 bg-light-subtle">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <span class="badge bg-secondary-subtle text-dark text-truncate" style="max-width: 130px">
+                {{ space.category }}
+              </span>
+              <StatusBadge :status="space.status" size="sm" />
+            </div>
+            <h3 class="h6 fw-bold mb-0 text-dark">{{ space.title }}</h3>
+            <p class="small text-secondary mb-0">{{ space.address }} • {{ space.areaSqm }} mq</p>
+            <p class="fw-bold text-primary mb-0">€ {{ space.dailyRateEur }} / giorno</p>
+            <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center small text-secondary">
+              <span>{{ space.media.length }} allegati</span>
+              <RouterLink
+                :to="`/landlord/spaces/${space.id}/edit`"
+                class="fw-semibold text-primary text-decoration-none"
+              >
+                Gestisci
+              </RouterLink>
+            </div>
+          </article>
+        </div>
       </div>
     </section>
   </section>
 </template>
-
-<style scoped lang="scss">
-.landlord-dashboard {
-  max-width: 1120px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
-}
-
-.dashboard-hero {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1.5rem;
-  flex-wrap: wrap;
-}
-
-.eyebrow {
-  display: inline-block;
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #0f766e;
-  margin-bottom: 0.25rem;
-}
-
-h1 {
-  margin: 0 0 0.4rem;
-  font-size: 1.65rem;
-  color: #1b4965;
-}
-
-.subtitle {
-  margin: 0;
-  color: #5c6773;
-  max-width: 620px;
-}
-
-.hero-actions {
-  display: flex;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.btn-primary {
-  background: #1b4965;
-  color: #ffffff;
-  text-decoration: none;
-  padding: 0.65rem 1.1rem;
-  border-radius: 10px;
-  font-weight: 600;
-}
-
-.btn-secondary {
-  background: #f1f5f9;
-  color: #1e293b;
-  border: 1px solid #cbd5e1;
-  text-decoration: none;
-  padding: 0.65rem 1.1rem;
-  border-radius: 10px;
-  font-weight: 600;
-}
-
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 1rem;
-}
-
-.kpi-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  border-left: 4px solid #1b4965;
-
-  &--success {
-    border-left-color: #2a9d8f;
-  }
-
-  &--warn {
-    border-left-color: #d97706;
-  }
-
-  &--muted {
-    border-left-color: #64748b;
-  }
-}
-
-.kpi-label {
-  font-size: 0.85rem;
-  color: #5c6773;
-  font-weight: 600;
-}
-
-.kpi-value {
-  font-size: 1.85rem;
-  color: #1d242b;
-}
-
-.rejection-banner {
-  border-left: 4px solid #d62828;
-  background: #fef2f2;
-
-  h2 {
-    margin: 0 0 0.5rem;
-    font-size: 1.05rem;
-    color: #991b1b;
-  }
-
-  ul {
-    margin: 0;
-    padding-left: 1.2rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-  }
-
-  a {
-    margin-left: 0.5rem;
-    font-weight: 600;
-    color: #1b4965;
-  }
-}
-
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 1rem;
-
-  h2 {
-    margin: 0;
-    font-size: 1.2rem;
-    color: #1b4965;
-  }
-
-  a {
-    color: #1b4965;
-    font-weight: 600;
-    text-decoration: none;
-  }
-}
-
-.spaces-summary-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 1rem;
-}
-
-.space-mini-card {
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-
-  h3 {
-    margin: 0.25rem 0 0;
-    font-size: 1.05rem;
-    color: #1d242b;
-  }
-}
-
-.mini-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.category-tag {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: #475569;
-  background: #f1f5f9;
-  padding: 2px 8px;
-  border-radius: 6px;
-}
-
-.meta {
-  margin: 0;
-  font-size: 0.86rem;
-  color: #5c6773;
-}
-
-.price {
-  margin: 0;
-  font-weight: 700;
-  color: #1b4965;
-}
-
-.mini-footer {
-  margin-top: auto;
-  padding-top: 0.5rem;
-  border-top: 1px solid #f1f5f9;
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.84rem;
-  color: #64748b;
-
-  a {
-    font-weight: 600;
-    color: #0f766e;
-    text-decoration: none;
-  }
-}
-
-.alert-error {
-  background: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-}
-
-.empty-state {
-  text-align: center;
-  padding: 2rem 1rem;
-  color: #5c6773;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-}
-</style>

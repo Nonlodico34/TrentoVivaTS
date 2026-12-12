@@ -102,170 +102,185 @@ async function executePendingAction(): Promise<void> {
 </script>
 
 <template>
-  <section class="landlord-spaces-page" data-testid="landlord-spaces-page">
-    <header class="page-header card">
+  <section class="mx-auto d-flex flex-column gap-3" style="max-width: 1140px" data-testid="landlord-spaces-page">
+    <header class="tv-card p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
       <div>
-        <h1>I Miei Locali Commerciali</h1>
-        <p class="subtitle">
+        <h1 class="h3 fw-bold mb-1">I Miei Locali Commerciali</h1>
+        <p class="text-secondary small mb-0">
           Gestisci visibilità, documentazione tecnica, calendario disponibilità e stato di pubblicazione.
         </p>
       </div>
-      <div class="header-actions">
-        <RouterLink to="/landlord" class="btn-secondary">← Dashboard</RouterLink>
+      <div class="d-flex flex-wrap gap-2">
+        <RouterLink to="/landlord" class="btn btn-outline-secondary fw-semibold">
+          <i class="bi bi-arrow-left me-1" aria-hidden="true" /> Dashboard
+        </RouterLink>
         <RouterLink
           to="/landlord/spaces/new"
-          class="btn-primary"
+          class="btn btn-primary fw-semibold"
           data-testid="spaces-new-btn"
         >
-          + Nuovo Locale
+          <i class="bi bi-plus-lg me-1" aria-hidden="true" /> Nuovo Locale
         </RouterLink>
       </div>
     </header>
 
-    <div class="filter-tabs" role="tablist" aria-label="Filtra locali per stato">
+    <div class="d-flex flex-wrap gap-2" role="tablist" aria-label="Filtra locali per stato">
       <button
         type="button"
-        class="tab-btn"
-        :class="{ active: selectedStatusFilter === 'ALL' }"
+        class="btn btn-sm rounded-pill fw-semibold"
+        :class="selectedStatusFilter === 'ALL' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
         @click="selectedStatusFilter = 'ALL'"
       >
         Tutti ({{ landlordStore.spaces.length }})
       </button>
       <button
         type="button"
-        class="tab-btn"
-        :class="{ active: selectedStatusFilter === 'FREE' }"
+        class="btn btn-sm rounded-pill fw-semibold"
+        :class="selectedStatusFilter === 'FREE' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
         @click="selectedStatusFilter = 'FREE'"
       >
         Pubblicati ({{ landlordStore.stats.free }})
       </button>
       <button
         type="button"
-        class="tab-btn"
-        :class="{ active: selectedStatusFilter === 'PENDING_VALIDATION' }"
+        class="btn btn-sm rounded-pill fw-semibold"
+        :class="selectedStatusFilter === 'PENDING_VALIDATION' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
         @click="selectedStatusFilter = 'PENDING_VALIDATION'"
       >
         In validazione ({{ landlordStore.stats.pending }})
       </button>
       <button
         type="button"
-        class="tab-btn"
-        :class="{ active: selectedStatusFilter === 'SUSPENDED' }"
+        class="btn btn-sm rounded-pill fw-semibold"
+        :class="selectedStatusFilter === 'SUSPENDED' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
         @click="selectedStatusFilter = 'SUSPENDED'"
       >
         Sospesi ({{ landlordStore.stats.suspended }})
       </button>
       <button
         type="button"
-        class="tab-btn"
-        :class="{ active: selectedStatusFilter === 'REJECTED' }"
+        class="btn btn-sm rounded-pill fw-semibold"
+        :class="selectedStatusFilter === 'REJECTED' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
         @click="selectedStatusFilter = 'REJECTED'"
       >
         Rifiutati ({{ landlordStore.stats.rejected }})
       </button>
     </div>
 
-    <div v-if="feedbackMessage" class="alert-success" role="status">
+    <div v-if="feedbackMessage" class="alert alert-success py-2 px-3 small mb-0" role="status">
       {{ feedbackMessage }}
     </div>
-    <div v-if="landlordStore.errorMessage" class="alert-error" role="alert">
+    <div v-if="landlordStore.errorMessage" class="alert alert-danger py-2 px-3 small mb-0" role="alert">
       {{ landlordStore.errorMessage }}
     </div>
 
-    <div v-if="landlordStore.loading" class="card empty-box">
-      Caricamento dei tuoi locali...
+    <div v-if="landlordStore.loading" class="tv-card p-5 text-center text-secondary">
+      <div class="spinner-border text-primary mb-2" role="status" />
+      <div>Caricamento dei tuoi locali...</div>
     </div>
 
-    <div v-else-if="filteredSpaces.length === 0" class="card empty-box">
-      <p>Nessun locale trovato per il filtro selezionato.</p>
-      <RouterLink to="/landlord/spaces/new" class="btn-primary">
+    <div v-else-if="filteredSpaces.length === 0" class="tv-card p-5 text-center text-secondary">
+      <p class="mb-3">Nessun locale trovato per il filtro selezionato.</p>
+      <RouterLink to="/landlord/spaces/new" class="btn btn-primary fw-semibold">
         Inserisci un nuovo locale
       </RouterLink>
     </div>
 
-    <div v-else class="spaces-list">
+    <div v-else class="d-flex flex-column gap-3">
       <article
         v-for="space in filteredSpaces"
         :key="space.id"
-        class="space-row card"
+        class="tv-card p-3 p-md-4"
         :data-testid="`landlord-space-card-${space.id}`"
       >
-        <div class="space-thumb">
-          <img
-            v-if="space.coverPhotoUrl"
-            :src="resolveApiUrl(space.coverPhotoUrl)"
-            :alt="space.title"
-          />
-          <div v-else class="thumb-placeholder">Nessuna foto</div>
-        </div>
-
-        <div class="space-body">
-          <div class="row-top">
-            <span class="category-chip">{{ space.category }} · {{ space.district }}</span>
-            <StatusBadge
-              :status="space.status"
-              :data-testid="`space-status-badge-${space.id}`"
-            />
+        <div class="row g-3 align-items-start">
+          <div class="col-12 col-md-3">
+            <div class="rounded-3 overflow-hidden bg-light border" style="height: 155px">
+              <img
+                v-if="space.coverPhotoUrl"
+                :src="resolveApiUrl(space.coverPhotoUrl)"
+                :alt="space.title"
+                class="w-100 h-100 object-fit-cover"
+              />
+              <div
+                v-else
+                class="w-100 h-100 d-flex align-items-center justify-content-center text-secondary small fw-semibold"
+              >
+                Nessuna foto
+              </div>
+            </div>
           </div>
 
-          <h2>{{ space.title }}</h2>
-          <p class="address">{{ space.address }}</p>
-          <p class="specs">
-            <strong>{{ space.areaSqm }} mq</strong> ·
-            <strong>€ {{ space.dailyRateEur }}/giorno</strong> ·
-            Foto: {{ space.media.filter((m) => m.kind === "PHOTO").length }}/5 ·
-            Planimetrie: {{ space.media.filter((m) => m.kind === "FLOORPLAN").length }}/5 ·
-            Doc. Tecnici: {{ space.media.filter((m) => m.kind === "TECHNICAL_DOC").length }}/5
-          </p>
+          <div class="col-12 col-md-9 d-flex flex-column gap-2">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <span class="badge bg-secondary-subtle text-dark">
+                {{ space.category }} • {{ space.district }}
+              </span>
+              <StatusBadge
+                :status="space.status"
+                :data-testid="`space-status-badge-${space.id}`"
+              />
+            </div>
 
-          <div
-            v-if="space.status === 'REJECTED' && space.rejectionReason"
-            class="rejection-note"
-            role="alert"
-          >
-            <strong>Motivazione rifiuto Admin:</strong> {{ space.rejectionReason }}
-          </div>
+            <h2 class="h5 fw-bold mb-0">{{ space.title }}</h2>
+            <p class="small text-secondary mb-0">{{ space.address }}</p>
+            <p class="small text-secondary mb-0">
+              <strong class="text-dark">{{ space.areaSqm }} mq</strong> •
+              <strong class="text-primary">€ {{ space.dailyRateEur }}/giorno</strong> •
+              Foto: {{ space.media.filter((m) => m.kind === "PHOTO").length }}/5 •
+              Planimetrie: {{ space.media.filter((m) => m.kind === "FLOORPLAN").length }}/5 •
+              Doc. Tecnici: {{ space.media.filter((m) => m.kind === "TECHNICAL_DOC").length }}/5
+            </p>
 
-          <div class="row-actions">
-            <RouterLink
-              :to="`/landlord/spaces/${space.id}/edit`"
-              class="btn-action btn-action--edit"
-              :data-testid="`edit-space-btn-${space.id}`"
+            <div
+              v-if="space.status === 'REJECTED' && space.rejectionReason"
+              class="alert alert-danger py-2 px-3 small mb-0"
+              role="alert"
             >
-              Modifica & Allegati
-            </RouterLink>
+              <strong>Motivazione rifiuto Admin:</strong> {{ space.rejectionReason }}
+            </div>
 
-            <button
-              v-if="space.status === 'FREE'"
-              type="button"
-              class="btn-action btn-action--warn"
-              :disabled="landlordStore.actionLoading"
-              :data-testid="`suspend-space-btn-${space.id}`"
-              @click="openActionModal('SUSPEND', space)"
-            >
-              Sospendi Annuncio
-            </button>
+            <div class="pt-2 d-flex flex-wrap gap-2">
+              <RouterLink
+                :to="`/landlord/spaces/${space.id}/edit`"
+                class="btn btn-sm btn-outline-primary fw-semibold"
+                :data-testid="`edit-space-btn-${space.id}`"
+              >
+                <i class="bi bi-pencil-square me-1" aria-hidden="true" /> Modifica & Allegati
+              </RouterLink>
 
-            <button
-              v-if="space.status === 'SUSPENDED'"
-              type="button"
-              class="btn-action btn-action--success"
-              :disabled="landlordStore.actionLoading"
-              :data-testid="`reactivate-space-btn-${space.id}`"
-              @click="openActionModal('REACTIVATE', space)"
-            >
-              Riattiva Annuncio
-            </button>
+              <button
+                v-if="space.status === 'FREE'"
+                type="button"
+                class="btn btn-sm btn-outline-warning fw-semibold"
+                :disabled="landlordStore.actionLoading"
+                :data-testid="`suspend-space-btn-${space.id}`"
+                @click="openActionModal('SUSPEND', space)"
+              >
+                Sospendi Annuncio
+              </button>
 
-            <button
-              type="button"
-              class="btn-action btn-action--danger"
-              :disabled="landlordStore.actionLoading"
-              :data-testid="`delete-space-btn-${space.id}`"
-              @click="openActionModal('DELETE', space)"
-            >
-              Elimina
-            </button>
+              <button
+                v-if="space.status === 'SUSPENDED'"
+                type="button"
+                class="btn btn-sm btn-outline-success fw-semibold"
+                :disabled="landlordStore.actionLoading"
+                :data-testid="`reactivate-space-btn-${space.id}`"
+                @click="openActionModal('REACTIVATE', space)"
+              >
+                Riattiva Annuncio
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-sm btn-outline-danger fw-semibold"
+                :disabled="landlordStore.actionLoading"
+                :data-testid="`delete-space-btn-${space.id}`"
+                @click="openActionModal('DELETE', space)"
+              >
+                Elimina
+              </button>
+            </div>
           </div>
         </div>
       </article>
@@ -284,240 +299,3 @@ async function executePendingAction(): Promise<void> {
     />
   </section>
 </template>
-
-<style scoped lang="scss">
-.landlord-spaces-page {
-  max-width: 1120px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1.15rem;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-
-  h1 {
-    margin: 0 0 0.25rem;
-    font-size: 1.55rem;
-    color: #1b4965;
-  }
-
-  .subtitle {
-    margin: 0;
-    color: #5c6773;
-  }
-}
-
-.header-actions {
-  display: flex;
-  gap: 0.65rem;
-  flex-wrap: wrap;
-}
-
-.btn-primary {
-  background: #1b4965;
-  color: #ffffff;
-  text-decoration: none;
-  padding: 0.6rem 1rem;
-  border-radius: 9px;
-  font-weight: 600;
-}
-
-.btn-secondary {
-  background: #f1f5f9;
-  color: #1e293b;
-  border: 1px solid #cbd5e1;
-  text-decoration: none;
-  padding: 0.6rem 1rem;
-  border-radius: 9px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.filter-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.tab-btn {
-  background: #ffffff;
-  border: 1px solid #cbd5e1;
-  color: #475569;
-  padding: 0.45rem 0.9rem;
-  border-radius: 999px;
-  font-weight: 600;
-  font-size: 0.85rem;
-  cursor: pointer;
-
-  &.active {
-    background: #1b4965;
-    color: #ffffff;
-    border-color: #1b4965;
-  }
-}
-
-.spaces-list {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.space-row {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 1.25rem;
-  align-items: start;
-
-  @media (max-width: 720px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.space-thumb {
-  width: 100%;
-  height: 150px;
-  border-radius: 8px;
-  overflow: hidden;
-  background: #f1f5f9;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
-.thumb-placeholder {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #64748b;
-  font-size: 0.85rem;
-  font-weight: 600;
-}
-
-.space-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-
-  h2 {
-    margin: 0.15rem 0 0;
-    font-size: 1.2rem;
-    color: #1d242b;
-  }
-}
-
-.row-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.category-chip {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: #475569;
-  background: #f1f5f9;
-  padding: 2px 8px;
-  border-radius: 6px;
-}
-
-.address,
-.specs {
-  margin: 0;
-  font-size: 0.9rem;
-  color: #5c6773;
-}
-
-.rejection-note {
-  background: #fef2f2;
-  border: 1px solid #fecaca;
-  color: #991b1b;
-  padding: 0.55rem 0.75rem;
-  border-radius: 8px;
-  font-size: 0.88rem;
-}
-
-.row-actions {
-  margin-top: 0.5rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-}
-
-.btn-action {
-  padding: 0.45rem 0.85rem;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  border: 1px solid transparent;
-
-  &--edit {
-    background: #e0f2fe;
-    color: #075985;
-    border-color: #bae6fd;
-  }
-
-  &--warn {
-    background: #fef3c7;
-    color: #92400e;
-    border-color: #fde68a;
-  }
-
-  &--success {
-    background: #dcfce7;
-    color: #166534;
-    border-color: #bbf7d0;
-  }
-
-  &--danger {
-    background: #fee2e2;
-    color: #991b1b;
-    border-color: #fecaca;
-  }
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
-  }
-}
-
-.alert-success {
-  background: #ecfdf5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-}
-
-.alert-error {
-  background: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-}
-
-.empty-box {
-  text-align: center;
-  padding: 2rem;
-  color: #5c6773;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.75rem;
-}
-</style>

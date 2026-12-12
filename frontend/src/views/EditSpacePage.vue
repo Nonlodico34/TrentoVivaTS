@@ -202,113 +202,123 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
 </script>
 
 <template>
-  <section class="edit-space-page" data-testid="edit-space-page">
-    <header class="page-header card">
+  <section class="mx-auto d-flex flex-column gap-4" style="max-width: 980px" data-testid="edit-space-page">
+    <header class="tv-card p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
       <div>
-        <span class="eyebrow">Gestione Locale</span>
-        <h1>{{ space?.title || "Modifica Locale" }}</h1>
-        <p v-if="space" class="status-line">
+        <span class="badge bg-primary-subtle text-primary text-uppercase fw-bold mb-2">
+          Gestione Locale
+        </span>
+        <h1 class="h3 fw-bold mb-2">{{ space?.title || "Modifica Locale" }}</h1>
+        <p v-if="space" class="small text-secondary mb-0 d-inline-flex align-items-center gap-2">
           <span>Stato attuale:</span>
           <StatusBadge :status="space.status" :custom-label="statusLabels[space.status]" />
         </p>
       </div>
-      <RouterLink to="/landlord/spaces" class="btn-secondary">← Torna ai Miei Locali</RouterLink>
+      <RouterLink to="/landlord/spaces" class="btn btn-outline-secondary fw-semibold">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true" /> Torna ai Miei Locali
+      </RouterLink>
     </header>
 
     <div
       v-if="space?.status === 'REJECTED' && space.rejectionReason"
-      class="rejection-alert card"
+      class="tv-card p-4 bg-danger-subtle border border-danger-subtle border-start border-4 border-danger"
       role="alert"
     >
-      <h2>Annuncio Rifiutato in Validazione</h2>
-      <p><strong>Motivazione dell'Amministratore:</strong> {{ space.rejectionReason }}</p>
-      <p class="note">
+      <h2 class="h6 fw-bold text-danger mb-1">Annuncio Rifiutato in Validazione</h2>
+      <p class="small text-danger-emphasis mb-1">
+        <strong>Motivazione dell'Amministratore:</strong> {{ space.rejectionReason }}
+      </p>
+      <p class="small text-danger-emphasis mb-0">
         Aggiorna i dati o carica la documentazione integrativa richiesta e salva: l'annuncio tornerà
         automaticamente in validazione.
       </p>
     </div>
 
-    <div v-if="feedbackMessage" class="alert-success" role="status">
+    <div v-if="feedbackMessage" class="alert alert-success py-2 px-3 small mb-0" role="status">
       {{ feedbackMessage }}
     </div>
-    <div v-if="localError || landlordStore.errorMessage" class="alert-error" role="alert">
+    <div v-if="localError || landlordStore.errorMessage" class="alert alert-danger py-2 px-3 small mb-0" role="alert">
       {{ localError || landlordStore.errorMessage }}
     </div>
 
-    <div v-if="landlordStore.loading && !space" class="card loading-box">
-      Caricamento scheda locale...
+    <div v-if="landlordStore.loading && !space" class="tv-card p-5 text-center text-secondary">
+      <div class="spinner-border text-primary mb-2" role="status" />
+      <div>Caricamento scheda locale...</div>
     </div>
 
     <template v-else-if="space">
-      <form class="card form-section" @submit.prevent="handleSaveDetails">
-        <h2>1. Informazioni Commerciali & Tecniche</h2>
+      <form class="tv-card p-4" @submit.prevent="handleSaveDetails">
+        <h2 class="h5 fw-bold mb-3">1. Informazioni Commerciali & Tecniche</h2>
 
-        <div class="grid-two">
-          <div class="form-field">
-            <label for="edit-title">Titolo annuncio</label>
-            <input id="edit-title" v-model="title" type="text" required minlength="4" />
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label for="edit-title" class="form-label small fw-semibold mb-1">Titolo annuncio</label>
+            <input id="edit-title" v-model="title" type="text" class="form-control" required minlength="4" />
           </div>
 
-          <div class="form-field">
-            <label for="edit-category">Categoria</label>
-            <select id="edit-category" v-model="category">
+          <div class="col-12 col-md-6">
+            <label for="edit-category" class="form-label small fw-semibold mb-1">Categoria</label>
+            <select id="edit-category" v-model="category" class="form-select">
               <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
             </select>
           </div>
 
-          <div class="form-field">
-            <label for="edit-address">Indirizzo</label>
-            <input id="edit-address" v-model="address" type="text" required minlength="5" />
+          <div class="col-12 col-md-6">
+            <label for="edit-address" class="form-label small fw-semibold mb-1">Indirizzo</label>
+            <input id="edit-address" v-model="address" type="text" class="form-control" required minlength="5" />
           </div>
 
-          <div class="form-field">
-            <label for="edit-district">Quartiere</label>
-            <select id="edit-district" v-model="district">
+          <div class="col-12 col-md-6">
+            <label for="edit-district" class="form-label small fw-semibold mb-1">Quartiere</label>
+            <select id="edit-district" v-model="district" class="form-select">
               <option v-for="dist in districts" :key="dist" :value="dist">{{ dist }}</option>
             </select>
           </div>
 
-          <div class="form-field">
-            <label for="edit-lat">Latitudine</label>
-            <input id="edit-lat" v-model.number="latitude" type="number" step="0.0001" required />
+          <div class="col-12 col-md-3">
+            <label for="edit-lat" class="form-label small fw-semibold mb-1">Latitudine</label>
+            <input id="edit-lat" v-model.number="latitude" type="number" class="form-control" step="0.0001" required />
           </div>
 
-          <div class="form-field">
-            <label for="edit-lng">Longitudine</label>
-            <input id="edit-lng" v-model.number="longitude" type="number" step="0.0001" required />
+          <div class="col-12 col-md-3">
+            <label for="edit-lng" class="form-label small fw-semibold mb-1">Longitudine</label>
+            <input id="edit-lng" v-model.number="longitude" type="number" class="form-control" step="0.0001" required />
           </div>
 
-          <div class="form-field">
-            <label for="edit-area">Superficie (mq)</label>
-            <input id="edit-area" v-model.number="areaSqm" type="number" min="5" required />
+          <div class="col-12 col-md-3">
+            <label for="edit-area" class="form-label small fw-semibold mb-1">Superficie (mq)</label>
+            <input id="edit-area" v-model.number="areaSqm" type="number" class="form-control" min="5" required />
           </div>
 
-          <div class="form-field">
-            <label for="edit-rate">Tariffa giornaliera (EUR)</label>
-            <input id="edit-rate" v-model.number="dailyRateEur" type="number" min="1" required />
+          <div class="col-12 col-md-3">
+            <label for="edit-rate" class="form-label small fw-semibold mb-1">Tariffa giornaliera (EUR)</label>
+            <input id="edit-rate" v-model.number="dailyRateEur" type="number" class="form-control" min="1" required />
           </div>
         </div>
 
-        <div class="form-field full-width">
-          <label for="edit-amenities">Dotazioni (separate da virgola)</label>
-          <input id="edit-amenities" v-model="amenitiesText" type="text" />
+        <div class="mt-3">
+          <label for="edit-amenities" class="form-label small fw-semibold mb-1">
+            Dotazioni (separate da virgola)
+          </label>
+          <input id="edit-amenities" v-model="amenitiesText" type="text" class="form-control" />
         </div>
 
-        <div class="form-field full-width">
-          <label for="edit-description">Descrizione</label>
+        <div class="mt-3">
+          <label for="edit-description" class="form-label small fw-semibold mb-1">Descrizione</label>
           <textarea
             id="edit-description"
             v-model="description"
             rows="4"
+            class="form-control"
             required
             minlength="10"
           ></textarea>
         </div>
 
-        <div class="section-footer">
+        <div class="mt-4 d-flex justify-content-end">
           <button
             type="submit"
-            class="btn-primary"
+            class="btn btn-primary fw-semibold px-4"
             :disabled="landlordStore.actionLoading"
             data-testid="save-edit-space-btn"
           >
@@ -317,9 +327,9 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
         </div>
       </form>
 
-      <section class="card form-section">
-        <h2>2. Foto, Planimetrie e Allegati Tecnici</h2>
-        <div class="dropzones-stack">
+      <section class="tv-card p-4">
+        <h2 class="h5 fw-bold mb-3">2. Foto, Planimetrie e Allegati Tecnici</h2>
+        <div class="d-flex flex-column gap-3">
           <MediaDropzone
             kind="PHOTO"
             title="Fotografie del Locale"
@@ -352,34 +362,55 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
         </div>
       </section>
 
-      <section class="card form-section">
-        <h2>3. Calendario Indisponibilità Manuale</h2>
-        <div class="block-inputs">
-          <input v-model="newBlockStart" type="date" aria-label="Inizio periodo" />
-          <input v-model="newBlockEnd" type="date" aria-label="Fine periodo" />
-          <input v-model="newBlockReason" type="text" placeholder="Motivo blocco (opzionale)" />
-          <button type="button" class="btn-secondary" @click="addBlockPeriod">
-            + Aggiungi periodo
-          </button>
+      <section class="tv-card p-4">
+        <h2 class="h5 fw-bold mb-3">3. Calendario Indisponibilità Manuale</h2>
+        <div class="row g-2 align-items-center">
+          <div class="col-12 col-md-3">
+            <input v-model="newBlockStart" type="date" class="form-control" aria-label="Inizio periodo" />
+          </div>
+          <div class="col-12 col-md-3">
+            <input v-model="newBlockEnd" type="date" class="form-control" aria-label="Fine periodo" />
+          </div>
+          <div class="col-12 col-md-4">
+            <input
+              v-model="newBlockReason"
+              type="text"
+              class="form-control"
+              placeholder="Motivo blocco (opzionale)"
+            />
+          </div>
+          <div class="col-12 col-md-2 d-grid">
+            <button type="button" class="btn btn-outline-secondary fw-semibold" @click="addBlockPeriod">
+              + Aggiungi periodo
+            </button>
+          </div>
         </div>
 
-        <ul v-if="unavailablePeriods.length > 0" class="periods-list">
-          <li v-for="(period, idx) in unavailablePeriods" :key="`${period.startDate}-${idx}`">
+        <ul v-if="unavailablePeriods.length > 0" class="list-group mt-3">
+          <li
+            v-for="(period, idx) in unavailablePeriods"
+            :key="`${period.startDate}-${idx}`"
+            class="list-group-item d-flex justify-content-between align-items-center small"
+          >
             <span>
               Dal <strong>{{ period.startDate }}</strong> al <strong>{{ period.endDate }}</strong>
               <template v-if="period.reason"> — {{ period.reason }}</template>
             </span>
-            <button type="button" class="btn-link-danger" @click="removeBlockPeriod(idx)">
+            <button
+              type="button"
+              class="btn btn-link btn-sm text-danger fw-semibold text-decoration-none p-0"
+              @click="removeBlockPeriod(idx)"
+            >
               Rimuovi
             </button>
           </li>
         </ul>
-        <p v-else class="empty-periods">Nessun blocco manuale configurato.</p>
+        <p v-else class="small text-secondary mt-3 mb-0">Nessun blocco manuale configurato.</p>
 
-        <div class="section-footer">
+        <div class="mt-4 d-flex justify-content-end">
           <button
             type="button"
-            class="btn-primary"
+            class="btn btn-primary fw-semibold px-4"
             :disabled="landlordStore.actionLoading"
             @click="handleSavePeriods"
           >
@@ -390,216 +421,3 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
     </template>
   </section>
 </template>
-
-<style scoped lang="scss">
-.edit-space-page {
-  max-width: 980px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-
-  h1 {
-    margin: 0.15rem 0 0.35rem;
-    font-size: 1.55rem;
-    color: #1b4965;
-  }
-}
-
-.eyebrow {
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #0f766e;
-}
-
-.status-line {
-  margin: 0;
-  color: #475569;
-  font-size: 0.92rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.rejection-alert {
-  border-left: 4px solid #d62828;
-  background: #fef2f2;
-
-  h2 {
-    margin: 0 0 0.4rem;
-    font-size: 1.08rem;
-    color: #991b1b;
-  }
-
-  p {
-    margin: 0.25rem 0;
-    color: #7f1d1d;
-  }
-
-  .note {
-    font-size: 0.88rem;
-  }
-}
-
-.form-section h2 {
-  margin: 0 0 1rem;
-  font-size: 1.18rem;
-  color: #1b4965;
-}
-
-.grid-two {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
-
-  @media (max-width: 720px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-
-  label {
-    font-size: 0.86rem;
-    font-weight: 600;
-    color: #334155;
-  }
-
-  input,
-  select,
-  textarea {
-    padding: 0.58rem 0.75rem;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 0.94rem;
-    font-family: inherit;
-  }
-
-  &.full-width {
-    margin-top: 0.9rem;
-  }
-}
-
-.dropzones-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.block-inputs {
-  display: grid;
-  grid-template-columns: 150px 150px 1fr auto;
-  gap: 0.55rem;
-
-  @media (max-width: 760px) {
-    grid-template-columns: 1fr;
-  }
-
-  input {
-    padding: 0.5rem 0.65rem;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-  }
-}
-
-.periods-list {
-  margin: 0.75rem 0 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-
-  li {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 0.45rem 0.75rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.88rem;
-  }
-}
-
-.empty-periods {
-  margin: 0.75rem 0 0;
-  font-size: 0.88rem;
-  color: #64748b;
-}
-
-.section-footer {
-  margin-top: 1rem;
-  display: flex;
-  justify-content: flex-end;
-}
-
-.btn-primary {
-  background: #1b4965;
-  color: #ffffff;
-  border: none;
-  padding: 0.65rem 1.2rem;
-  border-radius: 9px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
-  }
-}
-
-.btn-secondary {
-  background: #f1f5f9;
-  color: #1e293b;
-  border: 1px solid #cbd5e1;
-  text-decoration: none;
-  padding: 0.6rem 1rem;
-  border-radius: 9px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-link-danger {
-  background: none;
-  border: none;
-  color: #b91c1c;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.alert-success {
-  background: #ecfdf5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-}
-
-.alert-error {
-  background: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-}
-
-.loading-box {
-  text-align: center;
-  padding: 2rem;
-  color: #5c6773;
-}
-</style>

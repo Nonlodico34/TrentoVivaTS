@@ -175,7 +175,7 @@
 *Riferimento: RNF-02, legacy `pages/` & `components/map/`*
 - [x] `style(ui-explore): aggiorna ExploreMapPage (tv-map-shell, barra filtri flottante, pin circolare #FF5722/#37474F, MapPreviewCard), ExploreListPage e schede dettaglio Space/Event`
 - [x] `style(ui-auth-account): allinea graficamente LoginPage, RegisterPage, ForgotPasswordPage, AccountSettingsPage e PublicProfilePage alle tv-card`
-- [ ] `style(ui-backoffice): allinea graficamente LandlordDashboardPage, LandlordSpacesPage, Add/EditSpacePage e AdminSpaceValidationPage al nuovo design system`
+- [x] `style(ui-backoffice): allinea graficamente LandlordDashboardPage, LandlordSpacesPage, Add/EditSpacePage e AdminSpaceValidationPage al nuovo design system`
 - [ ] `test(sprint-3.5): aggiorna verifiche E2E/build SPA per nuove rotte e chiude DoD Sprint 3.5`
 
 ---

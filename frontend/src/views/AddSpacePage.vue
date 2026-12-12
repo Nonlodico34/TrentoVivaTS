@@ -168,37 +168,42 @@ async function handleSubmit(): Promise<void> {
 </script>
 
 <template>
-  <section class="add-space-page" data-testid="add-space-page">
-    <header class="page-header card">
+  <section class="mx-auto d-flex flex-column gap-4" style="max-width: 980px" data-testid="add-space-page">
+    <header class="tv-card p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
       <div>
-        <span class="eyebrow">Nuovo Spazio Commerciale</span>
-        <h1>Inserisci un Locale in Validazione</h1>
-        <p class="subtitle">
+        <span class="badge bg-primary-subtle text-primary text-uppercase fw-bold mb-2">
+          Nuovo Spazio Commerciale
+        </span>
+        <h1 class="h3 fw-bold mb-1">Inserisci un Locale in Validazione</h1>
+        <p class="text-secondary small mb-0" style="max-width: 680px">
           Compila i dati tecnici e allega foto, planimetrie e certificazioni PDF. L'annuncio verrà
           inviato agli Amministratori del Comune per la verifica prima della pubblicazione.
         </p>
       </div>
-      <RouterLink to="/landlord/spaces" class="btn-secondary">← Annulla</RouterLink>
+      <RouterLink to="/landlord/spaces" class="btn btn-outline-secondary fw-semibold">
+        <i class="bi bi-arrow-left me-1" aria-hidden="true" /> Annulla
+      </RouterLink>
     </header>
 
-    <div v-if="formError" class="alert-error" role="alert">
+    <div v-if="formError" class="alert alert-danger py-2 px-3 small mb-0" role="alert">
       {{ formError }}
     </div>
-    <div v-if="uploadProgressText" class="alert-info" role="status">
+    <div v-if="uploadProgressText" class="alert alert-info py-2 px-3 small mb-0" role="status">
       {{ uploadProgressText }}
     </div>
 
-    <form class="space-form" @submit.prevent="handleSubmit">
-      <section class="card form-section">
-        <h2>1. Dati Principali & Ubicazione</h2>
+    <form class="d-flex flex-column gap-4" @submit.prevent="handleSubmit">
+      <section class="tv-card p-4">
+        <h2 class="h5 fw-bold mb-3">1. Dati Principali & Ubicazione</h2>
 
-        <div class="grid-two">
-          <div class="form-field">
-            <label for="space-title">Titolo annuncio *</label>
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label for="space-title" class="form-label small fw-semibold mb-1">Titolo annuncio *</label>
             <input
               id="space-title"
               v-model="title"
               type="text"
+              class="form-control"
               required
               minlength="4"
               maxlength="140"
@@ -207,19 +212,25 @@ async function handleSubmit(): Promise<void> {
             />
           </div>
 
-          <div class="form-field">
-            <label for="space-category">Categoria commerciale *</label>
-            <select id="space-category" v-model="category" data-testid="add-space-category">
+          <div class="col-12 col-md-6">
+            <label for="space-category" class="form-label small fw-semibold mb-1">Categoria commerciale *</label>
+            <select
+              id="space-category"
+              v-model="category"
+              class="form-select"
+              data-testid="add-space-category"
+            >
               <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
             </select>
           </div>
 
-          <div class="form-field">
-            <label for="space-address">Indirizzo civico (Trento) *</label>
+          <div class="col-12 col-md-6">
+            <label for="space-address" class="form-label small fw-semibold mb-1">Indirizzo civico (Trento) *</label>
             <input
               id="space-address"
               v-model="address"
               type="text"
+              class="form-control"
               required
               minlength="5"
               placeholder="Es. Via Rodolfo Belenzani 18, 38122 Trento TN"
@@ -227,19 +238,25 @@ async function handleSubmit(): Promise<void> {
             />
           </div>
 
-          <div class="form-field">
-            <label for="space-district">Circoscrizione / Quartiere *</label>
-            <select id="space-district" v-model="district" data-testid="add-space-district">
+          <div class="col-12 col-md-6">
+            <label for="space-district" class="form-label small fw-semibold mb-1">Circoscrizione / Quartiere *</label>
+            <select
+              id="space-district"
+              v-model="district"
+              class="form-select"
+              data-testid="add-space-district"
+            >
               <option v-for="dist in districts" :key="dist" :value="dist">{{ dist }}</option>
             </select>
           </div>
 
-          <div class="form-field">
-            <label for="space-lat">Latitudine (WGS84) *</label>
+          <div class="col-12 col-md-3">
+            <label for="space-lat" class="form-label small fw-semibold mb-1">Latitudine (WGS84) *</label>
             <input
               id="space-lat"
               v-model.number="latitude"
               type="number"
+              class="form-control"
               step="0.0001"
               min="-90"
               max="90"
@@ -248,12 +265,13 @@ async function handleSubmit(): Promise<void> {
             />
           </div>
 
-          <div class="form-field">
-            <label for="space-lng">Longitudine (WGS84) *</label>
+          <div class="col-12 col-md-3">
+            <label for="space-lng" class="form-label small fw-semibold mb-1">Longitudine (WGS84) *</label>
             <input
               id="space-lng"
               v-model.number="longitude"
               type="number"
+              class="form-control"
               step="0.0001"
               min="-180"
               max="180"
@@ -262,12 +280,13 @@ async function handleSubmit(): Promise<void> {
             />
           </div>
 
-          <div class="form-field">
-            <label for="space-area">Superficie calpestabile (mq) *</label>
+          <div class="col-12 col-md-3">
+            <label for="space-area" class="form-label small fw-semibold mb-1">Superficie (mq) *</label>
             <input
               id="space-area"
               v-model.number="areaSqm"
               type="number"
+              class="form-control"
               min="5"
               step="1"
               required
@@ -275,12 +294,13 @@ async function handleSubmit(): Promise<void> {
             />
           </div>
 
-          <div class="form-field">
-            <label for="space-rate">Tariffa giornaliera (EUR / giorno) *</label>
+          <div class="col-12 col-md-3">
+            <label for="space-rate" class="form-label small fw-semibold mb-1">Tariffa (EUR / giorno) *</label>
             <input
               id="space-rate"
               v-model.number="dailyRateEur"
               type="number"
+              class="form-control"
               min="1"
               step="1"
               required
@@ -289,12 +309,15 @@ async function handleSubmit(): Promise<void> {
           </div>
         </div>
 
-        <div class="form-field full-width">
-          <label for="space-desc">Descrizione dettagliata dello spazio *</label>
+        <div class="mt-3">
+          <label for="space-desc" class="form-label small fw-semibold mb-1">
+            Descrizione dettagliata dello spazio *
+          </label>
           <textarea
             id="space-desc"
             v-model="description"
             rows="4"
+            class="form-control"
             required
             minlength="10"
             maxlength="2000"
@@ -304,50 +327,78 @@ async function handleSubmit(): Promise<void> {
         </div>
       </section>
 
-      <section class="card form-section">
-        <h2>2. Dotazioni & Calendario Indisponibilità Iniziale</h2>
+      <section class="tv-card p-4">
+        <h2 class="h5 fw-bold mb-3">2. Dotazioni & Calendario Indisponibilità Iniziale</h2>
 
-        <div class="amenities-grid">
-          <label v-for="amenity in presetAmenities" :key="amenity" class="checkbox-pill">
-            <input v-model="selectedAmenities" type="checkbox" :value="amenity" />
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <label
+            v-for="amenity in presetAmenities"
+            :key="amenity"
+            class="badge rounded-pill border bg-light text-dark px-3 py-2 d-inline-flex align-items-center gap-2 fw-normal"
+            style="cursor: pointer; font-size: 0.85rem"
+          >
+            <input
+              v-model="selectedAmenities"
+              type="checkbox"
+              class="form-check-input mt-0"
+              :value="amenity"
+            />
             <span>{{ amenity }}</span>
           </label>
         </div>
 
-        <div class="inline-add-row">
+        <div class="input-group mb-4">
           <input
             v-model="customAmenity"
             type="text"
+            class="form-control"
             placeholder="Aggiungi altra dotazione (es. Canna fumaria, Pedana carico)"
             @keydown.enter.prevent="addCustomAmenity"
           />
-          <button type="button" class="btn-secondary" @click="addCustomAmenity">
+          <button type="button" class="btn btn-outline-secondary fw-semibold" @click="addCustomAmenity">
             + Aggiungi dotazione
           </button>
         </div>
 
-        <div class="blocks-box">
-          <h3>Finestre di indisponibilità manuale (opzionale)</h3>
-          <div class="block-inputs">
-            <input v-model="blockStart" type="date" aria-label="Inizio indisponibilità" />
-            <input v-model="blockEnd" type="date" aria-label="Fine indisponibilità" />
-            <input
-              v-model="blockReason"
-              type="text"
-              placeholder="Motivo (es. Manutenzione ordinaria)"
-            />
-            <button type="button" class="btn-secondary" @click="addUnavailableWindow">
-              + Blocca date
-            </button>
+        <div class="border-top pt-3">
+          <h3 class="h6 fw-bold mb-2">Finestre di indisponibilità manuale (opzionale)</h3>
+          <div class="row g-2 align-items-center">
+            <div class="col-12 col-md-3">
+              <input v-model="blockStart" type="date" class="form-control" aria-label="Inizio indisponibilità" />
+            </div>
+            <div class="col-12 col-md-3">
+              <input v-model="blockEnd" type="date" class="form-control" aria-label="Fine indisponibilità" />
+            </div>
+            <div class="col-12 col-md-4">
+              <input
+                v-model="blockReason"
+                type="text"
+                class="form-control"
+                placeholder="Motivo (es. Manutenzione ordinaria)"
+              />
+            </div>
+            <div class="col-12 col-md-2 d-grid">
+              <button type="button" class="btn btn-outline-secondary fw-semibold" @click="addUnavailableWindow">
+                + Blocca date
+              </button>
+            </div>
           </div>
 
-          <ul v-if="unavailablePeriods.length > 0" class="periods-list">
-            <li v-for="(period, idx) in unavailablePeriods" :key="`${period.startDate}-${idx}`">
+          <ul v-if="unavailablePeriods.length > 0" class="list-group mt-3">
+            <li
+              v-for="(period, idx) in unavailablePeriods"
+              :key="`${period.startDate}-${idx}`"
+              class="list-group-item d-flex justify-content-between align-items-center small"
+            >
               <span>
                 Dal <strong>{{ period.startDate }}</strong> al <strong>{{ period.endDate }}</strong>
                 <template v-if="period.reason"> ({{ period.reason }})</template>
               </span>
-              <button type="button" class="btn-link-danger" @click="removeUnavailableWindow(idx)">
+              <button
+                type="button"
+                class="btn btn-link btn-sm text-danger fw-semibold text-decoration-none p-0"
+                @click="removeUnavailableWindow(idx)"
+              >
                 Rimuovi
               </button>
             </li>
@@ -355,14 +406,14 @@ async function handleSubmit(): Promise<void> {
         </div>
       </section>
 
-      <section class="card form-section">
-        <h2>3. Foto, Planimetrie e Documentazione Tecnica</h2>
-        <p class="section-note">
+      <section class="tv-card p-4">
+        <h2 class="h5 fw-bold mb-1">3. Foto, Planimetrie e Documentazione Tecnica</h2>
+        <p class="small text-secondary mb-3">
           I file selezionati verranno caricati automaticamente subito dopo la creazione del locale.
           La documentazione tecnica (PDF) è riservata esclusivamente a te e all'Amministratore.
         </p>
 
-        <div class="dropzones-stack">
+        <div class="d-flex flex-column gap-3">
           <MediaDropzone
             kind="PHOTO"
             title="Fotografie del Locale (Pubbliche)"
@@ -395,11 +446,13 @@ async function handleSubmit(): Promise<void> {
         </div>
       </section>
 
-      <div class="form-footer">
-        <RouterLink to="/landlord/spaces" class="btn-secondary">Annulla</RouterLink>
+      <div class="d-flex justify-content-end gap-2 pb-3">
+        <RouterLink to="/landlord/spaces" class="btn btn-outline-secondary fw-semibold">
+          Annulla
+        </RouterLink>
         <button
           type="submit"
-          class="btn-primary"
+          class="btn btn-primary fw-semibold px-4"
           :disabled="landlordStore.actionLoading"
           data-testid="submit-new-space-btn"
         >
@@ -413,238 +466,3 @@ async function handleSubmit(): Promise<void> {
     </form>
   </section>
 </template>
-
-<style scoped lang="scss">
-.add-space-page {
-  max-width: 980px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-
-  h1 {
-    margin: 0.15rem 0 0.35rem;
-    font-size: 1.55rem;
-    color: #1b4965;
-  }
-
-  .subtitle {
-    margin: 0;
-    color: #5c6773;
-    max-width: 660px;
-  }
-}
-
-.eyebrow {
-  font-size: 0.76rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: #0f766e;
-}
-
-.space-form {
-  display: flex;
-  flex-direction: column;
-  gap: 1.2rem;
-}
-
-.form-section h2 {
-  margin: 0 0 1rem;
-  font-size: 1.18rem;
-  color: #1b4965;
-}
-
-.section-note {
-  margin: -0.5rem 0 1rem;
-  font-size: 0.88rem;
-  color: #5c6773;
-}
-
-.grid-two {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
-
-  @media (max-width: 720px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.form-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-
-  label {
-    font-size: 0.86rem;
-    font-weight: 600;
-    color: #334155;
-  }
-
-  input,
-  select,
-  textarea {
-    padding: 0.58rem 0.75rem;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 0.94rem;
-    font-family: inherit;
-  }
-
-  &.full-width {
-    margin-top: 0.9rem;
-  }
-}
-
-.amenities-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.55rem;
-  margin-bottom: 0.85rem;
-}
-
-.checkbox-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  padding: 0.4rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
-.inline-add-row {
-  display: flex;
-  gap: 0.6rem;
-  margin-bottom: 1.1rem;
-
-  input {
-    flex: 1;
-    padding: 0.52rem 0.75rem;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-  }
-}
-
-.blocks-box {
-  border-top: 1px solid #e2e8f0;
-  padding-top: 1rem;
-
-  h3 {
-    margin: 0 0 0.6rem;
-    font-size: 0.98rem;
-    color: #334155;
-  }
-}
-
-.block-inputs {
-  display: grid;
-  grid-template-columns: 150px 150px 1fr auto;
-  gap: 0.55rem;
-
-  @media (max-width: 760px) {
-    grid-template-columns: 1fr;
-  }
-
-  input {
-    padding: 0.5rem 0.65rem;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-  }
-}
-
-.periods-list {
-  margin: 0.75rem 0 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-
-  li {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 0.45rem 0.75rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.88rem;
-  }
-}
-
-.dropzones-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.form-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  padding-bottom: 1rem;
-}
-
-.btn-primary {
-  background: #1b4965;
-  color: #ffffff;
-  border: none;
-  padding: 0.68rem 1.25rem;
-  border-radius: 9px;
-  font-weight: 600;
-  font-size: 0.95rem;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.65;
-    cursor: not-allowed;
-  }
-}
-
-.btn-secondary {
-  background: #f1f5f9;
-  color: #1e293b;
-  border: 1px solid #cbd5e1;
-  text-decoration: none;
-  padding: 0.6rem 1rem;
-  border-radius: 9px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.btn-link-danger {
-  background: none;
-  border: none;
-  color: #b91c1c;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.alert-error {
-  background: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-}
-
-.alert-info {
-  background: #eff6ff;
-  color: #1e40af;
-  border: 1px solid #bfdbfe;
-  padding: 0.75rem 1rem;
-  border-radius: 8px;
-}
-</style>
