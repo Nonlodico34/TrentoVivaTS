@@ -107,6 +107,21 @@ export interface CreateLandlordSpaceInput {
   }>;
 }
 
+export interface UpdateLandlordSpaceInput {
+  title?: string;
+  description?: string;
+  category?: string;
+  address?: string;
+  district?: string;
+  location?: {
+    type: "Point";
+    coordinates: [number, number];
+  };
+  areaSqm?: number;
+  dailyRateEur?: number;
+  amenities?: string[];
+}
+
 export interface UploadSpaceMediaInput {
   kind: SpaceMediaKind;
   caption?: string;
@@ -286,6 +301,105 @@ export class SpaceService {
     });
 
     return mapToLandlordDetailDto(record);
+  }
+
+  async updateLandlordSpace(
+    spaceId: string,
+    landlordId: string,
+    input: UpdateLandlordSpaceInput
+  ): Promise<LandlordSpaceDetailDto> {
+    const space = await this.spaceRepository.findActiveById(spaceId);
+    if (!space) {
+      throw new ApiError(404, ErrorCode.SPACE_NOT_FOUND, "Locale non trovato");
+    }
+    if (space.landlordId.toString() !== landlordId) {
+      throw ApiError.forbidden("Non sei autorizzato a modificare questo locale");
+    }
+
+    if (input.title !== undefined) space.title = input.title;
+    if (input.description !== undefined) space.description = input.description;
+    if (input.category !== undefined) space.category = input.category;
+    if (input.address !== undefined) space.address = input.address;
+    if (input.district !== undefined) space.district = input.district;
+    if (input.location !== undefined) space.location = input.location;
+    if (input.areaSqm !== undefined) space.areaSqm = input.areaSqm;
+    if (input.dailyRateEur !== undefined) space.dailyRateEur = input.dailyRateEur;
+    if (input.amenities !== undefined) space.amenities = input.amenities;
+
+    // Se l'annuncio era stato rifiutato, la modifica lo rimette automaticamente in coda per nuova validazione
+    if (space.status === SpaceStatus.REJECTED) {
+      space.status = SpaceStatus.PENDING_VALIDATION;
+      space.rejectionReason = undefined;
+    }
+
+    const saved = await this.spaceRepository.saveSpace(space);
+    return mapToLandlordDetailDto(saved);
+  }
+
+  async suspendLandlordSpace(
+    spaceId: string,
+    landlordId: string
+  ): Promise<LandlordSpaceDetailDto> {
+    const space = await this.spaceRepository.findActiveById(spaceId);
+    if (!space) {
+      throw new ApiError(404, ErrorCode.SPACE_NOT_FOUND, "Locale non trovato");
+    }
+    if (space.landlordId.toString() !== landlordId) {
+      throw ApiError.forbidden("Non sei autorizzato a sospendere questo locale");
+    }
+    if (space.status !== SpaceStatus.FREE) {
+      throw ApiError.conflict(
+        `Impossibile sospendere un locale in stato ${space.status}; solo i locali pubblicati (FREE) possono essere sospesi`
+      );
+    }
+
+    space.status = SpaceStatus.SUSPENDED;
+    const saved = await this.spaceRepository.saveSpace(space);
+    return mapToLandlordDetailDto(saved);
+  }
+
+  async reactivateLandlordSpace(
+    spaceId: string,
+    landlordId: string
+  ): Promise<LandlordSpaceDetailDto> {
+    const space = await this.spaceRepository.findActiveById(spaceId);
+    if (!space) {
+      throw new ApiError(404, ErrorCode.SPACE_NOT_FOUND, "Locale non trovato");
+    }
+    if (space.landlordId.toString() !== landlordId) {
+      throw ApiError.forbidden("Non sei autorizzato a riattivare questo locale");
+    }
+    if (space.status !== SpaceStatus.SUSPENDED) {
+      throw ApiError.conflict(
+        `Impossibile riattivare un locale in stato ${space.status}; solo i locali sospesi (SUSPENDED) possono essere riattivati`
+      );
+    }
+
+    space.status = SpaceStatus.FREE;
+    const saved = await this.spaceRepository.saveSpace(space);
+    return mapToLandlordDetailDto(saved);
+  }
+
+  async deleteLandlordSpace(spaceId: string, landlordId: string): Promise<void> {
+    const space = await this.spaceRepository.findActiveById(spaceId);
+    if (!space) {
+      throw new ApiError(404, ErrorCode.SPACE_NOT_FOUND, "Locale non trovato");
+    }
+    if (space.landlordId.toString() !== landlordId) {
+      throw ApiError.forbidden("Non sei autorizzato a eliminare questo locale");
+    }
+
+    const hasConfirmedBookings = await this.spaceRepository.hasActiveOrFutureConfirmedBookings(spaceId);
+    if (hasConfirmedBookings) {
+      throw ApiError.conflict(
+        "Impossibile eliminare il locale perché sono presenti prenotazioni confermate o attive"
+      );
+    }
+
+    space.isDeleted = true;
+    space.deletedAt = new Date();
+    space.status = SpaceStatus.SUSPENDED;
+    await space.save();
   }
 
   async uploadSpaceMedia(

@@ -8,7 +8,8 @@ import { validateRequest } from "../middlewares/validateRequest";
 import {
   createLandlordSpaceSchema,
   landlordMediaParamsSchema,
-  landlordSpaceIdParamsSchema
+  landlordSpaceIdParamsSchema,
+  updateLandlordSpaceSchema
 } from "../validators/landlordSpace.validator";
 
 export function createLandlordSpaceRouter(
@@ -20,10 +21,35 @@ export function createLandlordSpaceRouter(
 
   router.get("/", controller.listMySpaces);
   router.post("/", validateRequest({ body: createLandlordSpaceSchema }), controller.createMySpace);
+
   router.get(
     "/:id",
     validateRequest({ params: landlordSpaceIdParamsSchema }),
     controller.getMySpaceById
+  );
+
+  router.patch(
+    "/:id",
+    validateRequest({ params: landlordSpaceIdParamsSchema, body: updateLandlordSpaceSchema }),
+    controller.updateMySpace
+  );
+
+  router.patch(
+    "/:id/suspend",
+    validateRequest({ params: landlordSpaceIdParamsSchema }),
+    controller.suspendMySpace
+  );
+
+  router.patch(
+    "/:id/reactivate",
+    validateRequest({ params: landlordSpaceIdParamsSchema }),
+    controller.reactivateMySpace
+  );
+
+  router.delete(
+    "/:id",
+    validateRequest({ params: landlordSpaceIdParamsSchema }),
+    controller.deleteMySpace
   );
 
   router.post(

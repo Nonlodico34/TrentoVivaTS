@@ -1,7 +1,11 @@
 import { NextFunction, Request, Response } from "express";
 import { z } from "zod";
 import { ApiError } from "../errors/ApiError";
-import { CreateLandlordSpaceInput, SpaceService } from "../services/space.service";
+import {
+  CreateLandlordSpaceInput,
+  SpaceService,
+  UpdateLandlordSpaceInput
+} from "../services/space.service";
 
 function getAuthenticatedLandlordId(req: Request): string {
   const userId = req.authUser?.userId;
@@ -47,6 +51,56 @@ export class LandlordSpaceController {
         req.body as CreateLandlordSpaceInput
       );
       res.status(201).json(created);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  updateMySpace = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const landlordId = getAuthenticatedLandlordId(req);
+      const updated = await this.spaceService.updateLandlordSpace(
+        String(req.params.id),
+        landlordId,
+        req.body as UpdateLandlordSpaceInput
+      );
+      res.status(200).json(updated);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  suspendMySpace = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const landlordId = getAuthenticatedLandlordId(req);
+      const updated = await this.spaceService.suspendLandlordSpace(
+        String(req.params.id),
+        landlordId
+      );
+      res.status(200).json(updated);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  reactivateMySpace = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const landlordId = getAuthenticatedLandlordId(req);
+      const updated = await this.spaceService.reactivateLandlordSpace(
+        String(req.params.id),
+        landlordId
+      );
+      res.status(200).json(updated);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  deleteMySpace = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const landlordId = getAuthenticatedLandlordId(req);
+      await this.spaceService.deleteLandlordSpace(String(req.params.id), landlordId);
+      res.status(200).json({ message: "Locale eliminato con successo" });
     } catch (error) {
       next(error);
     }
