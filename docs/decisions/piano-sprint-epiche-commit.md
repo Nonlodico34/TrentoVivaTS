@@ -156,6 +156,29 @@
 
 ---
 
+## Sprint 3.5 — Refactoring Grafico & Architettura di Navigazione (UI Parity)
+**Sprint Goal:** Riallineare l'identità visiva, il design system SCSS e l'architettura di navigazione multi-superficie (`AppShell`, header persistente, sidebar contestuale verde, bottom bar mobile, drawer mobile e matching gerarchico `matchPrefixes`) al modello definito nel repository di riferimento (`docs/other/06-frontend-navigation.md` e `frontend/src/styles/`), mantenendo invariati i contratti API e i flussi già validati negli Sprint 1–3 (`RNF-02`).
+
+### Epica 3.5.1 — Design System SCSS, Palette Petrolio/Salvia & Componenti Visivi Base
+*Riferimento: RNF-02, MU-Fig.1..2, legacy `frontend/src/styles/` & `components/common/`*
+- [ ] `docs(sprint-3.5): redige specifica di navigazione e layout (docs/frontend-navigation.md) allineata al progetto di riferimento`
+- [ ] `style(ui-theme): adotta palette #3B6666/#2C4E4E, sfondo #EEF2F2, card .tv-card, pillole .tv-pill-filter e icone Bootstrap Icons in Vue`
+- [ ] `feat(ui-brand): implementa componenti LogoTrentoViva (esagono SVG dark/light) e StarRating riutilizzabili`
+
+### Epica 3.5.2 — Architettura di Navigazione Gerarchica & AppShell Multi-Superficie
+*Riferimento: RNF-02, legacy `docs/other/06-frontend-navigation.md`, `navigation.ts` & `AppShell.tsx`*
+- [ ] `feat(ui-nav): implementa sorgente dichiarativa centralizzata navigation.ts con macro-sezioni per ruolo e matchPrefixes`
+- [ ] `feat(ui-shell): refactor AppShell con topbar 58px, user dropdown con NotificationCenter, sidebar contestuale verde (items > 1), bottom bar mobile e burger drawer`
+- [ ] `feat(ui-router): riorganizza App.vue e router (/explore, /profile, /admin/validation, /landlord) con layout full-screen per auth e shell persistente`
+
+### Epica 3.5.3 — Refactoring Grafico Viste Esistenti (Mappa, Catalogo, Dettagli, Auth, Account, Landlord & Admin)
+*Riferimento: RNF-02, legacy `pages/` & `components/map/`*
+- [ ] `style(ui-explore): aggiorna ExploreMapPage (tv-map-shell, barra filtri flottante, pin circolare #FF5722/#37474F, MapPreviewCard), ExploreListPage e schede dettaglio Space/Event`
+- [ ] `style(ui-auth-account): allinea graficamente LoginPage, RegisterPage, ForgotPasswordPage, AccountSettingsPage e PublicProfilePage alle tv-card`
+- [ ] `style(ui-backoffice): allinea graficamente LandlordDashboardPage, LandlordSpacesPage, Add/EditSpacePage e AdminSpaceValidationPage al nuovo design system`
+- [ ] `test(sprint-3.5): aggiorna verifiche E2E/build SPA per nuove rotte e chiude DoD Sprint 3.5`
+
+---
 ## Sprint 4 — Affitti Flash, Pagamenti Split-Fee & Contratti Simulati
 **Sprint Goal:** Realizzare il cuore transazionale di Trento Viva: prenotazione 1–30 giorni con controllo atomico anti double-booking, calcolo split-fee (+10% Creatore / -5% Proprietario), accettazione del contratto simulato prima del pagamento simulato, conferma solo a esito positivo e disponibilità verificata, e download contratto/ricevuta (`RF-05`, `RF-09`, `RF-10`).
 
