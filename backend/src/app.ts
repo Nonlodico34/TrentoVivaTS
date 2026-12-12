@@ -9,6 +9,7 @@ import { createAdminSpaceRouter } from "./routes/adminSpace.routes";
 import { createAuthRouter } from "./routes/auth.routes";
 import { createEventRouter } from "./routes/event.routes";
 import { createLandlordSpaceRouter } from "./routes/landlordSpace.routes";
+import { createNotificationRouter } from "./routes/notification.routes";
 import { createSpaceRouter } from "./routes/space.routes";
 import { createUserRouter } from "./routes/user.routes";
 
@@ -52,6 +53,7 @@ export function createApp() {
   app.use("/api/v1/users", createUserRouter());
   app.use("/api/v1/landlord/spaces", createLandlordSpaceRouter());
   app.use("/api/v1/admin/spaces", createAdminSpaceRouter());
+  app.use("/api/v1/notifications", createNotificationRouter());
   app.use("/api/v1/spaces", createSpaceRouter());
   app.use("/api/v1/events", createEventRouter());
 

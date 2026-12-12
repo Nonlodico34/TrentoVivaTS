@@ -14,6 +14,7 @@ import {
   SpaceSearchCriteria,
   SpaceWithBookedRanges
 } from "../repositories/space.repository";
+import { NotificationService } from "./notification.service";
 
 const MAX_ITEMS_PER_MEDIA_KIND = 5;
 const ALLOWED_PHOTO_MIMES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -276,6 +277,7 @@ export class SpaceService {
 
   constructor(
     private readonly spaceRepository: SpaceRepository = new SpaceRepository(),
+    private readonly notificationService: NotificationService = new NotificationService(),
     uploadsRootDir?: string
   ) {
     this.uploadsRoot = uploadsRootDir ?? path.resolve(__dirname, "../../uploads");
@@ -355,6 +357,12 @@ export class SpaceService {
     space.rejectionReason = undefined;
     await space.save();
 
+    await this.notificationService.notifyLandlordSpaceApproved(
+      space.landlordId,
+      space._id,
+      space.title
+    );
+
     return this.getSpaceByIdForAdmin(spaceId);
   }
 
@@ -386,6 +394,13 @@ export class SpaceService {
     space.validatedBy = new Types.ObjectId(adminUserId);
     space.validatedAt = new Date();
     await space.save();
+
+    await this.notificationService.notifyLandlordSpaceRejected(
+      space.landlordId,
+      space._id,
+      space.title,
+      cleanedReason
+    );
 
     return this.getSpaceByIdForAdmin(spaceId);
   }
@@ -423,6 +438,11 @@ export class SpaceService {
       unavailablePeriods: periods
     });
 
+    await this.notificationService.notifyAdminsOfSpaceSubmission(
+      record.space._id,
+      record.space.title
+    );
+
     return mapToLandlordDetailDto(record);
   }
 
@@ -450,12 +470,21 @@ export class SpaceService {
     if (input.amenities !== undefined) space.amenities = input.amenities;
 
     // Se l'annuncio era stato rifiutato, la modifica lo rimette automaticamente in coda per nuova validazione
-    if (space.status === SpaceStatus.REJECTED) {
+    const wasRejected = space.status === SpaceStatus.REJECTED;
+    if (wasRejected) {
       space.status = SpaceStatus.PENDING_VALIDATION;
       space.rejectionReason = undefined;
     }
 
     const saved = await this.spaceRepository.saveSpace(space);
+
+    if (wasRejected) {
+      await this.notificationService.notifyAdminsOfSpaceSubmission(
+        saved.space._id,
+        saved.space.title
+      );
+    }
+
     return mapToLandlordDetailDto(saved);
   }
 
