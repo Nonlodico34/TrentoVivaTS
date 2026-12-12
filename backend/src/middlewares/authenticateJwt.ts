@@ -26,8 +26,7 @@ async function resolveAuthenticatedUser(token: string) {
     userId: user._id.toString(),
     email: user.email,
     role: user.role,
-    roles: effectiveRoles as UserRole[],
-    isSimulated: false
+    roles: effectiveRoles as UserRole[]
   };
 }
 

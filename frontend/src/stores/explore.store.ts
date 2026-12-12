@@ -21,15 +21,8 @@ export const RNF06_MAP_RESPONSE_TARGET_MS = 250;
 
 export const useExploreStore = defineStore("explore", () => {
   const authStore = useAuthStore();
-  const isDevEnvironment = Boolean(import.meta.env.DEV);
-  const creatorDemoMode = ref<boolean>(false);
 
-  const canViewSpaces = computed<boolean>(() => {
-    if (authStore.canExploreSpaces) {
-      return true;
-    }
-    return isDevEnvironment && creatorDemoMode.value;
-  });
+  const canViewSpaces = computed<boolean>(() => authStore.canExploreSpaces);
 
   const events = ref<EventSummary[]>([]);
   const spaces = ref<SpaceSummary[]>([]);
@@ -53,20 +46,6 @@ export const useExploreStore = defineStore("explore", () => {
     }
     return lastFetchDurationMs.value <= RNF06_MAP_RESPONSE_TARGET_MS;
   });
-
-  function setCreatorDemoMode(enabled: boolean): void {
-    if (!isDevEnvironment) {
-      creatorDemoMode.value = false;
-      return;
-    }
-    creatorDemoMode.value = enabled;
-    if (!enabled && !authStore.canExploreSpaces) {
-      spaces.value = [];
-      if (selectedPin.value?.kind === "SPACE") {
-        selectedPin.value = null;
-      }
-    }
-  }
 
   function resetFilters(): void {
     filters.value = {
@@ -136,58 +115,42 @@ export const useExploreStore = defineStore("explore", () => {
     const t0 = performance.now();
 
     try {
-      const eventQuery = {
-        limit: 50,
-        ...(filters.value.category ? { category: filters.value.category } : {}),
-        ...(filters.value.district ? { district: filters.value.district } : {}),
-        ...(filters.value.todayOnly ? { todayOnly: true } : {})
-      };
-
-      const eventsPromise = httpClient.get<PaginatedResponse<EventSummary>>(
-        "/api/v1/events",
-        { query: eventQuery, signal: controller.signal }
-      );
-
-      if (canViewSpaces.value) {
-        const spaceQuery = {
+      const eventPromise = httpClient.get<PaginatedResponse<EventSummary>>("/api/v1/events", {
+        signal: controller.signal,
+        query: {
           limit: 50,
-          ...(filters.value.category ? { category: filters.value.category } : {}),
-          ...(filters.value.district ? { district: filters.value.district } : {}),
-          ...(filters.value.minArea ? { minArea: Number(filters.value.minArea) } : {}),
-          ...(filters.value.maxPrice ? { maxPrice: Number(filters.value.maxPrice) } : {})
-        };
-
-        const headers: Record<string, string> = {};
-        if (!authStore.isAuthenticated && isDevEnvironment && creatorDemoMode.value) {
-          headers["X-Dev-Role"] = "CREATOR";
+          category: filters.value.category || undefined,
+          district: filters.value.district || undefined,
+          todayOnly: filters.value.todayOnly ? "true" : undefined
         }
+      });
 
-        const spacesPromise = httpClient.get<PaginatedResponse<SpaceSummary>>(
-          "/api/v1/spaces",
-          {
-            query: spaceQuery,
-            headers,
-            signal: controller.signal
+      let spacesPromise: Promise<PaginatedResponse<SpaceSummary> | null> = Promise.resolve(null);
+      if (canViewSpaces.value) {
+        spacesPromise = httpClient.get<PaginatedResponse<SpaceSummary>>("/api/v1/spaces", {
+          signal: controller.signal,
+          query: {
+            limit: 50,
+            category: filters.value.category || undefined,
+            district: filters.value.district || undefined,
+            minArea: filters.value.minArea || undefined,
+            maxPrice: filters.value.maxPrice || undefined
           }
-        );
-
-        const [evRes, spRes] = await Promise.all([eventsPromise, spacesPromise]);
-        events.value = evRes.data;
-        spaces.value = spRes.data;
-      } else {
-        const evRes = await eventsPromise;
-        events.value = evRes.data;
-        spaces.value = [];
+        });
       }
 
-      if (
-        selectedPin.value &&
-        !mapPins.value.some(
+      const [eventsResponse, spacesResponse] = await Promise.all([eventPromise, spacesPromise]);
+
+      events.value = eventsResponse.data;
+      spaces.value = spacesResponse ? spacesResponse.data : [];
+
+      if (selectedPin.value) {
+        const stillPresent = mapPins.value.find(
           (p) => p.id === selectedPin.value?.id && p.kind === selectedPin.value?.kind
-        )
-      ) {
-        selectedPin.value = null;
+        );
+        selectedPin.value = stillPresent ?? null;
       }
+
       lastFetchDurationMs.value = Math.round(performance.now() - t0);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
@@ -196,19 +159,16 @@ export const useExploreStore = defineStore("explore", () => {
       if (err instanceof HttpClientError) {
         errorMessage.value = err.message;
       } else {
-        errorMessage.value = "Errore imprevisto durante il caricamento dei dati di esplorazione.";
+        errorMessage.value = "Errore imprevisto durante il caricamento dei dati di Trento.";
       }
     } finally {
       if (activeAbortController === controller) {
         loading.value = false;
-        activeAbortController = null;
       }
     }
   }
 
   return {
-    isDevEnvironment,
-    creatorDemoMode,
     canViewSpaces,
     events,
     spaces,
@@ -219,7 +179,6 @@ export const useExploreStore = defineStore("explore", () => {
     selectedPin,
     filters,
     mapPins,
-    setCreatorDemoMode,
     resetFilters,
     selectPin,
     fetchExploreData

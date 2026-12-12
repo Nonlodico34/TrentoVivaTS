@@ -28,12 +28,6 @@ function handleReset(): void {
   store.resetFilters();
   void store.fetchExploreData();
 }
-
-function toggleCreatorDemo(event: Event): void {
-  const checked = (event.target as HTMLInputElement).checked;
-  store.setCreatorDemoMode(checked);
-  void store.fetchExploreData();
-}
 </script>
 
 <template>
@@ -61,22 +55,6 @@ function toggleCreatorDemo(event: Event): void {
             @change="applyFilters"
           />
           <span>Filtro oggi</span>
-        </label>
-      </div>
-
-      <div
-        v-if="store.isDevEnvironment"
-        class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2 rounded-pill"
-      >
-        <label class="d-inline-flex align-items-center gap-2 mb-0" style="cursor: pointer">
-          <input
-            type="checkbox"
-            class="form-check-input mt-0"
-            :checked="store.creatorDemoMode"
-            data-testid="creator-demo-toggle"
-            @change="toggleCreatorDemo"
-          />
-          <span>Simula Creatore (Demo Dev: mostra locali sfitti)</span>
         </label>
       </div>
     </div>

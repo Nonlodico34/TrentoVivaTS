@@ -47,15 +47,6 @@ function toggleTodayQuick(): void {
   store.filters.todayOnly = !store.filters.todayOnly;
   void store.fetchExploreData();
 }
-
-function toggleCreatorDemoQuick(event: Event): void {
-  const checked = (event.target as HTMLInputElement).checked;
-  store.setCreatorDemoMode(checked);
-  if (!checked && quickKind.value === "SPACE") {
-    quickKind.value = "ALL";
-  }
-  void store.fetchExploreData();
-}
 </script>
 
 <template>
@@ -139,22 +130,6 @@ function toggleCreatorDemoQuick(event: Event): void {
         >
           <i class="bi bi-calendar-event me-1" aria-hidden="true" /> Oggi
         </button>
-
-        <label
-          v-if="store.isDevEnvironment"
-          class="tv-pill-filter btn-sm d-inline-flex align-items-center gap-1 mb-0"
-          :class="{ active: store.creatorDemoMode }"
-          style="cursor: pointer"
-        >
-          <input
-            type="checkbox"
-            class="form-check-input mt-0"
-            :checked="store.creatorDemoMode"
-            data-testid="creator-demo-toggle"
-            @change="toggleCreatorDemoQuick"
-          />
-          <span>Demo Creatore</span>
-        </label>
       </div>
 
       <div v-if="showAdvancedFilters" class="mt-2">

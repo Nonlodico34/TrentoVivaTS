@@ -3,13 +3,9 @@ import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import StarRating from "@/components/common/StarRating.vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
-import { useAuthStore } from "@/stores/auth.store";
-import { useExploreStore } from "@/stores/explore.store";
 import type { SpaceDetail } from "@/types/api.types";
 
 const route = useRoute();
-const authStore = useAuthStore();
-const exploreStore = useExploreStore();
 
 const space = ref<SpaceDetail | null>(null);
 const loading = ref<boolean>(true);
@@ -51,14 +47,7 @@ async function loadSpaceDetail(): Promise<void> {
   activeMediaIndex.value = 0;
 
   try {
-    const headers: Record<string, string> = {};
-    if (!authStore.isAuthenticated && exploreStore.isDevEnvironment && exploreStore.creatorDemoMode) {
-      headers["X-Dev-Role"] = "CREATOR";
-    }
-
-    space.value = await httpClient.get<SpaceDetail>(`/api/v1/spaces/${spaceId}`, {
-      headers
-    });
+    space.value = await httpClient.get<SpaceDetail>(`/api/v1/spaces/${spaceId}`);
   } catch (err) {
     space.value = null;
     if (err instanceof HttpClientError) {
@@ -119,9 +108,7 @@ watch(
         }}
       </h2>
       <p class="text-secondary">{{ errorMessage }}</p>
-      <p v-if="errorCode === 'FORBIDDEN' && exploreStore.isDevEnvironment" class="small text-muted">
-        Attiva "Demo Creatore" nella barra filtri della mappa per consultare i locali sfitti in sviluppo.
-      </p>
+      <p v-if="errorCode === 'FORBIDDEN'" class="small text-secondary">Accedi con un account dotato di ruolo Creatore o abilita il ruolo dal tuo profilo.</p>
       <RouterLink to="/" class="btn btn-primary mt-2">Torna all'esplorazione pubblica</RouterLink>
     </div>
 
