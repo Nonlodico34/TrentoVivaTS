@@ -30,6 +30,11 @@ let resizeObserver: ResizeObserver | null = null;
 const TRENTO_CENTER: [number, number] = [46.0679, 11.1211];
 const DEFAULT_ZOOM = 15;
 
+const CARTO_API_KEY = (import.meta.env.VITE_CARTO_API_KEY as string | undefined)?.trim();
+const CARTO_TILE_URL = CARTO_API_KEY
+  ? `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_API_KEY)}`
+  : "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+
 function createPinIcon(pin: MapPinItem, isSelected: boolean): L.DivIcon {
   const isEvent = pin.kind === "EVENT";
   const bg = isEvent ? "#FF5722" : "#37474F";
@@ -109,7 +114,7 @@ onMounted(async () => {
     scrollWheelZoom: true
   });
 
-  L.tileLayer("https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+  L.tileLayer(CARTO_TILE_URL, {
     maxZoom: 19,
     attribution:
       '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>'
