@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Trento Viva REST API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Contratto OpenAPI 3.0 per la piattaforma Trento Viva (rigenerazione urbana, affitti flash 1-30 giorni e pop-up store nel Comune di Trento).
     Perimetro attivo: RF-01..RF-06, RF-08..RF-10, RF-12 (esclusi RF-07 Gamification e RF-11 Reportistica TARI/IMU).
@@ -59,6 +59,167 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
 
+  /api/v1/auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Registrazione nuovo utente con ruoli autoassegnabili e cumulabili (RF-01)
+      description: |
+        Registra un nuovo account su Trento Viva con password cifrata.
+        Consente la selezione del ruolo base (`CITIZEN`, `CREATOR`, `LANDLORD`) e l'attivazione
+        cumulativa di `CREATOR` + `LANDLORD`. I ruoli istituzionali (`ADMIN`, `PUBLIC_ENTITY`)
+        sono vietati in autoassegnazione (`403 Forbidden`).
+      operationId: registerUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Utente registrato e sessione JWT inizializzata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSessionResponse"
+        "400":
+          description: Dati di registrazione non validi o password debole
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Tentativo di autoassegnazione di ruolo istituzionale riservato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Indirizzo email già registrato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Autenticazione con email e password (RF-01, UC-01)
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Autenticazione riuscita con emissione di accessToken e refreshToken
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSessionResponse"
+        "400":
+          description: Formato email o payload non valido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Credenziali non valide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/refresh:
+    post:
+      tags:
+        - Auth
+      summary: Rinnovo token di accesso tramite refreshToken JWT
+      operationId: refreshAuthToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshTokenRequest"
+      responses:
+        "200":
+          description: Nuova coppia di token JWT emessa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthSessionResponse"
+        "400":
+          description: Payload non valido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Refresh token non valido o scaduto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/forgot-password:
+    post:
+      tags:
+        - Auth
+      summary: Richiesta token monouso di recupero password
+      description: |
+        Genera un token monouso a scadenza (30 minuti) per il ripristino della password.
+        Restituisce sempre 202 Accepted per prevenire l'enumerazione degli account.
+      operationId: requestPasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForgotPasswordRequest"
+      responses:
+        "202":
+          description: Richiesta presa in carico
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForgotPasswordResponse"
+        "400":
+          description: Indirizzo email non valido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/auth/reset-password:
+    post:
+      tags:
+        - Auth
+      summary: Conferma nuova password tramite token monouso
+      operationId: confirmPasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+      responses:
+        "200":
+          description: Password aggiornata correttamente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+        "400":
+          description: Token non valido/scaduto o nuova password non conforme
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/spaces:
     get:
       tags:
@@ -786,5 +947,181 @@ components:
         - TIMEOUT
         - REFUNDED
 
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+        - fullName
+      properties:
+        email:
+          type: string
+          format: email
+          example: nuovo.creatore@trentoviva.it
+        password:
+          type: string
+          minLength: 8
+          example: TrentoViva2026!
+        fullName:
+          type: string
+          minLength: 2
+          maxLength: 120
+          example: Luca Moser
+        role:
+          $ref: "#/components/schemas/UserRole"
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRole"
+          example: ["CREATOR", "LANDLORD"]
+        phone:
+          type: string
+          example: "+39 0461 987654"
+        organizationName:
+          type: string
+          example: Laboratorio Legno Trento
+        vatOrTaxCode:
+          type: string
+          example: "02611120229"
+        preferredCategories:
+          type: array
+          items:
+            type: string
+          example: ["ARTIGIANATO", "DESIGN"]
 
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: creatore.dolomiti@trentoviva.it
+        password:
+          type: string
+          example: TrentoViva2026!
+
+    RefreshTokenRequest:
+      type: object
+      required:
+        - refreshToken
+      properties:
+        refreshToken:
+          type: string
+
+    ForgotPasswordRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          example: creatore.dolomiti@trentoviva.it
+
+    ForgotPasswordResponse:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: Se l'indirizzo email è registrato, riceverai le istruzioni per reimpostare la password.
+        resetTokenPreview:
+          type: string
+          nullable: true
+          description: Esposto esclusivamente in ambiente development/test per verifica automatizzata
+
+    ResetPasswordRequest:
+      type: object
+      required:
+        - token
+        - newPassword
+      properties:
+        token:
+          type: string
+        newPassword:
+          type: string
+          minLength: 8
+          example: NuovaPassword2026!
+
+    MessageResponse:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: Password aggiornata con successo
+
+    AuthenticatedUserSummary:
+      type: object
+      required:
+        - id
+        - email
+        - fullName
+        - role
+        - roles
+        - preferredCategories
+        - createdAt
+      properties:
+        id:
+          type: string
+          example: "660000000000000000000005"
+        email:
+          type: string
+          format: email
+          example: creatore.dolomiti@trentoviva.it
+        fullName:
+          type: string
+          example: Chiara Zanella
+        role:
+          $ref: "#/components/schemas/UserRole"
+        roles:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRole"
+          example: ["CITIZEN", "CREATOR"]
+        phone:
+          type: string
+          nullable: true
+        avatarUrl:
+          type: string
+          nullable: true
+        bio:
+          type: string
+          nullable: true
+        organizationName:
+          type: string
+          nullable: true
+        vatOrTaxCode:
+          type: string
+          nullable: true
+        preferredCategories:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    AuthSessionResponse:
+      type: object
+      required:
+        - user
+        - accessToken
+        - refreshToken
+        - expiresIn
+      properties:
+        user:
+          $ref: "#/components/schemas/AuthenticatedUserSummary"
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        expiresIn:
+          type: string
+          example: "1d"
 
