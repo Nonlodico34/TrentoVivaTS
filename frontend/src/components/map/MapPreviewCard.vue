@@ -13,185 +13,67 @@ const emit = defineEmits<{
 
 <template>
   <aside
-    class="map-preview-card"
+    class="tv-card p-3 tv-map-preview-card shadow-lg"
     role="dialog"
     aria-label="Anteprima punto selezionato sulla mappa"
     data-testid="map-preview-card"
   >
-    <button
-      type="button"
-      class="preview-close-btn"
-      aria-label="Chiudi anteprima"
-      data-testid="map-preview-close"
-      @click="emit('close')"
-    >
-      ×
-    </button>
-
-    <div v-if="pin.coverImageUrl" class="preview-media">
-      <img :src="pin.coverImageUrl" :alt="pin.title" loading="lazy" />
-    </div>
-
-    <div class="preview-body">
-      <div class="preview-badges">
-        <span
-          class="kind-pill"
-          :class="pin.kind === 'EVENT' ? 'kind-pill--event' : 'kind-pill--space'"
-        >
-          {{ pin.kind === "EVENT" ? "Pop-Up / Evento" : "Locale Sfitto" }}
-        </span>
-        <span class="status-pill">{{ pin.badgeText }}</span>
-      </div>
-
-      <h3 class="preview-title">{{ pin.title }}</h3>
-      <p class="preview-address">{{ pin.address }}</p>
-
-      <div class="preview-meta">
-        <span>{{ pin.metaPrimary }}</span>
-        <span>{{ pin.metaSecondary }}</span>
-      </div>
-
-      <RouterLink
-        :to="pin.detailRoute"
-        class="preview-cta"
-        data-testid="map-preview-detail-link"
+    <div class="d-flex gap-3 align-items-center">
+      <div
+        class="rounded-3 bg-light d-flex align-items-center justify-content-center flex-shrink-0 overflow-hidden"
+        style="width: 92px; height: 92px"
       >
-        Apri dettaglio →
-      </RouterLink>
+        <img
+          v-if="pin.coverImageUrl"
+          :src="pin.coverImageUrl"
+          :alt="pin.title"
+          class="w-100 h-100 object-fit-cover"
+          loading="lazy"
+        />
+        <i
+          v-else
+          class="bi fs-1"
+          :class="pin.kind === 'EVENT' ? 'bi-shop-window text-primary' : 'bi-building text-success'"
+          aria-hidden="true"
+        />
+      </div>
+
+      <div class="flex-grow-1 min-w-0">
+        <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
+          <span
+            class="badge text-uppercase"
+            :class="
+              pin.kind === 'EVENT'
+                ? 'bg-primary text-white'
+                : 'bg-success-subtle text-success'
+            "
+            style="font-size: 0.68rem"
+          >
+            {{ pin.kind === "EVENT" ? `${pin.category} · ${pin.badgeText}` : `LOCALE SFITTO · ${pin.metaSecondary}` }}
+          </span>
+
+          <button
+            type="button"
+            class="btn-close btn-sm"
+            aria-label="Chiudi anteprima"
+            data-testid="map-preview-close"
+            @click="emit('close')"
+          />
+        </div>
+
+        <h3 class="h6 fw-bold mb-1 text-truncate">{{ pin.title }}</h3>
+        <p class="text-secondary small mb-2 text-truncate">
+          {{ pin.address }} • <strong>{{ pin.metaPrimary }}</strong>
+        </p>
+
+        <RouterLink
+          :to="pin.detailRoute"
+          class="btn btn-primary btn-sm w-100 rounded-pill"
+          data-testid="map-preview-detail-link"
+        >
+          {{ pin.kind === "EVENT" ? "Scopri di più" : "Dettagli e Prenotazione Flash" }}
+        </RouterLink>
+      </div>
     </div>
   </aside>
 </template>
-
-<style scoped lang="scss">
-.map-preview-card {
-  position: absolute;
-  top: 16px;
-  right: 16px;
-  z-index: 650;
-  width: min(340px, calc(100% - 32px));
-  background: rgba(255, 255, 255, 0.98);
-  backdrop-filter: blur(8px);
-  border: 1px solid #cbd5e1;
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.22);
-}
-
-.preview-close-btn {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 2;
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 1px solid #cbd5e1;
-  background: rgba(255, 255, 255, 0.92);
-  color: #0f172a;
-  font-size: 1.2rem;
-  line-height: 1;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.preview-media {
-  width: 100%;
-  height: 132px;
-  background: #e2e8f0;
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-  }
-}
-
-.preview-body {
-  padding: 14px 16px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.preview-badges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding-right: 28px;
-}
-
-.kind-pill {
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 3px 9px;
-  border-radius: 999px;
-
-  &--event {
-    background: #fee2e2;
-    color: #991b1b;
-  }
-
-  &--space {
-    background: #ccfbf1;
-    color: #115e59;
-  }
-}
-
-.status-pill {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #0f766e;
-  background: #f0fdfa;
-  border: 1px solid #99f6e4;
-  padding: 2px 8px;
-  border-radius: 999px;
-}
-
-.preview-title {
-  margin: 0;
-  font-size: 1.05rem;
-  line-height: 1.3;
-  color: #0f172a;
-}
-
-.preview-address {
-  margin: 0;
-  font-size: 0.85rem;
-  color: #475569;
-}
-
-.preview-meta {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 6px;
-  font-size: 0.82rem;
-  color: #334155;
-  background: #f8fafc;
-  padding: 7px 10px;
-  border-radius: 8px;
-}
-
-.preview-cta {
-  margin-top: 4px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 9px 14px;
-  border-radius: 8px;
-  background: #0f766e;
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.9rem;
-  text-decoration: none;
-  transition: background 0.15s ease;
-
-  &:hover {
-    background: #115e59;
-  }
-}
-</style>

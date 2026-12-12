@@ -8,10 +8,12 @@ const props = withDefaults(
     pins: MapPinItem[];
     selectedPinId?: string | null;
     showSpacesLegend?: boolean;
+    compact?: boolean;
   }>(),
   {
     selectedPinId: null,
-    showSpacesLegend: false
+    showSpacesLegend: false,
+    compact: false
   }
 );
 
@@ -24,46 +26,33 @@ const mapContainerRef = ref<HTMLElement | null>(null);
 let mapInstance: L.Map | null = null;
 let markersLayer: L.LayerGroup | null = null;
 
-// Centro storico di Trento (Piazza Duomo / Via Belenzani)
-const TRENTO_CENTER: [number, number] = [46.0697, 11.1211];
+const TRENTO_CENTER: [number, number] = [46.0679, 11.1211];
 const DEFAULT_ZOOM = 15;
 
 function createPinIcon(pin: MapPinItem, isSelected: boolean): L.DivIcon {
   const isEvent = pin.kind === "EVENT";
-  const fill = isEvent ? "#d9483b" : "#0f766e";
-  const ring = isSelected ? "#f59e0b" : "#ffffff";
-  const scale = isSelected ? "scale(1.18)" : "scale(1)";
-  const labelChar = isEvent ? "E" : "L";
+  const bg = isEvent ? "#FF5722" : "#37474F";
+  const glyph = isEvent ? "bi-stars" : "bi-shop-window";
+  const ring = isSelected ? "0 0 0 4px rgba(59, 102, 102, 0.45), 0 4px 12px rgba(0,0,0,0.32)" : "0 4px 12px rgba(0,0,0,0.28)";
+  const scale = isSelected ? "scale(1.16)" : "scale(1)";
 
   const html = `
     <div style="
-      width: 34px;
-      height: 34px;
-      border-radius: 50% 50% 50% 0;
-      background: ${fill};
-      border: 3px solid ${ring};
-      transform: rotate(-45deg) ${scale};
-      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.32);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: transform 0.15s ease;
-    ">
-      <span style="
-        transform: rotate(45deg);
-        color: #ffffff;
-        font-weight: 700;
-        font-size: 13px;
-        font-family: system-ui, sans-serif;
-      ">${labelChar}</span>
+      width:36px;height:36px;border-radius:50%;
+      background:${bg};color:#fff;
+      display:flex;align-items:center;justify-content:center;
+      border:3px solid #fff;box-shadow:${ring};
+      transform:${scale};transition:transform 0.15s ease;
+      font-size:15px;">
+      <i class="bi ${glyph}"></i>
     </div>
   `;
 
   return L.divIcon({
     html,
-    className: `tv-map-pin tv-map-pin--${pin.kind.toLowerCase()}`,
-    iconSize: [34, 34],
-    iconAnchor: [17, 34]
+    className: `tv-custom-leaflet-pin tv-map-pin--${pin.kind.toLowerCase()}`,
+    iconSize: [36, 36],
+    iconAnchor: [18, 18]
   });
 }
 
@@ -76,6 +65,9 @@ function renderMarkers(): void {
   const boundsPoints: [number, number][] = [];
 
   for (const pin of props.pins) {
+    if (!Number.isFinite(pin.latitude) || !Number.isFinite(pin.longitude)) {
+      continue;
+    }
     const isSelected = props.selectedPinId === pin.id;
     const marker = L.marker([pin.latitude, pin.longitude], {
       icon: createPinIcon(pin, isSelected),
@@ -95,7 +87,7 @@ function renderMarkers(): void {
     mapInstance.setView(boundsPoints[0], 16, { animate: true });
   } else if (boundsPoints.length > 1) {
     const bounds = L.latLngBounds(boundsPoints);
-    mapInstance.fitBounds(bounds, { padding: [48, 48], maxZoom: 16 });
+    mapInstance.fitBounds(bounds, { padding: [64, 64], maxZoom: 16 });
   } else {
     mapInstance.setView(TRENTO_CENTER, DEFAULT_ZOOM);
   }
@@ -109,12 +101,14 @@ onMounted(() => {
   mapInstance = L.map(mapContainerRef.value, {
     center: TRENTO_CENTER,
     zoom: DEFAULT_ZOOM,
-    zoomControl: true
+    zoomControl: false,
+    scrollWheelZoom: true
   });
 
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  L.tileLayer("https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
     maxZoom: 19,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    attribution:
+      '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors © <a href="https://carto.com/attributions">CARTO</a>'
   }).addTo(mapInstance);
 
   mapInstance.on("click", () => {
@@ -142,78 +136,34 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="trento-map-wrapper" data-testid="trento-map">
-    <div ref="mapContainerRef" class="trento-map-canvas" aria-label="Mappa interattiva di Trento" />
+  <div
+    class="position-relative w-100"
+    :class="props.compact ? 'rounded-3 overflow-hidden border' : 'h-100'"
+    :style="props.compact ? { height: '280px' } : undefined"
+    data-testid="trento-map"
+  >
+    <div ref="mapContainerRef" class="w-100 h-100" aria-label="Mappa interattiva di Trento" />
 
-    <div class="trento-map-legend" aria-label="Legenda pin mappa">
-      <div class="legend-item">
-        <span class="legend-dot legend-dot--event" />
+    <div
+      v-if="!props.compact"
+      class="tv-card px-3 py-2 shadow-sm position-absolute d-none d-md-flex flex-column gap-1 small"
+      style="bottom: 1.25rem; left: 1.25rem; z-index: 950"
+      aria-label="Legenda pin mappa"
+    >
+      <div class="d-flex align-items-center gap-2 fw-medium">
+        <span
+          class="rounded-circle d-inline-block"
+          style="width: 11px; height: 11px; background: #FF5722"
+        />
         <span>Pop-Up & Eventi attivi</span>
       </div>
-      <div v-if="showSpacesLegend" class="legend-item">
-        <span class="legend-dot legend-dot--space" />
-        <span>Locali sfitti (Demo Creatore)</span>
+      <div v-if="props.showSpacesLegend" class="d-flex align-items-center gap-2 fw-medium">
+        <span
+          class="rounded-circle d-inline-block"
+          style="width: 11px; height: 11px; background: #37474F"
+        />
+        <span>Locali sfitti</span>
       </div>
     </div>
   </div>
 </template>
-
-<style scoped lang="scss">
-.trento-map-wrapper {
-  position: relative;
-  width: 100%;
-  height: 520px;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1px solid #d8dee9;
-  background: #eef2f6;
-}
-
-.trento-map-canvas {
-  width: 100%;
-  height: 100%;
-  z-index: 1;
-}
-
-.trento-map-legend {
-  position: absolute;
-  bottom: 14px;
-  left: 14px;
-  z-index: 500;
-  background: rgba(255, 255, 255, 0.95);
-  backdrop-filter: blur(6px);
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 8px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 0.85rem;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #1e293b;
-  font-weight: 500;
-}
-
-.legend-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  display: inline-block;
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.25);
-
-  &--event {
-    background: #d9483b;
-  }
-
-  &--space {
-    background: #0f766e;
-  }
-}
-</style>

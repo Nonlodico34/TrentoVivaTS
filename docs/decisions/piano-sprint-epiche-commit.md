@@ -163,7 +163,7 @@
 *Riferimento: RNF-02, MU-Fig.1..2, legacy `frontend/src/styles/` & `components/common/`*
 - [x] `docs(sprint-3.5): redige specifica di navigazione e layout (docs/frontend-navigation.md) allineata al progetto di riferimento`
 - [x] `style(ui-theme): adotta palette #3B6666/#2C4E4E, sfondo #EEF2F2, card .tv-card, pillole .tv-pill-filter e icone Bootstrap Icons in Vue`
-- [ ] `feat(ui-brand): implementa componenti LogoTrentoViva (esagono SVG dark/light) e StarRating riutilizzabili`
+- [x] `feat(ui-brand): implementa componenti LogoTrentoViva (esagono SVG dark/light) e StarRating riutilizzabili`
 
 ### Epica 3.5.2 — Architettura di Navigazione Gerarchica & AppShell Multi-Superficie
 *Riferimento: RNF-02, legacy `docs/other/06-frontend-navigation.md`, `navigation.ts` & `AppShell.tsx`*
@@ -173,7 +173,7 @@
 
 ### Epica 3.5.3 — Refactoring Grafico Viste Esistenti (Mappa, Catalogo, Dettagli, Auth, Account, Landlord & Admin)
 *Riferimento: RNF-02, legacy `pages/` & `components/map/`*
-- [ ] `style(ui-explore): aggiorna ExploreMapPage (tv-map-shell, barra filtri flottante, pin circolare #FF5722/#37474F, MapPreviewCard), ExploreListPage e schede dettaglio Space/Event`
+- [x] `style(ui-explore): aggiorna ExploreMapPage (tv-map-shell, barra filtri flottante, pin circolare #FF5722/#37474F, MapPreviewCard), ExploreListPage e schede dettaglio Space/Event`
 - [ ] `style(ui-auth-account): allinea graficamente LoginPage, RegisterPage, ForgotPasswordPage, AccountSettingsPage e PublicProfilePage alle tv-card`
 - [ ] `style(ui-backoffice): allinea graficamente LandlordDashboardPage, LandlordSpacesPage, Add/EditSpacePage e AdminSpaceValidationPage al nuovo design system`
 - [ ] `test(sprint-3.5): aggiorna verifiche E2E/build SPA per nuove rotte e chiude DoD Sprint 3.5`

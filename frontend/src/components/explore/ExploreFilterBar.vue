@@ -1,9 +1,7 @@
 <script setup lang="ts">
-import { RouterLink, useRoute } from "vue-router";
 import { useExploreStore } from "@/stores/explore.store";
 
 const store = useExploreStore();
-const route = useRoute();
 
 const eventCategories = [
   { value: "", label: "Tutte le categorie" },
@@ -39,29 +37,41 @@ function toggleCreatorDemo(event: Event): void {
 </script>
 
 <template>
-  <section class="explore-filter-bar" aria-label="Filtri di esplorazione Trento Viva">
-    <div class="filter-bar-top">
-      <div class="view-switcher" role="tablist" aria-label="Modalità di visualizzazione">
-        <RouterLink
-          to="/"
-          class="switch-btn"
-          :class="{ 'switch-btn--active': route.name === 'explore-map' }"
+  <section class="tv-card p-3 p-md-4 mb-4" aria-label="Filtri di esplorazione Trento Viva">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button
+          type="button"
+          class="tv-pill-filter btn-sm"
+          :class="{ active: store.filters.todayOnly }"
+          @click="
+            store.filters.todayOnly = !store.filters.todayOnly;
+            applyFilters();
+          "
         >
-          Mappa Trento
-        </RouterLink>
-        <RouterLink
-          to="/explore/list"
-          class="switch-btn"
-          :class="{ 'switch-btn--active': route.name === 'explore-list' }"
-        >
-          Elenco Schede ({{ store.mapPins.length }})
-        </RouterLink>
+          <i class="bi bi-calendar-event me-1" aria-hidden="true" /> Solo attivi oggi
+        </button>
+
+        <label class="form-check-label d-inline-flex align-items-center gap-2 small text-secondary ms-1">
+          <input
+            v-model="store.filters.todayOnly"
+            type="checkbox"
+            class="form-check-input mt-0"
+            data-testid="today-only-checkbox"
+            @change="applyFilters"
+          />
+          <span>Filtro oggi</span>
+        </label>
       </div>
 
-      <div v-if="store.isDevEnvironment" class="dev-role-toggle">
-        <label class="toggle-label">
+      <div
+        v-if="store.isDevEnvironment"
+        class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-2 rounded-pill"
+      >
+        <label class="d-inline-flex align-items-center gap-2 mb-0" style="cursor: pointer">
           <input
             type="checkbox"
+            class="form-check-input mt-0"
             :checked="store.creatorDemoMode"
             data-testid="creator-demo-toggle"
             @change="toggleCreatorDemo"
@@ -71,12 +81,13 @@ function toggleCreatorDemo(event: Event): void {
       </div>
     </div>
 
-    <form class="filter-controls" @submit.prevent="applyFilters">
-      <div class="filter-field">
-        <label for="filter-category">Categoria</label>
+    <form class="row g-3 align-items-end" @submit.prevent="applyFilters">
+      <div class="col-12 col-md-4 col-lg-3">
+        <label for="filter-category" class="form-label small fw-semibold mb-1">Categoria</label>
         <select
           id="filter-category"
           v-model="store.filters.category"
+          class="form-select form-select-sm"
           @change="applyFilters"
         >
           <option v-for="cat in eventCategories" :key="cat.value" :value="cat.value">
@@ -85,11 +96,12 @@ function toggleCreatorDemo(event: Event): void {
         </select>
       </div>
 
-      <div class="filter-field">
-        <label for="filter-district">Quartiere</label>
+      <div class="col-12 col-md-4 col-lg-3">
+        <label for="filter-district" class="form-label small fw-semibold mb-1">Quartiere</label>
         <select
           id="filter-district"
           v-model="store.filters.district"
+          class="form-select form-select-sm"
           @change="applyFilters"
         >
           <option v-for="dist in trentoDistricts" :key="dist.value" :value="dist.value">
@@ -98,181 +110,42 @@ function toggleCreatorDemo(event: Event): void {
         </select>
       </div>
 
-      <div class="filter-field filter-field--checkbox">
-        <label class="toggle-label">
-          <input
-            v-model="store.filters.todayOnly"
-            type="checkbox"
-            data-testid="today-only-checkbox"
-            @change="applyFilters"
-          />
-          <span>Solo attivi oggi</span>
-        </label>
-      </div>
-
       <template v-if="store.canViewSpaces">
-        <div class="filter-field filter-field--compact">
-          <label for="filter-min-area">Metratura min (m²)</label>
+        <div class="col-6 col-md-2">
+          <label for="filter-min-area" class="form-label small fw-semibold mb-1">Metratura min (m²)</label>
           <input
             id="filter-min-area"
             v-model="store.filters.minArea"
             type="number"
             min="0"
+            class="form-control form-control-sm"
             placeholder="es. 30"
             @change="applyFilters"
           />
         </div>
 
-        <div class="filter-field filter-field--compact">
-          <label for="filter-max-price">Tariffa max (€/g)</label>
+        <div class="col-6 col-md-2">
+          <label for="filter-max-price" class="form-label small fw-semibold mb-1">Tariffa max (€/g)</label>
           <input
             id="filter-max-price"
             v-model="store.filters.maxPrice"
             type="number"
             min="0"
+            class="form-control form-control-sm"
             placeholder="es. 150"
             @change="applyFilters"
           />
         </div>
       </template>
 
-      <div class="filter-actions">
-        <button type="submit" class="btn-primary">Filtra</button>
-        <button type="button" class="btn-secondary" @click="handleReset">Reset</button>
+      <div class="col-12 col-lg-auto ms-lg-auto d-flex gap-2">
+        <button type="submit" class="btn btn-primary btn-sm px-3">
+          <i class="bi bi-funnel me-1" aria-hidden="true" /> Filtra
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm px-3" @click="handleReset">
+          Reset
+        </button>
       </div>
     </form>
   </section>
 </template>
-
-<style scoped lang="scss">
-.explore-filter-bar {
-  background: #ffffff;
-  border: 1px solid #d8dee9;
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 16px;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
-}
-
-.filter-bar-top {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding-bottom: 12px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.view-switcher {
-  display: inline-flex;
-  background: #f1f5f9;
-  padding: 4px;
-  border-radius: 8px;
-  gap: 4px;
-}
-
-.switch-btn {
-  padding: 6px 14px;
-  border-radius: 6px;
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.9rem;
-  color: #475569;
-  transition: background 0.15s ease, color 0.15s ease;
-
-  &--active {
-    background: #0f766e;
-    color: #ffffff;
-  }
-}
-
-.dev-role-toggle {
-  background: #fef3c7;
-  border: 1px solid #f59e0b;
-  border-radius: 8px;
-  padding: 6px 12px;
-  font-size: 0.85rem;
-  color: #92400e;
-  font-weight: 600;
-}
-
-.filter-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 12px;
-}
-
-.filter-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 170px;
-
-  label {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: #334155;
-  }
-
-  select,
-  input[type="number"] {
-    padding: 8px 10px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 0.9rem;
-    background: #ffffff;
-    color: #0f172a;
-  }
-
-  &--compact {
-    min-width: 135px;
-    max-width: 150px;
-  }
-
-  &--checkbox {
-    min-width: auto;
-    justify-content: center;
-    padding-bottom: 6px;
-  }
-}
-
-.toggle-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #1e293b;
-}
-
-.filter-actions {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
-}
-
-.btn-primary,
-.btn-secondary {
-  padding: 8px 14px;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 0.9rem;
-  cursor: pointer;
-  border: 1px solid transparent;
-}
-
-.btn-primary {
-  background: #0f766e;
-  color: #ffffff;
-}
-
-.btn-secondary {
-  background: #f8fafc;
-  color: #334155;
-  border-color: #cbd5e1;
-}
-</style>

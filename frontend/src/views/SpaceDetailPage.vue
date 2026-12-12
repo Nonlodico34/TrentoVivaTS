@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
+import StarRating from "@/components/common/StarRating.vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
 import { useExploreStore } from "@/stores/explore.store";
@@ -18,9 +19,7 @@ const activeMediaIndex = ref<number>(0);
 const previewDays = ref<number>(5);
 
 const galleryItems = computed(() => {
-  if (!space.value) {
-    return [];
-  }
+  if (!space.value) return [];
   if (space.value.media && space.value.media.length > 0) {
     return space.value.media;
   }
@@ -39,9 +38,7 @@ const galleryItems = computed(() => {
 });
 
 const estimatedRentEur = computed(() => {
-  if (!space.value) {
-    return 0;
-  }
+  if (!space.value) return 0;
   const clampedDays = Math.min(30, Math.max(1, Number(previewDays.value) || 1));
   return space.value.dailyRateEur * clampedDays;
 });
@@ -88,502 +85,204 @@ watch(
 </script>
 
 <template>
-  <div class="detail-page" data-testid="space-detail-page">
-    <nav class="breadcrumb-nav">
-      <RouterLink to="/">← Torna alla mappa di Trento</RouterLink>
-      <span>/</span>
-      <RouterLink to="/explore/list">Elenco</RouterLink>
+  <div data-testid="space-detail-page">
+    <nav aria-label="Breadcrumb" class="mb-3">
+      <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item">
+          <RouterLink to="/" class="text-decoration-none">Mappa Trento</RouterLink>
+        </li>
+        <li class="breadcrumb-item">
+          <RouterLink to="/explore" class="text-decoration-none">Elenco</RouterLink>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">
+          {{ space?.title || "Dettaglio Locale" }}
+        </li>
+      </ol>
     </nav>
 
-    <div v-if="loading" class="state-box">
-      Caricamento scheda locale commerciale in corso...
+    <div v-if="loading" class="tv-card p-5 text-center text-secondary">
+      <div class="spinner-border text-primary mb-2" role="status" />
+      <div>Caricamento scheda locale commerciale in corso...</div>
     </div>
 
-    <div v-else-if="errorMessage" class="error-panel" role="alert" data-testid="space-detail-error">
-      <h2>
+    <div
+      v-else-if="errorMessage"
+      class="tv-card p-4 p-md-5 border border-danger-subtle text-center"
+      role="alert"
+      data-testid="space-detail-error"
+    >
+      <h2 class="h4 fw-bold text-danger">
         {{
           errorCode === "FORBIDDEN"
             ? "Accesso riservato ai Creatori"
             : "Locale non disponibile"
         }}
       </h2>
-      <p>{{ errorMessage }}</p>
-      <p v-if="errorCode === 'FORBIDDEN' && exploreStore.isDevEnvironment" class="hint-text">
-        Attiva il selettore "Simula Creatore (Demo Dev)" nella barra filtri della mappa per
-        consultare il catalogo dei locali sfitti in ambiente di sviluppo.
+      <p class="text-secondary">{{ errorMessage }}</p>
+      <p v-if="errorCode === 'FORBIDDEN' && exploreStore.isDevEnvironment" class="small text-muted">
+        Attiva "Demo Creatore" nella barra filtri della mappa per consultare i locali sfitti in sviluppo.
       </p>
-      <RouterLink to="/" class="btn-back">Torna all'esplorazione pubblica</RouterLink>
+      <RouterLink to="/" class="btn btn-primary mt-2">Torna all'esplorazione pubblica</RouterLink>
     </div>
 
-    <article v-else-if="space" class="detail-card">
-      <header class="detail-header">
+    <article v-else-if="space" class="tv-card p-4 p-md-5">
+      <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-4 border-bottom">
         <div>
-          <div class="badges-row">
-            <span class="kind-pill">Locale Commerciale Sfitto</span>
-            <span class="status-pill">{{ space.status }}</span>
-            <span class="category-pill">{{ space.category }}</span>
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <span class="badge bg-success-subtle text-success">Locale Commerciale Sfitto</span>
+            <span class="badge bg-primary-subtle text-primary">{{ space.status }}</span>
+            <span class="badge bg-light text-dark border">{{ space.category }}</span>
+            <StarRating :rating="space.averageRating" :count="space.reviewsCount" />
           </div>
-          <h1>{{ space.title }}</h1>
-          <p class="address-line">{{ space.address }} · Quartiere {{ space.district }}</p>
+          <h1 class="h2 fw-bold mb-1">{{ space.title }}</h1>
+          <p class="text-secondary mb-0">
+            <i class="bi bi-geo-alt me-1 text-primary" aria-hidden="true" />
+            {{ space.address }} • Quartiere {{ space.district }}
+          </p>
         </div>
 
-        <div class="price-box">
-          <span class="price-value">€{{ space.dailyRateEur }}</span>
-          <span class="price-unit">/ giorno (1–30 gg)</span>
+        <div class="bg-primary-subtle border border-primary-subtle rounded-3 px-4 py-3 text-end">
+          <div class="fs-3 fw-bold text-primary lh-1">€{{ space.dailyRateEur }}</div>
+          <div class="small text-primary-emphasis mt-1">/ giorno (1–30 gg)</div>
         </div>
       </header>
 
-      <section v-if="galleryItems.length > 0" class="gallery-section" aria-label="Galleria fotografica locale">
-        <div class="gallery-main">
+      <!-- Gallery -->
+      <section v-if="galleryItems.length > 0" class="my-4" aria-label="Galleria fotografica locale">
+        <div class="position-relative rounded-4 overflow-hidden bg-light" style="max-height: 380px">
           <img
             :src="galleryItems[activeMediaIndex]?.url"
             :alt="galleryItems[activeMediaIndex]?.caption || space.title"
+            class="w-100 object-fit-cover"
+            style="height: 360px"
           />
-          <span v-if="galleryItems[activeMediaIndex]?.caption" class="gallery-caption">
+          <span
+            v-if="galleryItems[activeMediaIndex]?.caption"
+            class="badge bg-dark bg-opacity-75 position-absolute bottom-0 start-0 m-3 px-3 py-2"
+          >
             {{ galleryItems[activeMediaIndex]?.caption }}
           </span>
         </div>
 
-        <div v-if="galleryItems.length > 1" class="gallery-thumbs">
+        <div v-if="galleryItems.length > 1" class="d-flex gap-2 mt-2 overflow-auto">
           <button
             v-for="(item, idx) in galleryItems"
             :key="item.url + idx"
             type="button"
-            class="thumb-btn"
-            :class="{ 'thumb-btn--active': idx === activeMediaIndex }"
+            class="btn p-0 rounded-3 overflow-hidden border-2"
+            :class="idx === activeMediaIndex ? 'border-primary' : 'border-transparent'"
+            style="width: 84px; height: 58px"
             @click="activeMediaIndex = idx"
           >
-            <img :src="item.url" :alt="item.caption || `Foto ${idx + 1}`" />
+            <img :src="item.url" :alt="item.caption || `Foto ${idx + 1}`" class="w-100 h-100 object-fit-cover" />
           </button>
         </div>
       </section>
 
-      <section class="metrics-grid" aria-label="Metriche principali del locale">
-        <div class="metric-item">
-          <span class="metric-label">Superficie</span>
-          <strong class="metric-value">{{ space.areaSqm }} m²</strong>
+      <!-- Metrics -->
+      <section class="row g-3 my-4" aria-label="Metriche principali del locale">
+        <div class="col-6 col-md-3">
+          <div class="bg-light rounded-3 p-3 h-100">
+            <div class="small text-secondary">Superficie</div>
+            <div class="fw-bold fs-5">{{ space.areaSqm }} m²</div>
+          </div>
         </div>
-        <div class="metric-item">
-          <span class="metric-label">Tariffa giornaliera</span>
-          <strong class="metric-value">€{{ space.dailyRateEur }}</strong>
+        <div class="col-6 col-md-3">
+          <div class="bg-light rounded-3 p-3 h-100">
+            <div class="small text-secondary">Tariffa giornaliera</div>
+            <div class="fw-bold fs-5">€{{ space.dailyRateEur }}</div>
+          </div>
         </div>
-        <div class="metric-item">
-          <span class="metric-label">Quartiere</span>
-          <strong class="metric-value">{{ space.district }}</strong>
+        <div class="col-6 col-md-3">
+          <div class="bg-light rounded-3 p-3 h-100">
+            <div class="small text-secondary">Quartiere</div>
+            <div class="fw-bold fs-5">{{ space.district }}</div>
+          </div>
         </div>
-        <div class="metric-item">
-          <span class="metric-label">Valutazione</span>
-          <strong class="metric-value">
-            {{ space.reviewsCount > 0 ? `${space.averageRating.toFixed(1)} / 5 (${space.reviewsCount})` : "Nuovo annuncio" }}
-          </strong>
+        <div class="col-6 col-md-3">
+          <div class="bg-light rounded-3 p-3 h-100">
+            <div class="small text-secondary">Valutazione</div>
+            <div class="fw-bold fs-6 mt-1">
+              <StarRating :rating="space.averageRating" :count="space.reviewsCount" />
+            </div>
+          </div>
         </div>
       </section>
 
-      <div class="two-columns">
-        <section class="info-block">
-          <h2>Descrizione dello spazio</h2>
-          <p class="description-text">{{ space.description }}</p>
+      <div class="row g-4 mt-2">
+        <section class="col-12 col-lg-7">
+          <h2 class="h5 fw-bold">Descrizione dello spazio</h2>
+          <p class="text-secondary lh-lg">{{ space.description }}</p>
 
-          <h3>Dotazioni e servizi inclusi</h3>
-          <ul v-if="space.amenities.length > 0" class="amenities-list">
-            <li v-for="amenity in space.amenities" :key="amenity">{{ amenity }}</li>
-          </ul>
-          <p v-else class="muted-text">Nessuna dotazione specifica dichiarata.</p>
+          <h3 class="h6 fw-bold mt-4">Dotazioni e servizi inclusi</h3>
+          <div v-if="space.amenities.length > 0" class="d-flex flex-wrap gap-2 mt-2">
+            <span
+              v-for="amenity in space.amenities"
+              :key="amenity"
+              class="badge bg-light text-dark border px-3 py-2 fw-medium"
+            >
+              <i class="bi bi-check2-circle text-success me-1" aria-hidden="true" />
+              {{ amenity }}
+            </span>
+          </div>
+          <p v-else class="small text-secondary">Nessuna dotazione specifica dichiarata.</p>
 
-          <h3>Coordinate geospaziali</h3>
-          <p class="coords-text">
+          <h3 class="h6 fw-bold mt-4">Coordinate geospaziali</h3>
+          <p class="small text-secondary mb-0">
             Latitudine {{ space.location.coordinates[1].toFixed(5) }}, Longitudine
             {{ space.location.coordinates[0].toFixed(5) }}
           </p>
         </section>
 
-        <aside class="availability-block" aria-label="Calendario disponibilità e stima affitto">
-          <h2>Disponibilità a calendario</h2>
-          <p class="muted-text">
-            Finestre temporali già occupate o bloccate dal proprietario:
-          </p>
-
-          <ul v-if="space.bookedRanges.length > 0" class="booked-list" data-testid="booked-ranges-list">
-            <li v-for="(range, idx) in space.bookedRanges" :key="idx" class="booked-item">
-              <strong>{{ range.startDate }} → {{ range.endDate }}</strong>
-              <span>{{ range.source === "BOOKING" ? "Prenotato" : "Blocco proprietario" }}</span>
-            </li>
-          </ul>
-          <p v-else class="available-banner">
-            Nessun blocco attivo: tutte le date risultano al momento disponibili.
-          </p>
-
-          <div class="rent-estimator">
-            <h3>Simulatore affitto flash (1–30 giorni)</h3>
-            <label for="preview-days-input">Durata desiderata (giorni):</label>
-            <input
-              id="preview-days-input"
-              v-model.number="previewDays"
-              type="number"
-              min="1"
-              max="30"
-            />
-            <div class="estimate-row">
-              <span>Canone base stimato:</span>
-              <strong>€{{ estimatedRentEur.toFixed(2) }}</strong>
-            </div>
-            <p class="estimate-note">
-              Il flusso di prenotazione contrattuale e pagamento sarà attivo nello Sprint 4.
+        <aside class="col-12 col-lg-5" aria-label="Calendario disponibilità e stima affitto">
+          <div class="bg-light rounded-4 p-4 border">
+            <h2 class="h5 fw-bold">Disponibilità a calendario</h2>
+            <p class="small text-secondary">
+              Finestre temporali già occupate o bloccate dal proprietario:
             </p>
+
+            <ul
+              v-if="space.bookedRanges.length > 0"
+              class="list-unstyled d-flex flex-column gap-2 my-3"
+              data-testid="booked-ranges-list"
+            >
+              <li
+                v-for="(range, idx) in space.bookedRanges"
+                :key="idx"
+                class="alert alert-danger py-2 px-3 mb-0 d-flex justify-content-between small"
+              >
+                <strong>{{ range.startDate }} → {{ range.endDate }}</strong>
+                <span>{{ range.source === "BOOKING" ? "Prenotato" : "Blocco proprietario" }}</span>
+              </li>
+            </ul>
+            <div v-else class="alert alert-success py-2 px-3 small fw-semibold">
+              Nessun blocco attivo: tutte le date risultano al momento disponibili.
+            </div>
+
+            <div class="pt-3 mt-3 border-top">
+              <h3 class="h6 fw-bold">Simulatore affitto flash (1–30 giorni)</h3>
+              <label for="preview-days-input" class="form-label small text-secondary">
+                Durata desiderata (giorni):
+              </label>
+              <input
+                id="preview-days-input"
+                v-model.number="previewDays"
+                type="number"
+                min="1"
+                max="30"
+                class="form-control mb-2"
+              />
+              <div class="d-flex justify-content-between align-items-center fw-semibold">
+                <span>Canone base stimato:</span>
+                <span class="fs-5 text-primary">€{{ estimatedRentEur.toFixed(2) }}</span>
+              </div>
+              <p class="small text-secondary mt-2 mb-0">
+                Il flusso di prenotazione contrattuale e pagamento sarà attivo nello Sprint 4.
+              </p>
+            </div>
           </div>
         </aside>
       </div>
     </article>
   </div>
 </template>
-
-<style scoped lang="scss">
-.detail-page {
-  max-width: 1040px;
-  margin: 0 auto;
-}
-
-.breadcrumb-nav {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 14px;
-  font-size: 0.9rem;
-
-  a {
-    color: #0f766e;
-    text-decoration: none;
-    font-weight: 600;
-  }
-}
-
-.detail-card {
-  background: #ffffff;
-  border: 1px solid #d8dee9;
-  border-radius: 14px;
-  padding: 24px;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-}
-
-.detail-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid #e2e8f0;
-
-  h1 {
-    margin: 8px 0 4px;
-    font-size: 1.75rem;
-    color: #0f172a;
-  }
-}
-
-.badges-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.kind-pill,
-.status-pill,
-.category-pill {
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 999px;
-}
-
-.kind-pill {
-  background: #ccfbf1;
-  color: #115e59;
-}
-
-.status-pill {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.category-pill {
-  background: #f1f5f9;
-  color: #334155;
-}
-
-.address-line {
-  margin: 0;
-  color: #475569;
-  font-size: 0.95rem;
-}
-
-.price-box {
-  background: #f0fdfa;
-  border: 1px solid #99f6e4;
-  border-radius: 12px;
-  padding: 12px 16px;
-  text-align: right;
-}
-
-.price-value {
-  display: block;
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: #0f766e;
-}
-
-.price-unit {
-  font-size: 0.82rem;
-  color: #115e59;
-}
-
-.gallery-section {
-  margin: 20px 0;
-}
-
-.gallery-main {
-  position: relative;
-  border-radius: 12px;
-  overflow: hidden;
-  max-height: 380px;
-  background: #e2e8f0;
-
-  img {
-    width: 100%;
-    height: 360px;
-    object-fit: cover;
-    display: block;
-  }
-}
-
-.gallery-caption {
-  position: absolute;
-  bottom: 10px;
-  left: 10px;
-  background: rgba(15, 23, 42, 0.78);
-  color: #ffffff;
-  font-size: 0.82rem;
-  padding: 4px 10px;
-  border-radius: 6px;
-}
-
-.gallery-thumbs {
-  display: flex;
-  gap: 10px;
-  margin-top: 10px;
-}
-
-.thumb-btn {
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: 8px;
-  overflow: hidden;
-  width: 84px;
-  height: 58px;
-  cursor: pointer;
-
-  &--active {
-    border-color: #0f766e;
-  }
-
-  img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-}
-
-.metrics-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-  margin: 20px 0;
-}
-
-.metric-item {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 12px 14px;
-}
-
-.metric-label {
-  display: block;
-  font-size: 0.8rem;
-  color: #64748b;
-  margin-bottom: 4px;
-}
-
-.metric-value {
-  font-size: 1.05rem;
-  color: #0f172a;
-}
-
-.two-columns {
-  display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 24px;
-  margin-top: 20px;
-
-  @media (max-width: 820px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.info-block {
-  h2,
-  h3 {
-    color: #0f172a;
-    margin-top: 0;
-  }
-
-  h3 {
-    margin-top: 18px;
-    font-size: 1.05rem;
-  }
-}
-
-.description-text {
-  line-height: 1.6;
-  color: #334155;
-}
-
-.amenities-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  list-style: none;
-  padding: 0;
-  margin: 8px 0 0;
-
-  li {
-    background: #f1f5f9;
-    color: #1e293b;
-    padding: 5px 11px;
-    border-radius: 8px;
-    font-size: 0.88rem;
-    font-weight: 500;
-  }
-}
-
-.coords-text,
-.muted-text {
-  font-size: 0.88rem;
-  color: #64748b;
-}
-
-.availability-block {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 18px;
-
-  h2 {
-    margin-top: 0;
-    font-size: 1.15rem;
-    color: #0f172a;
-  }
-}
-
-.booked-list {
-  list-style: none;
-  padding: 0;
-  margin: 12px 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.booked-item {
-  background: #fff1f2;
-  border: 1px solid #fecdd3;
-  color: #9f1239;
-  padding: 8px 12px;
-  border-radius: 8px;
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.85rem;
-}
-
-.available-banner {
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #065f46;
-  padding: 10px 12px;
-  border-radius: 8px;
-  font-size: 0.88rem;
-  font-weight: 600;
-}
-
-.rent-estimator {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid #cbd5e1;
-
-  h3 {
-    margin: 0 0 8px;
-    font-size: 0.98rem;
-    color: #0f172a;
-  }
-
-  label {
-    display: block;
-    font-size: 0.85rem;
-    color: #334155;
-    margin-bottom: 4px;
-  }
-
-  input {
-    width: 100%;
-    padding: 8px 10px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    margin-bottom: 10px;
-  }
-}
-
-.estimate-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 0.95rem;
-  color: #0f172a;
-}
-
-.estimate-note {
-  margin: 8px 0 0;
-  font-size: 0.8rem;
-  color: #64748b;
-}
-
-.state-box,
-.error-panel {
-  background: #ffffff;
-  border: 1px solid #d8dee9;
-  border-radius: 12px;
-  padding: 28px;
-  text-align: center;
-}
-
-.error-panel {
-  border-color: #fca5a5;
-  background: #fef2f2;
-  color: #991b1b;
-}
-
-.hint-text {
-  color: #7f1d1d;
-  font-size: 0.9rem;
-}
-
-.btn-back {
-  display: inline-block;
-  margin-top: 12px;
-  padding: 9px 16px;
-  background: #0f766e;
-  color: #ffffff;
-  border-radius: 8px;
-  text-decoration: none;
-  font-weight: 600;
-}
-</style>
