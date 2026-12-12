@@ -1,28 +1,28 @@
 # Piano di Migrazione e Sviluppo — Trento Viva (JS/TS)
 
 - **Target:** `C:\Users\Nonlodico34\Stuff\Coding\JS\TrentoViva`
-- **Sorgente di riferimento:** `C:\Users\Nonlodico34\Stuff\Coding\Java\TrentoViva` + `D1 V1.6 Trento Viva`
+- **Sorgente di riferimento:** `docs/deliverables/D1-2026-V1.6_TrentoViva.md`
 - **Metodo:** Specification-Driven Development & Agile Sprint (`intent.md` -> `spec.md` -> `oas3.yaml` -> `plan.md` -> TDD con Jest -> codice)
 - **Stack:** TypeScript, Node.js, Express, MongoDB + Mongoose, Vue.js 3 (Pinia + Vue Router), OpenAPI 3, Jest (`./docs/decisions/stack-tecnologico.md`)
-- **Perimetro attivo:** RF-01, RF-02, RF-03, RF-04, RF-05, RF-06, RF-08, RF-09, RF-10, RF-12 (esclusi per ora RF-07 e RF-11 come da `AGENTS.md`)
-- **Struttura:** **6 Sprint** (< 10), **21 Epiche** (3–4 epiche per sprint), **113 Commit** atomici tracciabili con checkbox (`[ ]` / `[x]`).
+- **Perimetro attivo (D1 V1.6 + AGENTS.md):** RF-01, RF-02, RF-03, RF-04, RF-05, RF-06, RF-08, RF-09, RF-10, RF-11, RF-12 e RNF-02..RNF-07 (escluso per ora RF-07 Gamification / check-in QR / badge)
+- **Struttura:** **6 Sprint** (< 10), **21 Epiche** (3–4 epiche per sprint), **116 Commit** atomici tracciabili con checkbox (`[ ]` / `[x]`).
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17) e Sprint 2 (21/21) completati** -> **Sprint 3 — Gestione Locali Sfitti & Validazione Comunali (Back-office)** (in partenza: Epica 3.1)
+- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17) e Sprint 2 (21/21) completati (`53/116` commit)** -> **Sprint 3 — Ciclo di Vita dei Locali (Proprietario) & Validazione (Admin)** (in partenza: Epica 3.1)
 
-**Nota di perimetro:** RF-12 è parziale: AC-US06-02 (heatmap dei check-in) e metriche di afflusso da gamification restano rinviati insieme a RF-07. RF-11 resta escluso come da AGENTS.md.
+**Nota di perimetro:** RF-07 (Gamification / check-in QR / badge) resta escluso come da `AGENTS.md`; di conseguenza `RF-12` esclude `AC-US06-02` (heatmap check-in) e metriche di afflusso gamification. `RF-11` (`UC-08`) è incluso come ricevuta/resoconto fiscale annuale scaricabile dal Proprietario per il commercialista (Modello 730 / sgravi comunali TARI-IMU).
 
 ## Panoramica degli Sprint
 
 | Sprint | Obiettivo (Sprint Goal) | RF / RNF Coperti | Epiche | Commit |
 | :--- | :--- | :--- | :---: | :---: |
-| **Sprint 0** | Fondamenta repository, contratti, schema DB e CI/CD | Setup, RNF-03, RNF-04 | 3 | 15 |
-| **Sprint 1** | Esplorazione pubblica eventi; catalogo locali in dev, riservato ai Creatori a regime | RF-01 (guest), RF-04, RF-06, RNF-02, RNF-06 | 3 | 17 |
-| **Sprint 2** | Autenticazione, RBAC, profili utente e conformità GDPR | RF-01, RF-02, RNF-05 | 4 | 21 |
-| **Sprint 3** | Gestione locali (Proprietario) e validazione (Amministratore) | RF-03 | 3 | 17 |
-| **Sprint 4** | Affitti flash, prevenzione double-booking, split-fee e accettazione contratto simulato | RF-05, RF-09, RF-10, RNF-04, RNF-07 | 4 | 23 |
-| **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-12 (parziale), RNF-05 | 4 | 20 |
+| **Sprint 0** | Fondamenta repository, contratti, schema DB e CI/CD | Setup, RNF-03, RNF-04 | 3 | 15 (`15/15`) |
+| **Sprint 1** | Esplorazione pubblica eventi; catalogo locali in dev, riservato ai Creatori a regime | RF-01 (guest), RF-04, RF-06, RNF-02, RNF-06 | 3 | 17 (`17/17`) |
+| **Sprint 2** | Autenticazione, RBAC, profili utente e conformità GDPR | RF-01, RF-02, RNF-05 | 4 | 21 (`21/21`) |
+| **Sprint 3** | Gestione locali (Proprietario), notifiche e validazione (Amministratore) | RF-03, UC-03, UC-04, US-02, US-05 | 3 | 18 (`0/18`) |
+| **Sprint 4** | Affitti flash (1–30 gg), prevenzione double-booking, split-fee e contratto simulato | RF-05, RF-09, RF-10, UC-05, US-03, RNF-04, RNF-07 | 4 | 23 (`0/23`) |
+| **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 22 (`0/22`) |
 
 ---
 
@@ -30,7 +30,7 @@
 **Sprint Goal:** Avviare lo scheletro monorepo JS/TS (`backend` + `frontend`) su `main` con healthcheck funzionante, contratto OpenAPI base, schema documentale MongoDB con transazioni ACID e pipeline di verifica automatica.
 
 ### Epica 0.1 — Bootstrap Monorepo & Developer Experience
-*Riferimento: Setup del repo (`epiche-e-sprint.md`), RNF-03*
+*Riferimento: Setup del repo, RNF-03*
 - [x] `chore(repo): inizializza struttura monorepo backend/frontend, .gitignore e .env.example`
 - [x] `chore(backend): configura Node.js + TypeScript, Express, ESLint e Jest con endpoint GET /health`
 - [x] `chore(frontend): configura Vite + Vue.js 3 + TypeScript + Pinia + Vue Router + SCSS con layout shell e proxy API`
@@ -44,8 +44,8 @@
 - [x] `feat(db): crea script di seed deterministico per Trento (locali sfitti, pop-up attivi, utenti demo)`
 
 ### Epica 0.3 — Specification-Driven Skeleton, OpenAPI & CI
-*Riferimento: `epiche-e-sprint.md`, `03-openapi-contract.md`, `04-state-machines.md`*
-- [x] `docs(specs): genera docs/requirements.md, docs/architecture.md e docs/data-model.md (esclusi RF-07 e RF-11)`
+*Riferimento: `03-openapi-contract.md`, `04-state-machines.md`*
+- [x] `docs(specs): genera docs/requirements.md, docs/architecture.md e docs/data-model.md`
 - [x] `docs(openapi): inizializza oas3.yaml base con schemi ErrorResponse, paginazione e healthcheck`
 - [x] `feat(backend): implementa middleware globalErrorHandler, validazione schema (Zod) e Swagger UI`
 - [x] `feat(frontend): implementa client HTTP tipizzato in Vue (fetch wrapper/axios) allineato ai tipi OpenAPI e gestione errori`
@@ -56,7 +56,7 @@
 ---
 
 ## Sprint 1 — Esplorazione Pubblica e Catalogo Locali (demo dev)
-**Sprint Goal:** Permettere a qualsiasi visitatore (Guest) di consultare la mappa degli eventi e dei pop-up attivi senza autenticazione. Sviluppare anche il catalogo dei locali con dati seed e identità Creatore simulata esclusivamente in ambiente dev/test; nello Sprint 2 collegarlo all’autenticazione reale. In produzione, negare per default l’accesso ai locali fino all’attivazione del controllo di ruolo. I dati demo non rappresentano prenotazioni o eventi reali.
+**Sprint Goal:** Permettere a qualsiasi visitatore (Guest) di consultare la mappa degli eventi e dei pop-up attivi senza autenticazione. Sviluppare anche il catalogo dei locali con dati seed e identità Creatore simulata esclusivamente in ambiente dev/test; nello Sprint 2 collegarlo all’autenticazione reale.
 
 ### Epica 1.1 — Catalogo Locali Sfitti per Creatori (Read-Only, demo dev)
 *Riferimento: RF-04, UC-02, US-07*
@@ -80,7 +80,7 @@
 - [x] `feat(ui-explore): implementa MapPreviewCard in sovrimpressione al click sul pin (AC-US01-02)`
 - [x] `feat(ui-detail): implementa SpaceDetailPage con galleria foto, metriche e calendario disponibilità`
 - [x] `feat(ui-detail): implementa EventDetailPage con orari di apertura, posizione e info creatore`
-- [x] `perf(explore): ottimizza payload geospaziale e misura tempi di risposta mappa (RNF-06; soglia da concordare)`
+- [x] `perf(explore): ottimizza payload geospaziale e misura tempi di risposta mappa (RNF-06)`
 - [x] `test(e2e-explore): verifica flusso Guest mappa eventi -> dettaglio evento e flusso catalogo locali con Creatore demo; nega accesso Guest ai locali`
 - [x] `docs(sprint-1): aggiorna oas3.yaml, matrice tracciabilità e verifica DoD Sprint 1`
 
@@ -125,30 +125,31 @@
 ---
 
 ## Sprint 3 — Ciclo di Vita dei Locali (Proprietario) & Validazione (Admin)
-**Sprint Goal:** Consentire ai Proprietari di inserire e gestire i propri locali commerciali sfitti e agli Amministratori di validare o rifiutare gli annunci prima della pubblicazione.
+**Sprint Goal:** Consentire ai Proprietari di inserire e gestire i propri locali commerciali sfitti (foto, planimetrie, documentazione tecnica, disponibilità, sospensione/riattivazione/eliminazione) e agli Amministratori di validare o rifiutare con motivazione gli annunci prima della pubblicazione, con notifiche operative per entrambe le parti (`RF-03`).
 
 ### Epica 3.1 — Inserimento & Gestione Locali (Proprietario)
-*Riferimento: RF-03, UC-03, US-02, MU-Fig.2*
+*Riferimento: RF-03, UC-03, US-02 (AC-US02-01..03), MU-Fig.2*
 - [ ] `docs(epic-3.1): redige intent.md, spec.md e oas3.yaml per CRUD locali Proprietario`
 - [ ] `test(landlord-spaces): scrive test (red) per creazione locale in stato PENDING_VALIDATION e vincoli ownership`
 - [ ] `feat(landlord-spaces): implementa POST /api/v1/landlord/spaces con indirizzo, coordinate, descrizione, categoria, metratura, tariffa giornaliera e disponibilità di calendario`
-- [ ] `feat(landlord-spaces): implementa gestione upload foto, planimetrie e documentazione tecnica con validazione e accesso riservato ai documenti tecnici; limiti da concordare`
-- [ ] `feat(landlord-spaces): implementa PATCH, sospensione (SUSPENDED), riattivazione ed eliminazione logica propri locali senza compromettere prenotazioni confermate (integrazione e test Sprint 4)`
+- [ ] `feat(landlord-spaces): implementa gestione upload foto, planimetrie e documentazione tecnica con validazione e accesso riservato ai documenti tecnici`
+- [ ] `feat(landlord-spaces): implementa PATCH, sospensione (SUSPENDED), riattivazione ed eliminazione logica propri locali senza compromettere prenotazioni confermate (UC-03 Est. 1-4)`
 - [ ] `feat(landlord-spaces): implementa gestione finestre di indisponibilità manuale a calendario`
 
-### Epica 3.2 — Back-Office Validazione Tecnica (Amministratore)
-*Riferimento: RF-03, UC-04, US-05*
-- [ ] `docs(epic-3.2): redige intent.md, spec.md e oas3.yaml per coda validazione Admin`
-- [ ] `test(admin-spaces): scrive test (red) per transizioni stato PENDING_VALIDATION -> FREE / REJECTED`
-- [ ] `feat(admin-spaces): implementa GET /api/v1/admin/spaces/pending con dettagli e allegati tecnici`
+### Epica 3.2 — Back-Office Validazione Tecnica (Amministratore) & Notifiche
+*Riferimento: RF-03, UC-03, UC-04, US-05 (AC-US05-01..04)*
+- [ ] `docs(epic-3.2): redige intent.md, spec.md e oas3.yaml per coda validazione Admin e notifiche`
+- [ ] `test(admin-spaces): scrive test (red) per transizioni stato PENDING_VALIDATION -> FREE / REJECTED e invio notifiche`
+- [ ] `feat(admin-spaces): implementa GET /api/v1/admin/spaces/pending con dettagli, planimetrie e allegati tecnici`
 - [ ] `feat(admin-spaces): implementa POST /api/v1/admin/spaces/:id/approve e /reject con motivazione obbligatoria`
-- [ ] `feat(notifications): notifica l’Amministratore al nuovo inserimento e il Proprietario all’esito della validazione con motivazione se rifiutato`
+- [ ] `feat(notifications): notifica l’Amministratore al nuovo inserimento e il Proprietario all’esito della validazione con motivazione se rifiutato (GET/PATCH /api/v1/notifications)`
 
-### Epica 3.3 — Dashboard Proprietario & Console Validazione Admin (Frontend)
+### Epica 3.3 — Dashboard Proprietario, Notifiche & Console Validazione Admin (Frontend)
 *Riferimento: RF-03, US-02, US-05, MU-Fig.2, RNF-02*
-- [ ] `feat(ui-landlord): implementa LandlordDashboardPage e LandlordSpacesPage con badge stato annuncio`
-- [ ] `feat(ui-landlord): implementa AddSpacePage ed EditSpacePage con componente MediaDropzone`
-- [ ] `feat(ui-admin): implementa AdminSpaceValidationPage per revisione documenti e approvazione/rifiuto`
+- [ ] `feat(ui-landlord): implementa LandlordDashboardPage e LandlordSpacesPage con badge stato annuncio e azioni sospendi/riattiva/elimina`
+- [ ] `feat(ui-landlord): implementa AddSpacePage ed EditSpacePage con componente MediaDropzone (foto, planimetrie, documentazione tecnica)`
+- [ ] `feat(ui-admin): implementa AdminSpaceValidationPage per revisione documenti e approvazione/rifiuto motivato`
+- [ ] `feat(ui-notifications): implementa centro notifiche in AppShell per avvisi nuovo inserimento Admin ed esito validazione Proprietario`
 - [ ] `feat(ui-common): integra ConfirmModal e StatusBadge riutilizzabili per cambi di stato locali`
 - [ ] `test(e2e-spaces): verifica flusso completo Proprietario inserisce -> Admin approva -> Locale visibile sulla mappa del Creatore, notifica inserimento/esito e verifica rifiuto motivato`
 - [ ] `docs(sprint-3): aggiorna oas3.yaml e chiude DoD Sprint 3`
@@ -156,29 +157,29 @@
 ---
 
 ## Sprint 4 — Affitti Flash, Pagamenti Split-Fee & Contratti Simulati
-**Sprint Goal:** Realizzare il cuore transazionale di Trento Viva: prenotazione 1–30 giorni con controllo atomico anti double-booking, calcolo split-fee (10% + 5%), accettazione del contratto simulato prima del pagamento simulato e conferma solo a esito positivo e disponibilità verificata.
+**Sprint Goal:** Realizzare il cuore transazionale di Trento Viva: prenotazione 1–30 giorni con controllo atomico anti double-booking, calcolo split-fee (+10% Creatore / -5% Proprietario), accettazione del contratto simulato prima del pagamento simulato, conferma solo a esito positivo e disponibilità verificata, e download contratto/ricevuta (`RF-05`, `RF-09`, `RF-10`).
 
 ### Epica 4.1 — Motore Prenotazioni & Prevenzione Double Booking (ACID)
-*Riferimento: RF-05, UC-05, US-03, RNF-03, RNF-04*
+*Riferimento: RF-05, UC-05, US-03 (AC-US03-01, AC-US03-06), RNF-03, RNF-04*
 - [ ] `docs(epic-4.1): redige intent.md, spec.md e oas3.yaml per flusso prenotazioni flash (1-30 giorni)`
 - [ ] `test(bookings): scrive test Jest unitari e concorrenti su Replica Set (red) per durata 1-30gg e anti double-booking`
-- [ ] `feat(bookings): implementa BookingService con controllo date disponibili e sovrapposizioni in transazione Mongoose con scrittura concorrente su risorsa condivisa (es. documento locale) o vincolo atomico equivalente; retry conflitti e nuova verifica prima della conferma`
-- [ ] `feat(bookings): implementa POST /api/v1/bookings, GET /api/v1/bookings/my, richieste inizialmente non confermate e politiche di annullamento da concordare`
+- [ ] `feat(bookings): implementa BookingService con controllo date disponibili e sovrapposizioni in transazione Mongoose con scrittura concorrente su risorsa condivisa (documento locale) e nuova verifica prima della conferma`
+- [ ] `feat(bookings): implementa POST /api/v1/bookings, GET /api/v1/bookings/my, richieste inizialmente non confermate e politiche di annullamento`
 - [ ] `feat(bookings): implementa vista prenotazioni ricevute per il Proprietario (GET /api/v1/landlord/bookings)`
 
 ### Epica 4.2 — Gateway Pagamenti Simulato & Motore Split-Fee
-*Riferimento: RF-09, RF-10, UC-05, US-03, RNF-07*
+*Riferimento: RF-09, RF-10, UC-05, US-03 (AC-US03-02..05), RNF-07*
 - [ ] `docs(epic-4.2): redige spec.md e oas3.yaml per calcolo commissioni e checkout simulato senza dati finanziari reali`
 - [ ] `test(payments): scrive test unitari (red) per calcolo exact-decimal split fee (+10% Creatore, -5% Proprietario)`
 - [ ] `feat(payments): implementa modello transazione, FeeCalculatorService e simulatore PaymentGateway (esiti PAID / FAILED / TIMEOUT)`
-- [ ] `feat(payments): implementa POST /api/v1/payments/checkout solo dopo accettazione contratto; registra esito, importi, quota piattaforma e receiptId (no dati carta); conferma atomica e idempotente solo con pagamento riuscito e date ancora disponibili, dopo integrazione Epica 4.3`
-- [ ] `feat(payments): mantiene non confermata la prenotazione se pagamento fallito/scaduto e annulla gli effetti del pagamento simulato se le date diventano indisponibili`
+- [ ] `feat(payments): implementa POST /api/v1/payments/checkout solo dopo accettazione contratto; registra esito, importi, quota piattaforma e receiptId (no dati carta); conferma atomica e idempotente solo con pagamento riuscito e date ancora disponibili`
+- [ ] `feat(payments): mantiene non confermata la prenotazione se pagamento fallito/scaduto e annulla gli effetti del pagamento simulato se le date diventano indisponibili (UC-05 Eccezione 4)`
 
 ### Epica 4.3 — Generazione Contratti HTML/PDF & Accettazione Simulata
-*Riferimento: RF-05, UC-05, US-03*
-- [ ] `docs(epic-4.3): redige spec.md e oas3.yaml per generazione e accettazione contratto simulato prima del pagamento`
-- [ ] `test(contracts): scrive test (red) per consultazione e accettazione contratto, rifiuto e tentativo pagamento senza accettazione`
-- [ ] `feat(contracts): implementa template contratto flash-lease e rendering HTML/PDF scaricabile`
+*Riferimento: RF-05, UC-05 (Estensione 1), US-03 (AC-US03-03, AC-US03-04)*
+- [ ] `docs(epic-4.3): redige spec.md e oas3.yaml per generazione, accettazione e download contratto/ricevuta`
+- [ ] `test(contracts): scrive test (red) per consultazione e accettazione contratto, rifiuto, tentativo pagamento senza accettazione e download contratto/ricevuta`
+- [ ] `feat(contracts): implementa template contratto flash-lease e rendering HTML/PDF scaricabile di contratto e ricevuta`
 - [ ] `feat(contracts): implementa consultazione del contratto e POST /api/v1/bookings/:id/accept per accettazione del Creatore titolare`
 - [ ] `feat(contracts): integra accettazione con checkout: CONFIRMED e calendario aggiornato solo dopo accettazione, pagamento riuscito e verifica atomica disponibilità`
 
@@ -188,57 +189,46 @@
 - [ ] `feat(ui-checkout): implementa consultazione e accettazione contratto prima del pagamento e download contratto/ricevuta`
 - [ ] `feat(ui-bookings): implementa CreatorBookingsPage con stato contratti e pulsante annullamento`
 - [ ] `feat(ui-bookings): implementa LandlordBookingsPage con dettaglio incassi netti e contratti accettati`
-- [ ] `ux(checkout): verifica usabilità e fruibilità responsive del flusso (RNF-02; soglie da concordare)`
+- [ ] `ux(checkout): verifica usabilità e fruibilità responsive del flusso (RNF-02)`
 - [ ] `test(e2e-booking): verifica flusso end-to-end prenotazione -> preventivo -> contratto accettato -> pagamento simulato -> conferma e aggiornamento calendario; verifica rifiuto contratto e pagamento fallito`
 - [ ] `test(e2e-concurrency): verifica prenotazioni simultanee sovrapposte (al massimo una confermata), annullamento effetti pagamento concorrente e conservazione prenotazioni confermate dopo sospensione/eliminazione annuncio`
 - [ ] `docs(sprint-4): aggiorna oas3.yaml e chiude DoD Sprint 4`
 
 ---
 
-## Sprint 5 — Pop-Up Store Pubblici, Preferiti, Recensioni & Cruscotto Comune
-**Sprint Goal:** Completare l'ecosistema operativo consentendo ai Creatori di pubblicare la scheda del proprio pop-up store, ai Cittadini di salvare preferiti e ricevere consigli, agli utenti di scambiarsi recensioni bilaterali e all'Ente Pubblico di monitorare i KPI aggregati.
+## Sprint 5 — Pop-Up Store Pubblici, Preferiti, Recensioni, Ricevuta Fiscale 730 & Cruscotto Comune
+**Sprint Goal:** Completare l'ecosistema operativo consentendo ai Creatori di pubblicare la scheda del proprio pop-up store, ai Cittadini di salvare preferiti e ricevere consigli, a Creatori e Proprietari di scambiarsi recensioni post-affitto, ai Proprietari di scaricare la ricevuta/resoconto annuale per commercialista (730 / TARI-IMU) e all'Ente Pubblico di monitorare i KPI aggregati.
 
 ### Epica 5.1 — Pubblicazione Scheda Pop-Up Store (Creatore)
-*Riferimento: RF-05 (pop-up), RF-06, UC-10*
+*Riferimento: RF-05 (pop-up), RF-06, UC-10 (Estensione 1)*
 - [ ] `docs(epic-5.1): redige intent.md, spec.md e oas3.yaml per pubblicazione pop-up legato a prenotazione CONFIRMED`
 - [ ] `test(popup): scrive test (red) per impedire pubblicazione senza prenotazione confermata e vincolo date`
 - [ ] `feat(popup): implementa POST/PATCH /api/v1/bookings/:id/popup con titolo, descrizione, categoria e orari; consente aggiornamento descrizione e orari durante attività solo al Creatore titolare`
 - [ ] `feat(ui-popup): implementa ManagePopupEventPage per Creatori con anteprima pin sulla mappa`
 
 ### Epica 5.2 — Preferiti & Motore Consigli Personalizzati (Cittadino)
-*Riferimento: RF-06, `recommendation-engine-evolution.md`*
+*Riferimento: RF-06, UC-02 (Estensioni 1 e 2), US-01 (AC-US01-04)*
 - [ ] `docs(epic-5.2): redige spec.md e oas3.yaml per salvataggio preferiti e suggerimenti eventi`
 - [ ] `test(citizen-events): scrive test (red) per salvataggio, consultazione e rimozione preferiti, isolamento per utente e ranking raccomandazioni per categoria/preferenze`
 - [ ] `feat(citizen-events): implementa persistenza preferiti univoci per utente/evento e POST/DELETE /api/v1/users/me/favorites/:eventId e GET /api/v1/users/me/favorites`
 - [ ] `feat(recommendations): implementa RecommendationService basato su categorie preferite e interazioni salvate`
 - [ ] `feat(ui-citizen): implementa salvataggio/rimozione preferiti dalla mappa/dettaglio, SavedEventsPage e sezione "Consigliati per te" in ExploreListPage`
 
-### Epica 5.3 — Sistema di Recensioni Bilaterali Post-Affitto
-*Riferimento: RF-08, UC-07*
-- [ ] `docs(epic-5.3): redige intent.md, spec.md e oas3.yaml per recensioni Creatore <-> Proprietario/Locale`
+### Epica 5.3 — Recensioni Bilaterali Post-Affitto & Ricevuta/Resoconto Fiscale Annuale (730 / TARI-IMU)
+*Riferimento: RF-08, RF-11, UC-07, UC-08*
+- [ ] `docs(epic-5.3): redige intent.md, spec.md e oas3.yaml per recensioni post-affitto (RF-08) e ricevuta/resoconto fiscale annuale 730 / TARI-IMU (RF-11)`
 - [ ] `test(reviews): scrive test (red) per blocco pre-fine contratto (UC-07), autorizzazione delle due parti di un affitto concluso, unicità per autore e prenotazione, valutazione 1-5 con commento e media rating`
 - [ ] `feat(reviews): implementa POST /api/v1/bookings/:id/reviews e GET /api/v1/spaces/:id/reviews; salva commento e voto e aggiorna/esponi media del profilo recensito in entrambe le direzioni`
-- [ ] `feat(ui-reviews): implementa LeaveReviewPage e integra StarRating in SpaceDetailPage e PublicProfilePage`
+- [ ] `test(tax-receipts): scrive test (red) per calcolo giorni effettivi di occupazione e corrispettivi annuali da contratti conclusi e notifica/blocco se 0 giorni nel periodo (UC-08)`
+- [ ] `feat(tax-receipts): implementa GET /api/v1/landlord/tax-report con selezione anno, storico contratti conclusi, totale giorni occupazione e download ricevuta/resoconto PDF/CSV per commercialista (730 / TARI-IMU)`
+- [ ] `feat(ui-post-rental): implementa LeaveReviewPage, integra StarRating in SpaceDetailPage/PublicProfilePage e aggiunge download Ricevuta Fiscale Annuale nella dashboard Proprietario`
 
 ### Epica 5.4 — Cruscotto Analitico Anonimizzato per Ente Pubblico (Comune di Trento)
-*Riferimento: RF-12, UC-09, US-06, MU-Fig.4, RNF-05*
+*Riferimento: RF-12 (parziale), UC-09, US-06 (AC-US06-01, AC-US06-03..05), MU-Fig.4, RNF-05*
 - [ ] `docs(epic-5.4): redige intent.md, spec.md e oas3.yaml per analytics in sola lettura ruolo PUBLIC_ENTITY`
 - [ ] `test(analytics): scrive test (red) per aggregazione KPI senza esposizione PII (GDPR) e blocco scrittura`
 - [ ] `feat(analytics): implementa AnalyticsService (locali riattivati e indice occupazione nel periodo selezionato AC-US06-01, densità pop-up per via/zona e andamento temporale; esclude metriche check-in non disponibili)`
-- [ ] `feat(analytics): espone GET /api/v1/municipality/dashboard con filtri temporali e per zona/via`
-- [ ] `feat(ui-municipality): implementa MunicipalityDashboardPage con grafici KPI e andamento temporale, mappa densità pop-up (non heatmap check-in) ed export CSV aggregato, con filtro periodo`
-- [ ] `test(e2e-full): esegue regression test sui requisiti in perimetro, RF-12 parziale: AC-US06-02 e afflusso check-in rinviati; verifica filtri, export e accesso esclusivo Ente Pubblico`
-- [ ] `docs(release): compila matrice finale di tracciabilità D1 <-> Spec <-> Test <-> Codice e chiude DoD Sprint 5`
-
-
-
-
-
-
-
-
-
-
-
-
-
+- [ ] `feat(analytics): espone GET /api/v1/municipality/dashboard e GET /api/v1/municipality/dashboard/export con filtri temporali e per zona/via`
+- [ ] `feat(ui-municipality): implementa MunicipalityDashboardPage con grafici KPI e andamento temporale, mappa densità pop-up (non heatmap check-in) ed export dati aggregati, con filtro periodo`
+- [ ] `test(e2e-full): esegue regression test sui requisiti in perimetro (RF-01..RF-06, RF-08..RF-12 parziale); verifica filtri, export e accesso esclusivo Ente Pubblico`
+- [ ] `docs(release): compila matrice finale di tracciabilità D1 V1.6 <-> Spec <-> Test <-> Codice e chiude DoD Sprint 5`
