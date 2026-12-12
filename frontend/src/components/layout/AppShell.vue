@@ -50,6 +50,13 @@ async function handleLogout(): Promise<void> {
             Area Proprietario
           </RouterLink>
           <RouterLink
+            v-if="authStore.hasRole('ADMIN')"
+            to="/admin/spaces"
+            data-testid="nav-admin-spaces-link"
+          >
+            Validazione Locali
+          </RouterLink>
+          <RouterLink
             v-if="authStore.hasRole('CREATOR') || authStore.hasRole('LANDLORD')"
             :to="`/users/${authStore.user.id}/public`"
           >

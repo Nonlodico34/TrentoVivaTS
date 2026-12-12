@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import { roleNavigationGuard } from "@/router/roleGuard";
 import AccountSettingsPage from "@/views/AccountSettingsPage.vue";
 import AddSpacePage from "@/views/AddSpacePage.vue";
+import AdminSpaceValidationPage from "@/views/AdminSpaceValidationPage.vue";
 import EditSpacePage from "@/views/EditSpacePage.vue";
 import EventDetailPage from "@/views/EventDetailPage.vue";
 import ExploreListPage from "@/views/ExploreListPage.vue";
@@ -60,6 +61,12 @@ const router = createRouter({
       name: "landlord-space-edit",
       component: EditSpacePage,
       meta: { requiresAuth: true, allowedRoles: ["LANDLORD"] }
+    },
+    {
+      path: "/admin/spaces",
+      name: "admin-space-validation",
+      component: AdminSpaceValidationPage,
+      meta: { requiresAuth: true, allowedRoles: ["ADMIN"] }
     },
     {
       path: "/login",
