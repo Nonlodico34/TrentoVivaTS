@@ -337,6 +337,59 @@ export class SpaceService {
     return mapToAdminDetailDto(record);
   }
 
+  async approveSpaceForAdmin(spaceId: string, adminUserId: string): Promise<AdminSpaceDetailDto> {
+    const space = await this.spaceRepository.findActiveById(spaceId);
+    if (!space) {
+      throw new ApiError(404, ErrorCode.SPACE_NOT_FOUND, "Locale non trovato");
+    }
+
+    if (space.status !== SpaceStatus.PENDING_VALIDATION) {
+      throw ApiError.conflict(
+        `Impossibile approvare un locale in stato ${space.status}; sono approvabili solo i locali in stato PENDING_VALIDATION`
+      );
+    }
+
+    space.status = SpaceStatus.FREE;
+    space.validatedBy = new Types.ObjectId(adminUserId);
+    space.validatedAt = new Date();
+    space.rejectionReason = undefined;
+    await space.save();
+
+    return this.getSpaceByIdForAdmin(spaceId);
+  }
+
+  async rejectSpaceForAdmin(
+    spaceId: string,
+    adminUserId: string,
+    rejectionReason: string
+  ): Promise<AdminSpaceDetailDto> {
+    const space = await this.spaceRepository.findActiveById(spaceId);
+    if (!space) {
+      throw new ApiError(404, ErrorCode.SPACE_NOT_FOUND, "Locale non trovato");
+    }
+
+    if (space.status !== SpaceStatus.PENDING_VALIDATION) {
+      throw ApiError.conflict(
+        `Impossibile rifiutare un locale in stato ${space.status}; sono rifiutabili solo i locali in stato PENDING_VALIDATION`
+      );
+    }
+
+    const cleanedReason = rejectionReason.trim();
+    if (!cleanedReason) {
+      throw ApiError.badRequest("La motivazione del rifiuto è obbligatoria", [
+        { field: "rejectionReason", message: "Inserisci una motivazione valida" }
+      ]);
+    }
+
+    space.status = SpaceStatus.REJECTED;
+    space.rejectionReason = cleanedReason;
+    space.validatedBy = new Types.ObjectId(adminUserId);
+    space.validatedAt = new Date();
+    await space.save();
+
+    return this.getSpaceByIdForAdmin(spaceId);
+  }
+
   async createLandlordSpace(
     landlordId: string,
     input: CreateLandlordSpaceInput

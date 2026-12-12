@@ -141,7 +141,7 @@
 - [x] `docs(epic-3.2): redige intent.md, spec.md e oas3.yaml per coda validazione Admin e notifiche`
 - [x] `test(admin-spaces): scrive test (red) per transizioni stato PENDING_VALIDATION -> FREE / REJECTED e invio notifiche`
 - [x] `feat(admin-spaces): implementa GET /api/v1/admin/spaces/pending con dettagli, planimetrie e allegati tecnici`
-- [ ] `feat(admin-spaces): implementa POST /api/v1/admin/spaces/:id/approve e /reject con motivazione obbligatoria`
+- [x] `feat(admin-spaces): implementa POST /api/v1/admin/spaces/:id/approve e /reject con motivazione obbligatoria`
 - [ ] `feat(notifications): notifica l’Amministratore al nuovo inserimento e il Proprietario all’esito della validazione con motivazione se rifiutato (GET/PATCH /api/v1/notifications)`
 
 ### Epica 3.3 — Dashboard Proprietario, Notifiche & Console Validazione Admin (Frontend)
