@@ -139,7 +139,7 @@
 ### Epica 3.2 — Back-Office Validazione Tecnica (Amministratore) & Notifiche
 *Riferimento: RF-03, UC-03, UC-04, US-05 (AC-US05-01..04)*
 - [x] `docs(epic-3.2): redige intent.md, spec.md e oas3.yaml per coda validazione Admin e notifiche`
-- [ ] `test(admin-spaces): scrive test (red) per transizioni stato PENDING_VALIDATION -> FREE / REJECTED e invio notifiche`
+- [x] `test(admin-spaces): scrive test (red) per transizioni stato PENDING_VALIDATION -> FREE / REJECTED e invio notifiche`
 - [ ] `feat(admin-spaces): implementa GET /api/v1/admin/spaces/pending con dettagli, planimetrie e allegati tecnici`
 - [ ] `feat(admin-spaces): implementa POST /api/v1/admin/spaces/:id/approve e /reject con motivazione obbligatoria`
 - [ ] `feat(notifications): notifica l’Amministratore al nuovo inserimento e il Proprietario all’esito della validazione con motivazione se rifiutato (GET/PATCH /api/v1/notifications)`
