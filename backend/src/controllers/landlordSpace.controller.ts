@@ -4,6 +4,7 @@ import { ApiError } from "../errors/ApiError";
 import {
   CreateLandlordSpaceInput,
   SpaceService,
+  UnavailablePeriodInputItem,
   UpdateLandlordSpaceInput
 } from "../services/space.service";
 
@@ -101,6 +102,25 @@ export class LandlordSpaceController {
       const landlordId = getAuthenticatedLandlordId(req);
       await this.spaceService.deleteLandlordSpace(String(req.params.id), landlordId);
       res.status(200).json({ message: "Locale eliminato con successo" });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  setMySpaceUnavailablePeriods = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      const landlordId = getAuthenticatedLandlordId(req);
+      const body = req.body as { unavailablePeriods: UnavailablePeriodInputItem[] };
+      const updated = await this.spaceService.setLandlordSpaceUnavailablePeriods(
+        String(req.params.id),
+        landlordId,
+        body.unavailablePeriods
+      );
+      res.status(200).json(updated);
     } catch (error) {
       next(error);
     }

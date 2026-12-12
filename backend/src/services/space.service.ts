@@ -122,6 +122,12 @@ export interface UpdateLandlordSpaceInput {
   amenities?: string[];
 }
 
+export interface UnavailablePeriodInputItem {
+  startDate: string;
+  endDate: string;
+  reason?: string;
+}
+
 export interface UploadSpaceMediaInput {
   kind: SpaceMediaKind;
   caption?: string;
@@ -400,6 +406,59 @@ export class SpaceService {
     space.deletedAt = new Date();
     space.status = SpaceStatus.SUSPENDED;
     await space.save();
+  }
+
+  async setLandlordSpaceUnavailablePeriods(
+    spaceId: string,
+    landlordId: string,
+    periods: UnavailablePeriodInputItem[]
+  ): Promise<LandlordSpaceDetailDto> {
+    const space = await this.spaceRepository.findActiveById(spaceId);
+    if (!space) {
+      throw new ApiError(404, ErrorCode.SPACE_NOT_FOUND, "Locale non trovato");
+    }
+    if (space.landlordId.toString() !== landlordId) {
+      throw ApiError.forbidden("Non sei autorizzato a modificare il calendario di questo locale");
+    }
+
+    const normalizedPeriods = periods.map((p) => {
+      if (p.startDate > p.endDate) {
+        throw ApiError.badRequest(
+          "La data di inizio indisponibilità non può superare la data di fine",
+          [{ field: "unavailablePeriods", message: "startDate deve essere <= endDate" }]
+        );
+      }
+      return {
+        startDateStr: p.startDate,
+        endDateStr: p.endDate,
+        startDate: new Date(`${p.startDate}T00:00:00.000Z`),
+        endDate: new Date(`${p.endDate}T00:00:00.000Z`),
+        ...(p.reason && p.reason.trim() ? { reason: p.reason.trim() } : {})
+      };
+    });
+
+    const confirmedBookings = await this.spaceRepository.findConfirmedBookingsForSpace(spaceId);
+    for (const booking of confirmedBookings) {
+      const bStart = new Date(booking.startDate).toISOString().slice(0, 10);
+      const bEnd = new Date(booking.endDate).toISOString().slice(0, 10);
+      const overlaps = normalizedPeriods.some(
+        (p) => p.startDateStr <= bEnd && p.endDateStr >= bStart
+      );
+      if (overlaps) {
+        throw ApiError.conflict(
+          `Impossibile bloccare il periodo: è già presente una prenotazione confermata dal ${bStart} al ${bEnd}`
+        );
+      }
+    }
+
+    space.unavailablePeriods = normalizedPeriods.map((p) => ({
+      startDate: p.startDate,
+      endDate: p.endDate,
+      ...(p.reason ? { reason: p.reason } : {})
+    }));
+
+    const saved = await this.spaceRepository.saveSpace(space);
+    return mapToLandlordDetailDto(saved);
   }
 
   async uploadSpaceMedia(

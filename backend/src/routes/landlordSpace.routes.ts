@@ -9,6 +9,7 @@ import {
   createLandlordSpaceSchema,
   landlordMediaParamsSchema,
   landlordSpaceIdParamsSchema,
+  setUnavailablePeriodsSchema,
   updateLandlordSpaceSchema
 } from "../validators/landlordSpace.validator";
 
@@ -44,6 +45,12 @@ export function createLandlordSpaceRouter(
     "/:id/reactivate",
     validateRequest({ params: landlordSpaceIdParamsSchema }),
     controller.reactivateMySpace
+  );
+
+  router.put(
+    "/:id/unavailable-periods",
+    validateRequest({ params: landlordSpaceIdParamsSchema, body: setUnavailablePeriodsSchema }),
+    controller.setMySpaceUnavailablePeriods
   );
 
   router.delete(

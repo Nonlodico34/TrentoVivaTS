@@ -134,7 +134,7 @@
 - [x] `feat(landlord-spaces): implementa POST /api/v1/landlord/spaces con indirizzo, coordinate, descrizione, categoria, metratura, tariffa giornaliera e disponibilità di calendario`
 - [x] `feat(landlord-spaces): implementa gestione upload foto, planimetrie e documentazione tecnica con validazione e accesso riservato ai documenti tecnici`
 - [x] `feat(landlord-spaces): implementa PATCH, sospensione (SUSPENDED), riattivazione ed eliminazione logica propri locali senza compromettere prenotazioni confermate (UC-03 Est. 1-4)`
-- [ ] `feat(landlord-spaces): implementa gestione finestre di indisponibilità manuale a calendario`
+- [x] `feat(landlord-spaces): implementa gestione finestre di indisponibilità manuale a calendario`
 
 ### Epica 3.2 — Back-Office Validazione Tecnica (Amministratore) & Notifiche
 *Riferimento: RF-03, UC-03, UC-04, US-05 (AC-US05-01..04)*
