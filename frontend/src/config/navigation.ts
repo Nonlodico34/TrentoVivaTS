@@ -57,112 +57,66 @@ export function getNavigationSections(
     ];
   }
 
-  if (hasRole("ADMIN")) {
-    return [
-      {
-        id: "admin",
-        label: "Validazione",
-        icon: "bi-shield-check",
-        to: "/admin/validation",
-        matchPrefixes: ["/admin"],
-        items: []
-      },
-      {
-        id: "explore",
-        label: "Esplora",
-        icon: "bi-compass",
-        to: "/",
-        matchPrefixes: ["/", "/explore", "/spaces", "/events", "/users"],
-        items: [
-          { to: "/", label: "Mappa Trento", icon: "bi-map" },
-          {
-            to: "/explore",
-            label: "Elenco Catalogo",
-            icon: "bi-grid",
-            matchPrefixes: ["/explore", "/spaces", "/events", "/users"]
-          }
-        ]
-      }
-    ];
-  }
-
-  if (hasRole("PUBLIC_ENTITY")) {
-    return [
-      {
-        id: "municipality",
-        label: "Cruscotto",
-        icon: "bi-bar-chart-line",
-        to: "/municipality/dashboard",
-        matchPrefixes: ["/municipality"],
-        items: []
-      },
-      {
-        id: "explore",
-        label: "Esplora",
-        icon: "bi-compass",
-        to: "/",
-        matchPrefixes: ["/", "/explore", "/spaces", "/events", "/users"],
-        items: [
-          { to: "/", label: "Mappa Trento", icon: "bi-map" },
-          {
-            to: "/explore",
-            label: "Elenco Catalogo",
-            icon: "bi-grid",
-            matchPrefixes: ["/explore", "/spaces", "/events", "/users"]
-          }
-        ]
-      }
-    ];
-  }
-
-  return [
+  const sections: NavSection[] = [
     {
       id: "explore",
-      label: "Esplora",
+      label: "Esplora Trento",
       icon: "bi-compass",
       to: "/",
-      matchPrefixes: ["/", "/explore", "/saved", "/spaces", "/events", "/users"],
+      matchPrefixes: ["/", "/explore", "/spaces", "/events", "/users"],
       items: [
-        { to: "/", label: "Mappa Trento", icon: "bi-map" },
+        { to: "/", label: "Mappa Interattiva", icon: "bi-map" },
         {
           to: "/explore",
-          label: "Elenco Catalogo",
+          label: "Elenco Eventi e Locali",
           icon: "bi-grid",
           matchPrefixes: ["/explore", "/spaces", "/events", "/users"]
-        },
-        { to: "/saved", label: "Eventi Salvati", icon: "bi-heart" }
+        }
       ]
-    },
-    {
-      id: "creator",
-      label: "I miei Affitti",
-      icon: "bi-calendar-check",
-      to: hasRole("CREATOR") ? "/creator/bookings" : "/profile#roles",
-      matchPrefixes: ["/creator"],
-      items: []
-    },
-    {
-      id: "landlord",
-      label: "I miei Locali",
-      icon: "bi-shop",
-      to: hasRole("LANDLORD") ? "/landlord" : "/profile#roles",
-      matchPrefixes: ["/landlord"],
-      items: hasRole("LANDLORD")
-        ? [
-            { to: "/landlord", label: "Panoramica", icon: "bi-grid-1x2" },
-            {
-              to: "/landlord/spaces",
-              label: "Elenco Locali",
-              icon: "bi-building",
-              matchPrefixes: ["/landlord/spaces"]
-            },
-            { to: "/landlord/spaces/new", label: "Aggiungi Locale", icon: "bi-plus-circle" },
-            { to: "/landlord/bookings", label: "Prenotazioni", icon: "bi-calendar2-week" },
-            { to: "/landlord/tax-report", label: "Report Fiscale", icon: "bi-file-earmark-text" }
-          ]
-        : []
     }
   ];
+
+  if (hasRole("LANDLORD")) {
+    sections.push({
+      id: "landlord",
+      label: "Area Proprietario",
+      icon: "bi-shop",
+      to: "/landlord",
+      matchPrefixes: ["/landlord"],
+      items: [
+        { to: "/landlord", label: "Dashboard Proprietario", icon: "bi-grid-1x2" },
+        {
+          to: "/landlord/spaces",
+          label: "I Miei Locali",
+          icon: "bi-building",
+          matchPrefixes: ["/landlord/spaces"]
+        },
+        { to: "/landlord/spaces/new", label: "Inserisci Locale", icon: "bi-plus-circle" }
+      ]
+    });
+  }
+
+  if (hasRole("ADMIN")) {
+    sections.push({
+      id: "admin",
+      label: "Validazione Admin",
+      icon: "bi-shield-check",
+      to: "/admin/validation",
+      matchPrefixes: ["/admin"],
+      items: []
+    });
+  }
+
+  sections.push({
+    id: "profile",
+    label: "Account & Ruoli",
+    icon: "bi-person-gear",
+    to: "/profile",
+    matchPrefixes: ["/profile", "/account"],
+    items: []
+  });
+
+  return sections;
 }
 
 export function resolveActiveSection(

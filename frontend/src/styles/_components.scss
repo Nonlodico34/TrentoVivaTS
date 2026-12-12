@@ -1,8 +1,23 @@
 .tv-map-shell {
   position: relative;
   height: calc(100vh - 58px);
+  min-height: 460px;
   width: 100%;
   overflow: hidden;
+}
+
+.tv-map-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 58px);
+  min-height: 460px;
+}
+
+.tv-map-canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 460px;
+  z-index: 1;
 }
 
 .tv-map-overlay-top {
@@ -29,8 +44,10 @@
 }
 
 @media (max-width: 991.98px) {
-  .tv-map-shell {
+  .tv-map-shell,
+  .tv-map-canvas-wrap {
     height: calc(100vh - 118px);
+    min-height: 400px;
   }
   .tv-map-preview-card {
     bottom: 1rem;

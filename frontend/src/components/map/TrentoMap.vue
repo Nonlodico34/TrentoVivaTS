@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import L from "leaflet";
-import { onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { MapPinItem } from "@/types/api.types";
 
 const props = withDefaults(
@@ -25,6 +25,7 @@ const emit = defineEmits<{
 const mapContainerRef = ref<HTMLElement | null>(null);
 let mapInstance: L.Map | null = null;
 let markersLayer: L.LayerGroup | null = null;
+let resizeObserver: ResizeObserver | null = null;
 
 const TRENTO_CENTER: [number, number] = [46.0679, 11.1211];
 const DEFAULT_ZOOM = 15;
@@ -33,7 +34,9 @@ function createPinIcon(pin: MapPinItem, isSelected: boolean): L.DivIcon {
   const isEvent = pin.kind === "EVENT";
   const bg = isEvent ? "#FF5722" : "#37474F";
   const glyph = isEvent ? "bi-stars" : "bi-shop-window";
-  const ring = isSelected ? "0 0 0 4px rgba(59, 102, 102, 0.45), 0 4px 12px rgba(0,0,0,0.32)" : "0 4px 12px rgba(0,0,0,0.28)";
+  const ring = isSelected
+    ? "0 0 0 4px rgba(59, 102, 102, 0.45), 0 4px 12px rgba(0,0,0,0.32)"
+    : "0 4px 12px rgba(0,0,0,0.28)";
   const scale = isSelected ? "scale(1.16)" : "scale(1)";
 
   const html = `
@@ -93,7 +96,8 @@ function renderMarkers(): void {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  await nextTick();
   if (!mapContainerRef.value) {
     return;
   }
@@ -117,6 +121,17 @@ onMounted(() => {
 
   markersLayer = L.layerGroup().addTo(mapInstance);
   renderMarkers();
+
+  requestAnimationFrame(() => {
+    mapInstance?.invalidateSize();
+  });
+
+  if (typeof ResizeObserver !== "undefined") {
+    resizeObserver = new ResizeObserver(() => {
+      mapInstance?.invalidateSize();
+    });
+    resizeObserver.observe(mapContainerRef.value);
+  }
 });
 
 watch(
@@ -128,6 +143,10 @@ watch(
 );
 
 onBeforeUnmount(() => {
+  if (resizeObserver) {
+    resizeObserver.disconnect();
+    resizeObserver = null;
+  }
   if (mapInstance) {
     mapInstance.remove();
     mapInstance = null;
@@ -138,11 +157,15 @@ onBeforeUnmount(() => {
 <template>
   <div
     class="position-relative w-100"
-    :class="props.compact ? 'rounded-3 overflow-hidden border' : 'h-100'"
+    :class="props.compact ? 'rounded-3 overflow-hidden border' : 'tv-map-canvas-wrap'"
     :style="props.compact ? { height: '280px' } : undefined"
     data-testid="trento-map"
   >
-    <div ref="mapContainerRef" class="w-100 h-100" aria-label="Mappa interattiva di Trento" />
+    <div
+      ref="mapContainerRef"
+      :class="props.compact ? 'w-100 h-100' : 'tv-map-canvas'"
+      aria-label="Mappa interattiva di Trento"
+    />
 
     <div
       v-if="!props.compact"
