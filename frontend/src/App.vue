@@ -1,10 +1,15 @@
 <script setup lang="ts">
-import { RouterView } from "vue-router";
+import { computed } from "vue";
+import { RouterView, useRoute } from "vue-router";
 import AppShell from "@/components/layout/AppShell.vue";
+
+const route = useRoute();
+const isFullScreenLayout = computed(() => Boolean(route.meta.fullScreenLayout));
 </script>
 
 <template>
-  <AppShell>
+  <RouterView v-if="isFullScreenLayout" />
+  <AppShell v-else>
     <RouterView />
   </AppShell>
 </template>

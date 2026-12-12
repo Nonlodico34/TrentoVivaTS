@@ -18,13 +18,35 @@ import SpaceDetailPage from "@/views/SpaceDetailPage.vue";
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
+    // Full-screen authentication routes (fuori da AppShell)
+    {
+      path: "/login",
+      name: "login",
+      component: LoginPage,
+      meta: { guestOnly: true, fullScreenLayout: true }
+    },
+    {
+      path: "/register",
+      name: "register",
+      component: RegisterPage,
+      meta: { guestOnly: true, fullScreenLayout: true }
+    },
+    {
+      path: "/forgot-password",
+      name: "forgot-password",
+      component: ForgotPasswordPage,
+      meta: { guestOnly: true, fullScreenLayout: true }
+    },
+
+    // Public exploration hubs & secondary detail routes (dentro AppShell)
     {
       path: "/",
       name: "explore-map",
       component: ExploreMapPage
     },
     {
-      path: "/explore/list",
+      path: "/explore",
+      alias: ["/explore/list"],
       name: "explore-list",
       component: ExploreListPage
     },
@@ -39,7 +61,25 @@ const router = createRouter({
       component: SpaceDetailPage
     },
     {
+      path: "/users/:id/public",
+      alias: ["/users/:id"],
+      name: "public-profile",
+      component: PublicProfilePage
+    },
+
+    // Authenticated account & multi-role settings
+    {
+      path: "/profile",
+      alias: ["/account"],
+      name: "account-settings",
+      component: AccountSettingsPage,
+      meta: { requiresAuth: true }
+    },
+
+    // Landlord workspace routes
+    {
       path: "/landlord",
+      alias: ["/landlord/dashboard"],
       name: "landlord-dashboard",
       component: LandlordDashboardPage,
       meta: { requiresAuth: true, allowedRoles: ["LANDLORD"] }
@@ -62,40 +102,20 @@ const router = createRouter({
       component: EditSpacePage,
       meta: { requiresAuth: true, allowedRoles: ["LANDLORD"] }
     },
+
+    // Admin validation workspace
     {
-      path: "/admin/spaces",
+      path: "/admin/validation",
+      alias: ["/admin/spaces"],
       name: "admin-space-validation",
       component: AdminSpaceValidationPage,
       meta: { requiresAuth: true, allowedRoles: ["ADMIN"] }
     },
+
+    // Fallback
     {
-      path: "/login",
-      name: "login",
-      component: LoginPage,
-      meta: { guestOnly: true }
-    },
-    {
-      path: "/register",
-      name: "register",
-      component: RegisterPage,
-      meta: { guestOnly: true }
-    },
-    {
-      path: "/forgot-password",
-      name: "forgot-password",
-      component: ForgotPasswordPage,
-      meta: { guestOnly: true }
-    },
-    {
-      path: "/account",
-      name: "account-settings",
-      component: AccountSettingsPage,
-      meta: { requiresAuth: true }
-    },
-    {
-      path: "/users/:id/public",
-      name: "public-profile",
-      component: PublicProfilePage
+      path: "/:pathMatch(.*)*",
+      redirect: "/"
     }
   ]
 });
