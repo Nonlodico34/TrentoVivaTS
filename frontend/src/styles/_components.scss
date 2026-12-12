@@ -1,56 +1,90 @@
-@use "variables" as *;
-
-.brand-mark {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 700;
-  font-size: 1.15rem;
-  color: $color-primary;
-  text-decoration: none;
+.tv-map-shell {
+  position: relative;
+  height: calc(100vh - 58px);
+  width: 100%;
+  overflow: hidden;
 }
 
-.nav-links {
+.tv-map-overlay-top {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  width: min(760px, calc(100% - 2rem));
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.tv-map-preview-card {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  width: min(520px, calc(100% - 2rem));
+}
+
+@media (max-width: 991.98px) {
+  .tv-map-shell {
+    height: calc(100vh - 118px);
+  }
+  .tv-map-preview-card {
+    bottom: 1rem;
+  }
+}
+
+.tv-pin-badge {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  border: 2px solid #ffffff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+  color: #ffffff;
 
-  a {
-    color: $color-text-muted;
-    text-decoration: none;
-    font-weight: 500;
+  i {
+    transform: rotate(45deg);
+    font-size: 0.95rem;
+  }
 
-    &.router-link-active {
-      color: $color-primary;
-      font-weight: 600;
-    }
+  &.pin-event {
+    background-color: $primary;
+  }
+
+  &.pin-space {
+    background-color: #236B43;
   }
 }
 
-.card {
-  background-color: $color-surface;
-  border: 1px solid $color-border;
-  border-radius: $radius-md;
-  padding: 1.25rem;
-  box-shadow: $shadow-sm;
+.tv-custom-leaflet-pin {
+  background: transparent;
+  border: 0;
 }
 
-.status-pill {
-  display: inline-flex;
+.tv-pin-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: #ffffff;
+  display: flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.25rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 600;
+  justify-content: center;
+  border: 3px solid #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  font-size: 15px;
 
-  &--ok {
-    background-color: rgba($color-success, 0.14);
-    color: $color-success;
+  &.pin-event {
+    background-color: #FF5722;
   }
 
-  &--warn {
-    background-color: rgba($color-warning, 0.25);
-    color: #8a6400;
+  &.pin-space {
+    background-color: #37474F;
   }
 }

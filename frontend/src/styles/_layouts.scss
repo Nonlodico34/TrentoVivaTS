@@ -1,37 +1,126 @@
-@use "variables" as *;
+.tv-topbar {
+  min-height: 58px;
+  z-index: 1030;
+}
 
+.tv-sidebar {
+  width: 260px;
+  position: sticky;
+  top: 58px;
+  height: calc(100vh - 58px);
+  overflow-y: auto;
+  background-color: $primary;
+  color: #ffffff;
+  flex-shrink: 0;
+
+  .nav-link {
+    color: rgba(255, 255, 255, 0.85);
+    border-radius: 0.75rem;
+    padding: 0.65rem 1rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+
+    &.active {
+      background-color: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+      font-weight: 600;
+    }
+  }
+}
+
+.tv-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 1040;
+}
+
+.tv-mobile-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: min(300px, 84vw);
+  background-color: $primary;
+  color: #ffffff;
+  z-index: 1050;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+
+  .nav-link {
+    color: rgba(255, 255, 255, 0.85);
+    border-radius: 0.65rem;
+    padding: 0.55rem 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+
+    &:hover,
+    &.active {
+      background-color: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+  }
+}
+
+.tv-mobile-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1030;
+  background: #ffffff;
+  border-top: 1px solid #dee2e6;
+  padding: 0.4rem 0;
+
+  .nav-link {
+    color: $secondary;
+    font-size: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+
+    &.active {
+      color: $primary;
+      font-weight: 600;
+    }
+  }
+}
+
+@media (max-width: 991.98px) {
+  .tv-has-bottom-nav {
+    padding-bottom: 4.5rem;
+  }
+}
+
+// Retrocompatibilità classi shell precedenti durante il refactoring delle viste
 .app-shell {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: $color-bg;
-  color: $color-text;
-}
-
-.app-header {
-  background-color: $color-surface;
-  border-bottom: 1px solid $color-border;
-  padding: 0.875rem 1.25rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  box-shadow: $shadow-sm;
 }
 
 .app-main {
   flex: 1;
   width: 100%;
-  max-width: 1200px;
+  max-width: 1280px;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem;
+  padding: 20px 24px 40px;
 }
 
 .app-footer {
-  border-top: 1px solid $color-border;
-  background-color: $color-surface;
-  padding: 1rem 1.25rem;
+  background: #ffffff;
+  border-top: 1px solid #dee2e6;
+  padding: 14px 24px;
   text-align: center;
-  font-size: 0.85rem;
-  color: $color-text-muted;
+  font-size: 0.82rem;
+  color: $secondary;
 }
