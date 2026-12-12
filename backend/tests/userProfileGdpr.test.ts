@@ -1,0 +1,154 @@
+import request from "supertest";
+import { createApp } from "../src/app";
+import { UserRole } from "../src/constants/roles";
+import { BookingModel, UserModel } from "../src/models";
+import { runDeterministicSeed } from "../src/scripts/seed";
+import {
+  clearInMemoryDatabase,
+  startInMemoryReplicaSet,
+  stopInMemoryReplicaSet
+} from "./helpers/dbTestHelper";
+
+describe("Epica 2.3 — Gestione Profilo Utente, Ruoli Cumulabili & Diritto all'Oblio GDPR", () => {
+  const app = createApp();
+
+  beforeAll(async () => {
+    await startInMemoryReplicaSet();
+  });
+
+  beforeEach(async () => {
+    await clearInMemoryDatabase();
+    await runDeterministicSeed();
+  });
+
+  afterAll(async () => {
+    await stopInMemoryReplicaSet();
+  });
+
+  it("consulta e aggiorna il profilo utente e permette di acquisire successivamente entrambi i ruoli CREATOR e LANDLORD", async () => {
+    const regRes = await request(app)
+      .post("/api/v1/auth/register")
+      .send({
+        email: "cittadino.evoluto@trentoviva.it",
+        password: "PasswordSicura2026!",
+        fullName: "Andrea Conti"
+      });
+    expect(regRes.status).toBe(201);
+    const token = regRes.body.accessToken as string;
+
+    const meInitial = await request(app)
+      .get("/api/v1/users/me")
+      .set("Authorization", `Bearer ${token}`);
+    expect(meInitial.status).toBe(200);
+    expect(meInitial.body.roles).toEqual([UserRole.CITIZEN]);
+
+    // Tentativo attivazione LANDLORD senza phone/vatOrTaxCode -> 400 VALIDATION_ERROR
+    const missingDataRes = await request(app)
+      .patch("/api/v1/users/me")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ addRoles: [UserRole.LANDLORD] });
+    expect(missingDataRes.status).toBe(400);
+
+    // Tentativo autoassegnazione ADMIN -> 403 FORBIDDEN
+    const forbiddenRoleRes = await request(app)
+      .patch("/api/v1/users/me")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ addRoles: [UserRole.ADMIN] });
+    expect(forbiddenRoleRes.status).toBe(403);
+
+    // Attivazione cumulativa CREATOR + LANDLORD con dati richiesti
+    const upgradedRes = await request(app)
+      .patch("/api/v1/users/me")
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        bio: "Artigiano e proprietario di bottega a Trento",
+        phone: "+39 0461 555666",
+        organizationName: "Bottega Alpina SRL",
+        vatOrTaxCode: "02699980221",
+        addRoles: [UserRole.CREATOR, UserRole.LANDLORD]
+      });
+
+    expect(upgradedRes.status).toBe(200);
+    expect(upgradedRes.body.roles).toEqual(
+      expect.arrayContaining([UserRole.CITIZEN, UserRole.CREATOR, UserRole.LANDLORD])
+    );
+    expect(upgradedRes.body.organizationName).toBe("Bottega Alpina SRL");
+  });
+
+  it("espone il profilo pubblico minimale (Privacy by Design) senza email, telefono o codice fiscale", async () => {
+    const landlordId = "660000000000000000000003"; // Elena Bianchi dal seed
+    const res = await request(app).get(`/api/v1/users/${landlordId}/public`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.id).toBe(landlordId);
+    expect(res.body.displayName).toBe("Elena Bianchi");
+    expect(res.body.role).toBe(UserRole.LANDLORD);
+    expect(typeof res.body.averageRating).toBe("number");
+    expect(typeof res.body.reviewsCount).toBe("number");
+
+    // Nessuna PII sensibile esposta pubblicamente
+    expect(res.body.email).toBeUndefined();
+    expect(res.body.phone).toBeUndefined();
+    expect(res.body.vatOrTaxCode).toBeUndefined();
+    expect(res.body.passwordHash).toBeUndefined();
+  });
+
+  it("esegue cancellazione account GDPR con anonimizzazione irreversibile preservando lo storico contratti/prenotazioni", async () => {
+    // Registra ed elimina un account privo di prenotazioni future attive
+    const reg = await request(app)
+      .post("/api/v1/auth/register")
+      .send({
+        email: "oblio.gdpr@trentoviva.it",
+        password: "PasswordSicura2026!",
+        fullName: "Matteo Riva",
+        phone: "+39 340 1122334",
+        vatOrTaxCode: "RVIMTT85D10L378X"
+      });
+    const userId = reg.body.user.id as string;
+    const token = reg.body.accessToken as string;
+
+    const delRes = await request(app)
+      .delete("/api/v1/users/me")
+      .set("Authorization", `Bearer ${token}`);
+    expect(delRes.status).toBe(200);
+
+    // Il token JWT precedente non è più valido dopo l'anonimizzazione
+    const afterMe = await request(app)
+      .get("/api/v1/users/me")
+      .set("Authorization", `Bearer ${token}`);
+    expect(afterMe.status).toBe(401);
+
+    // Verifica sul DB che le PII siano state rimosse e il record resti referenziabile
+    const dbUser = await UserModel.findById(userId).select("+passwordHash");
+    expect(dbUser).not.toBeNull();
+    expect(dbUser?.isAnonymized).toBe(true);
+    expect(dbUser?.fullName).toBe("Utente Anonimizzato");
+    expect(dbUser?.email).toContain("anonymized.trentoviva.local");
+    expect(dbUser?.phone).toBeUndefined();
+    expect(dbUser?.vatOrTaxCode).toBeUndefined();
+    expect(dbUser?.passwordHash).toBeUndefined();
+
+    // Se l'utente ha una prenotazione CONFIRMED attiva/futura (es. Chiara Zanella nel seed),
+    // la cancellazione GDPR viene bloccata con 409 CONFLICT fino a chiusura contratto
+    const creatorLogin = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ email: "creatore.dolomiti@trentoviva.it", password: "TrentoViva2026!" });
+    const blockedDel = await request(app)
+      .delete("/api/v1/users/me")
+      .set("Authorization", `Bearer ${creatorLogin.body.accessToken}`);
+    expect(blockedDel.status).toBe(409);
+
+    // Dopo conclusione delle prenotazioni attive, anche il Creatore con storico contratti può anonimizzarsi
+    await BookingModel.updateMany({ creatorId: creatorLogin.body.user.id }, { $set: { status: "COMPLETED" } });
+    const allowedDel = await request(app)
+      .delete("/api/v1/users/me")
+      .set("Authorization", `Bearer ${creatorLogin.body.accessToken}`);
+    expect(allowedDel.status).toBe(200);
+
+    // Lo storico prenotazioni resta intatto e collegato all'ID utente
+    const historicalBookings = await BookingModel.countDocuments({
+      creatorId: creatorLogin.body.user.id
+    });
+    expect(historicalBookings).toBeGreaterThanOrEqual(1);
+  });
+});
