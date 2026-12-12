@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 (15/15) e Sprint 1 (17/17) completati** -> **Sprint 2 — Identità, Autenticazione, RBAC & Profilo GDPR** (Epica 2.1: 5/5, Epica 2.2: 4/4; in corso: Epica 2.3 — 3/5)
+- **Stato Avanzamento:** **Sprint 0 (15/15) e Sprint 1 (17/17) completati** -> **Sprint 2 — Identità, Autenticazione, RBAC & Profilo GDPR** (Epica 2.1: 5/5, Epica 2.2: 4/4; in corso: Epica 2.3 — 4/5)
 
 **Nota di perimetro:** RF-12 è parziale: AC-US06-02 (heatmap dei check-in) e metriche di afflusso da gamification restano rinviati insieme a RF-07. RF-11 resta escluso come da AGENTS.md.
 
@@ -109,7 +109,7 @@
 - [x] `docs(epic-2.3): redige spec.md e oas3.yaml per GET/PATCH/DELETE /api/v1/users/me`
 - [x] `test(gdpr): scrive test (red) per aggiornamento dati profilo e cancellazione/anonimizzazione GDPR`
 - [x] `feat(users): implementa consultazione e modifica profilo (nome, contatti, avatar, dati fiscali/startup) e acquisizione anche successiva di entrambi i ruoli Creatore e Proprietario con dati richiesti`
-- [ ] `feat(users): implementa cancellazione account GDPR con anonimizzazione dati storici vincolati da contratti`
+- [x] `feat(users): implementa cancellazione account GDPR con anonimizzazione dati storici vincolati da contratti`
 - [ ] `feat(users): implementa profilo pubblico minimale GET /api/v1/users/:id/public (Privacy by Design)`
 
 ### Epica 2.4 — Flussi Auth & Area Account (Frontend)
