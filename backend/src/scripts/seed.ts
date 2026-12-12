@@ -89,7 +89,7 @@ export async function runDeterministicSeed(): Promise<SeedSummary> {
   for (const u of demoUsers) {
     await UserModel.findOneAndUpdate(
       { _id: u._id },
-      { $set: u },
+      { $set: { ...u, roles: [u.role] } },
       { upsert: true, new: true, runValidators: true }
     );
   }

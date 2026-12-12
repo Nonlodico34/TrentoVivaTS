@@ -19,8 +19,8 @@ async function resolveAuthenticatedUser(token: string) {
   if (!user || user.isAnonymized) {
     throw ApiError.unauthorized("Account non valido o disattivato");
   }
-  const effectiveRoles =
-    Array.isArray(user.roles) && user.roles.length > 0 ? user.roles : [user.role];
+  const rawRoles = Array.isArray(user.roles) ? user.roles : [];
+  const effectiveRoles = Array.from(new Set<UserRole>([user.role, ...rawRoles]));
 
   return {
     userId: user._id.toString(),
