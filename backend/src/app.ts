@@ -4,6 +4,7 @@ import helmet from "helmet";
 import { getDatabaseStatus } from "./config/database";
 import { mountSwaggerDocs } from "./config/swagger";
 import { globalErrorHandler, notFoundHandler } from "./middlewares/globalErrorHandler";
+import { createAuthRouter } from "./routes/auth.routes";
 import { createEventRouter } from "./routes/event.routes";
 import { createSpaceRouter } from "./routes/space.routes";
 
@@ -27,6 +28,7 @@ export function createApp() {
     });
   });
 
+  app.use("/api/v1/auth", createAuthRouter());
   app.use("/api/v1/spaces", createSpaceRouter());
   app.use("/api/v1/events", createEventRouter());
 
@@ -37,4 +39,3 @@ export function createApp() {
 
   return app;
 }
-
