@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 (15/15) e Sprint 1 (17/17) completati** -> **Sprint 2 — Identità, Autenticazione, RBAC & Profilo GDPR** (Epica 2.1: 5/5, Epica 2.2: 4/4, Epica 2.3: 5/5; in corso: Epica 2.4 — 1/7)
+- **Stato Avanzamento:** **Sprint 0 (15/15) e Sprint 1 (17/17) completati** -> **Sprint 2 — Identità, Autenticazione, RBAC & Profilo GDPR** (Epica 2.1: 5/5, Epica 2.2: 4/4, Epica 2.3: 5/5; in corso: Epica 2.4 — 2/7)
 
 **Nota di perimetro:** RF-12 è parziale: AC-US06-02 (heatmap dei check-in) e metriche di afflusso da gamification restano rinviati insieme a RF-07. RF-11 resta escluso come da AGENTS.md.
 
@@ -115,7 +115,7 @@
 ### Epica 2.4 — Flussi Auth & Area Account (Frontend)
 *Riferimento: RF-01, RF-02, RNF-02*
 - [x] `feat(ui-auth): implementa store Pinia auth, persistenza sicura sessione e refresh automatico`
-- [ ] `feat(ui-auth): implementa LoginPage (con pulsante Google), RegisterPage (ruolo base ed eventuali ruoli aggiuntivi cumulabili) e ForgotPasswordPage`
+- [x] `feat(ui-auth): implementa LoginPage (con pulsante Google), RegisterPage (ruolo base ed eventuali ruoli aggiuntivi cumulabili) e ForgotPasswordPage`
 - [ ] `feat(ui-routing): implementa RoleGuard e navigazione dinamica in AppShell per tutti i ruoli attivi, preservando le funzionalità di base`
 - [ ] `feat(ui-account): implementa AccountSettingsPage con modifica profilo, attivazione ruoli aggiuntivi ed eliminazione account GDPR`
 - [ ] `feat(ui-account): implementa PublicProfilePage per visualizzare affidabilità di Proprietari e Creatori`
