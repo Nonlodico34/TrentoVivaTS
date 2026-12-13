@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17), Sprint 2 (21/21), Sprint 3 (18/18), Sprint 3.5 (10/10) + Epica 4.1 (5/5) + Epica 4.2 (5/5) completati (`91/116` commit)** -> **Sprint 4 — Epica 4.3: Generazione Contratti HTML/PDF & Accettazione Simulata** (prossimo step)
+- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17), Sprint 2 (21/21), Sprint 3 (18/18), Sprint 3.5 (10/10) + Epica 4.1 (5/5) + Epica 4.2 (5/5) + Epica 4.3 (5/5) completati (`96/116` commit)** -> **Sprint 4 — Epica 4.4: Flusso Frontend Prenotazioni Flash, Contratto & Checkout** (prossimo step)
 
 **Nota di perimetro:** RF-07 (Gamification / check-in QR / badge) resta escluso come da `AGENTS.md`; di conseguenza `RF-12` esclude `AC-US06-02` (heatmap check-in) e metriche di afflusso gamification. `RF-11` (`UC-08`) è incluso come ricevuta/resoconto fiscale annuale scaricabile dal Proprietario per il commercialista (Modello 730 / sgravi comunali TARI-IMU).
 
@@ -21,7 +21,7 @@
 | **Sprint 1** | Esplorazione pubblica eventi; catalogo locali in dev, riservato ai Creatori a regime | RF-01 (guest), RF-04, RF-06, RNF-02, RNF-06 | 3 | 17 (`17/17`) |
 | **Sprint 2** | Autenticazione, RBAC, profili utente e conformità GDPR | RF-01, RF-02, RNF-05 | 4 | 21 (`21/21`) |
 | **Sprint 3** | Gestione locali (Proprietario), notifiche e validazione (Amministratore) | RF-03, UC-03, UC-04, US-02, US-05 | 3 | 18 (`18/18`) |
-| **Sprint 4** | Affitti flash (1–30 gg), prevenzione double-booking, split-fee e contratto simulato | RF-05, RF-09, RF-10, UC-05, US-03, RNF-04, RNF-07 | 4 | 23 (`10/23`) |
+| **Sprint 4** | Affitti flash (1–30 gg), prevenzione double-booking, split-fee e contratto simulato | RF-05, RF-09, RF-10, UC-05, US-03, RNF-04, RNF-07 | 4 | 23 (`15/23`) |
 | **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 22 (`0/22`) |
 
 ---
@@ -200,11 +200,11 @@
 
 ### Epica 4.3 — Generazione Contratti HTML/PDF & Accettazione Simulata
 *Riferimento: RF-05, UC-05 (Estensione 1), US-03 (AC-US03-03, AC-US03-04)*
-- [ ] `docs(epic-4.3): redige spec.md e oas3.yaml per generazione, accettazione e download contratto/ricevuta`
-- [ ] `test(contracts): scrive test (red) per consultazione e accettazione contratto, rifiuto, tentativo pagamento senza accettazione e download contratto/ricevuta`
-- [ ] `feat(contracts): implementa template contratto flash-lease e rendering HTML/PDF scaricabile di contratto e ricevuta`
-- [ ] `feat(contracts): implementa consultazione del contratto e POST /api/v1/bookings/:id/accept per accettazione del Creatore titolare`
-- [ ] `feat(contracts): integra accettazione con checkout: CONFIRMED e calendario aggiornato solo dopo accettazione, pagamento riuscito e verifica atomica disponibilità`
+- [x] `docs(epic-4.3): redige spec.md e oas3.yaml per generazione, accettazione e download contratto/ricevuta`
+- [x] `test(contracts): scrive test (red) per consultazione e accettazione contratto, rifiuto, tentativo pagamento senza accettazione e download contratto/ricevuta`
+- [x] `feat(contracts): implementa template contratto flash-lease e rendering HTML/PDF scaricabile di contratto e ricevuta`
+- [x] `feat(contracts): implementa consultazione del contratto e POST /api/v1/bookings/:id/accept per accettazione del Creatore titolare`
+- [x] `feat(contracts): integra accettazione con checkout: CONFIRMED e calendario aggiornato solo dopo accettazione, pagamento riuscito e verifica atomica disponibilità`
 
 ### Epica 4.4 — Checkout, Accettazione Contratto & Gestione Prenotazioni (Frontend)
 *Riferimento: RF-05, RF-09, RF-10, MU-Fig.3, RNF-02*
