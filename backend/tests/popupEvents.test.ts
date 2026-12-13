@@ -48,7 +48,7 @@ describe("Epica 5.1 — Pubblicazione & Aggiornamento Scheda Pop-Up Store", () =
     expect(pubRes.body.startDate).toBe(startDate);
     expect(pubRes.body.endDate).toBe(endDate);
 
-    const dupRes = await request(app).post(`/api/v1/bookings/${bookingId}/popup`).set("Authorization", `Bearer ${ownerToken}`).send({ title: "Dup", description: "Dup", category: "Arte", openingHours: "10:00 - 19:00" });
+    const dupRes = await request(app).post(`/api/v1/bookings/${bookingId}/popup`).set("Authorization", `Bearer ${ownerToken}`).send({ title: "PopUp Duplicato", description: "Descrizione valida per secondo tentativo", category: "Arte", openingHours: "10:00 - 19:00" });
     expect(dupRes.status).toBe(409);
 
     await BookingModel.findByIdAndUpdate(bookingId, { status: BookingStatus.ACTIVE }).exec();

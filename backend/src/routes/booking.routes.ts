@@ -2,6 +2,8 @@ import { Router } from "express";
 import { UserRole } from "../constants/roles";
 import { BookingController } from "../controllers/booking.controller";
 import { ContractController } from "../controllers/contract.controller";
+import { PopupController } from "../controllers/popup.controller";
+import { createPopupBodySchema, updatePopupBodySchema } from "../validators/popup.validator";
 import { authenticateJwt } from "../middlewares/authenticateJwt";
 import { requireRole } from "../middlewares/requireRole";
 import { validateRequest } from "../middlewares/validateRequest";
@@ -17,7 +19,8 @@ import {
 
 export function createBookingRouter(
   controller: BookingController = new BookingController(),
-  contractController: ContractController = new ContractController()
+  contractController: ContractController = new ContractController(),
+  popupController: PopupController = new PopupController()
 ): Router {
   const router = Router();
 
@@ -85,6 +88,11 @@ export function createBookingRouter(
     validateRequest({ params: bookingIdParamsSchema, query: downloadFormatQuerySchema }),
     contractController.downloadReceipt
   );
+  router.get("/:id/popup", authenticateJwt, requireRole(UserRole.CREATOR), validateRequest({ params: bookingIdParamsSchema }), popupController.getPopup);
+  router.post("/:id/popup", authenticateJwt, requireRole(UserRole.CREATOR), validateRequest({ params: bookingIdParamsSchema, body: createPopupBodySchema }), popupController.createPopup);
+  router.patch("/:id/popup", authenticateJwt, requireRole(UserRole.CREATOR), validateRequest({ params: bookingIdParamsSchema, body: updatePopupBodySchema }), popupController.updatePopup);
+
+
 
   return router;
 }
