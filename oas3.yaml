@@ -1768,6 +1768,198 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/bookings/{id}/contract:
+    get:
+      tags:
+        - Contracts
+      summary: Consulta (e genera se assente) il contratto simulato associato alla prenotazione
+      operationId: getBookingContract
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{24}$
+      responses:
+        "200":
+          description: Contratto simulato della prenotazione
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingContractDetail"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Non autorizzato a consultare il contratto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Prenotazione non trovata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/bookings/{id}/accept:
+    post:
+      tags:
+        - Contracts
+      summary: Accetta (o rifiuta) il contratto simulato da parte del Creatore titolare
+      operationId: acceptOrRejectBookingContract
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{24}$
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptContractRequest"
+      responses:
+        "200":
+          description: Esito accettazione/rifiuto registrato (PENDING_PAYMENT se accettato, CANCELLED se rifiutato)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcceptContractResponse"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Solo il Creatore titolare può accettare o rifiutare il contratto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Prenotazione non trovata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Stato prenotazione non valido per l'accettazione o conflitto date sopravvenuto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/bookings/{id}/contract/download:
+    get:
+      tags:
+        - Contracts
+      summary: Scarica il contratto simulato in formato PDF o HTML
+      operationId: downloadBookingContract
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{24}$
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - pdf
+              - html
+            default: pdf
+      responses:
+        "200":
+          description: Documento contratto scaricabile
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            text/html:
+              schema:
+                type: string
+        "403":
+          description: Accesso negato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Prenotazione non trovata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/bookings/{id}/receipt/download:
+    get:
+      tags:
+        - Contracts
+      summary: Scarica la ricevuta di pagamento simulato in formato PDF o HTML (solo a pagamento PAID)
+      operationId: downloadBookingReceipt
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{24}$
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - pdf
+              - html
+            default: pdf
+      responses:
+        "200":
+          description: Ricevuta di pagamento scaricabile
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            text/html:
+              schema:
+                type: string
+        "403":
+          description: Accesso negato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Prenotazione non trovata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Pagamento non ancora effettuato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   securitySchemes:
     BearerAuth:
@@ -2904,3 +3096,54 @@ components:
           $ref: "#/components/schemas/BookingDetail"
         transaction:
           $ref: "#/components/schemas/PaymentTransactionSummary"
+    AcceptContractRequest:
+      type: object
+      properties:
+        accepted:
+          type: boolean
+          default: true
+        rejectionReason:
+          type: string
+          maxLength: 500
+    BookingContractDetail:
+      type: object
+      required:
+        - id
+        - bookingId
+        - contractNumber
+        - renderedHtml
+        - isSigned
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        bookingId:
+          type: string
+        contractNumber:
+          type: string
+          example: TV-CTR-2026-000001
+        renderedHtml:
+          type: string
+        isSigned:
+          type: boolean
+        signedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AcceptContractResponse:
+      type: object
+      required:
+        - booking
+        - contract
+      properties:
+        booking:
+          $ref: "#/components/schemas/BookingDetail"
+        contract:
+          $ref: "#/components/schemas/BookingContractDetail"
