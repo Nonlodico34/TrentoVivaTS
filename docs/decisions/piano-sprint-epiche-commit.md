@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17), Sprint 2 (21/21), Sprint 3 (18/18), Sprint 3.5 (10/10) + Epica 4.1 (5/5) + Epica 4.2 (5/5) + Epica 4.3 (5/5) completati (`96/116` commit)** -> **Sprint 4 — Epica 4.4: Flusso Frontend Prenotazioni Flash, Contratto & Checkout** (prossimo step)
+- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17), Sprint 2 (21/21), Sprint 3 (18/18), Sprint 3.5 (10/10), Sprint 4 (23/23) completati (`104/116` commit)** -> **Sprint 5 — Epica 5.1: Pop-Up Store Pubblici & Preferiti/Consigli Cittadini** (prossimo step)
 
 **Nota di perimetro:** RF-07 (Gamification / check-in QR / badge) resta escluso come da `AGENTS.md`; di conseguenza `RF-12` esclude `AC-US06-02` (heatmap check-in) e metriche di afflusso gamification. `RF-11` (`UC-08`) è incluso come ricevuta/resoconto fiscale annuale scaricabile dal Proprietario per il commercialista (Modello 730 / sgravi comunali TARI-IMU).
 
@@ -21,7 +21,7 @@
 | **Sprint 1** | Esplorazione pubblica eventi; catalogo locali in dev, riservato ai Creatori a regime | RF-01 (guest), RF-04, RF-06, RNF-02, RNF-06 | 3 | 17 (`17/17`) |
 | **Sprint 2** | Autenticazione, RBAC, profili utente e conformità GDPR | RF-01, RF-02, RNF-05 | 4 | 21 (`21/21`) |
 | **Sprint 3** | Gestione locali (Proprietario), notifiche e validazione (Amministratore) | RF-03, UC-03, UC-04, US-02, US-05 | 3 | 18 (`18/18`) |
-| **Sprint 4** | Affitti flash (1–30 gg), prevenzione double-booking, split-fee e contratto simulato | RF-05, RF-09, RF-10, UC-05, US-03, RNF-04, RNF-07 | 4 | 23 (`15/23`) |
+| **Sprint 4** | Affitti flash (1–30 gg), prevenzione double-booking, split-fee e contratto simulato | RF-05, RF-09, RF-10, UC-05, US-03, RNF-04, RNF-07 | 4 | 23 (`23/23`) |
 | **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 22 (`0/22`) |
 
 ---
@@ -208,14 +208,14 @@
 
 ### Epica 4.4 — Checkout, Accettazione Contratto & Gestione Prenotazioni (Frontend)
 *Riferimento: RF-05, RF-09, RF-10, MU-Fig.3, RNF-02*
-- [ ] `feat(ui-checkout): implementa BookingCheckoutPage con selettore date, riepilogo split-fee e pagamento simulato`
-- [ ] `feat(ui-checkout): implementa consultazione e accettazione contratto prima del pagamento e download contratto/ricevuta`
-- [ ] `feat(ui-bookings): implementa CreatorBookingsPage con stato contratti e pulsante annullamento`
-- [ ] `feat(ui-bookings): implementa LandlordBookingsPage con dettaglio incassi netti e contratti accettati`
-- [ ] `ux(checkout): verifica usabilità e fruibilità responsive del flusso (RNF-02)`
-- [ ] `test(e2e-booking): verifica flusso end-to-end prenotazione -> preventivo -> contratto accettato -> pagamento simulato -> conferma e aggiornamento calendario; verifica rifiuto contratto e pagamento fallito`
-- [ ] `test(e2e-concurrency): verifica prenotazioni simultanee sovrapposte (al massimo una confermata), annullamento effetti pagamento concorrente e conservazione prenotazioni confermate dopo sospensione/eliminazione annuncio`
-- [ ] `docs(sprint-4): aggiorna oas3.yaml e chiude DoD Sprint 4`
+- [x] `feat(ui-checkout): implementa BookingCheckoutPage con selettore date, riepilogo split-fee e pagamento simulato`
+- [x] `feat(ui-checkout): implementa consultazione e accettazione contratto prima del pagamento e download contratto/ricevuta`
+- [x] `feat(ui-bookings): implementa CreatorBookingsPage con stato contratti e pulsante annullamento`
+- [x] `feat(ui-bookings): implementa LandlordBookingsPage con dettaglio incassi netti e contratti accettati`
+- [x] `ux(checkout): verifica usabilità e fruibilità responsive del flusso (RNF-02)`
+- [x] `test(e2e-booking): verifica flusso end-to-end prenotazione -> preventivo -> contratto accettato -> pagamento simulato -> conferma e aggiornamento calendario; verifica rifiuto contratto e pagamento fallito`
+- [x] `test(e2e-concurrency): verifica prenotazioni simultanee sovrapposte (al massimo una confermata), annullamento effetti pagamento concorrente e conservazione prenotazioni confermate dopo sospensione/eliminazione annuncio`
+- [x] `docs(sprint-4): aggiorna oas3.yaml e chiude DoD Sprint 4`
 
 ---
 
