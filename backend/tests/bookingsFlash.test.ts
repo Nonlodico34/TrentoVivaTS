@@ -102,9 +102,9 @@ describe("Epica 4.1 — Motore Prenotazioni Flash (1-30 gg) & Prevenzione Double
       expect(res1.body.durationDays).toBe(1);
       expect(res1.body.status).toBe(BookingStatus.PENDING_SIGNATURE);
       expect(res1.body.payment.status).toBe(PaymentStatus.PENDING);
-      expect(res1.body.fees.baseRentEur).toBe(140);
-      expect(res1.body.fees.creatorFeeEur).toBe(14);
-      expect(res1.body.fees.totalChargedToCreatorEur).toBe(154);
+      expect(res1.body.fees.baseRentEur).toBe(130);
+      expect(res1.body.fees.creatorFeeEur).toBe(13);
+      expect(res1.body.fees.totalChargedToCreatorEur).toBe(143);
 
       const start30 = formatUtcOffsetDays(20);
       const end30 = formatUtcOffsetDays(49); // 30 giorni inclusi

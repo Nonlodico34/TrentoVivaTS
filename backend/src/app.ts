@@ -7,7 +7,9 @@ import { mountSwaggerDocs } from "./config/swagger";
 import { globalErrorHandler, notFoundHandler } from "./middlewares/globalErrorHandler";
 import { createAdminSpaceRouter } from "./routes/adminSpace.routes";
 import { createAuthRouter } from "./routes/auth.routes";
+import { createBookingRouter } from "./routes/booking.routes";
 import { createEventRouter } from "./routes/event.routes";
+import { createLandlordBookingRouter } from "./routes/landlordBooking.routes";
 import { createLandlordSpaceRouter } from "./routes/landlordSpace.routes";
 import { createNotificationRouter } from "./routes/notification.routes";
 import { createSpaceRouter } from "./routes/space.routes";
@@ -52,10 +54,12 @@ export function createApp() {
   app.use("/api/v1/auth", createAuthRouter());
   app.use("/api/v1/users", createUserRouter());
   app.use("/api/v1/landlord/spaces", createLandlordSpaceRouter());
+  app.use("/api/v1/landlord/bookings", createLandlordBookingRouter());
   app.use("/api/v1/admin/spaces", createAdminSpaceRouter());
   app.use("/api/v1/notifications", createNotificationRouter());
   app.use("/api/v1/spaces", createSpaceRouter());
   app.use("/api/v1/events", createEventRouter());
+  app.use("/api/v1/bookings", createBookingRouter());
 
   mountSwaggerDocs(app);
 
