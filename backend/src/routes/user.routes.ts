@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { ReviewController } from "../controllers/review.controller";
 import { UserController } from "../controllers/user.controller";
 import { authenticateJwt } from "../middlewares/authenticateJwt";
 import { validateRequest } from "../middlewares/validateRequest";
@@ -11,6 +12,7 @@ import {
 export function createUserRouter(): Router {
   const router = Router();
   const controller = new UserController();
+  const reviewController = new ReviewController();
 
   router.get("/me", authenticateJwt, controller.getMe);
   router.patch(
@@ -39,6 +41,12 @@ export function createUserRouter(): Router {
     "/:id/public",
     validateRequest({ params: publicUserIdParamsSchema }),
     controller.getPublicProfile
+  );
+
+  router.get(
+    "/:id/reviews",
+    validateRequest({ params: publicUserIdParamsSchema }),
+    reviewController.listUserReviews
   );
 
   return router;

@@ -40,6 +40,27 @@ export interface ReceiptTemplateData {
   paidAt: string;
 }
 
+export interface TaxReceipt730TemplateData {
+  receiptNumber: string;
+  fiscalYear: number;
+  bookingId: string;
+  contractNumber?: string;
+  landlordName: string;
+  landlordFiscalCode: string;
+  creatorName: string;
+  creatorFiscalCode: string;
+  spaceTitle: string;
+  spaceAddress: string;
+  spaceDistrict: string;
+  startDate: string;
+  endDate: string;
+  durationDays: number;
+  grossRentEur: number;
+  platformCommissionEur: number;
+  netLandlordIncomeEur: number;
+  paidAt: string;
+}
+
 function escapeHtml(raw: string): string {
   const amp = String.fromCharCode(38);
   const lt = String.fromCharCode(60);
@@ -139,7 +160,7 @@ export class DocumentRendererService {
     <li>Netto stimato spettante al Proprietario: EUR ${data.netPayoutToLandlordEur.toFixed(2)}</li>
   </ul>
   <h2>4. Clausola di Simulazione Prototipale (RF-05)</h2>
-  <p>Il presente documento costituisce un contratto simulato generato automaticamente dalla piattaforma TrentoViva a scopo dimostrativo e didattico. L'accettazione abilita il pagamento digitale simulato; la prenotazione diviene confermata esclusivamente al buon esito del pagamento.</p>
+  <p>Il presente documento costituisce un contratto simulato generato automaticamente dalla piattaforma TrentoViva a scopo dimostrativo e didattico. L\x27accettazione abilita il pagamento digitale simulato; la prenotazione diviene confermata esclusivamente al buon esito del pagamento.</p>
   ${signatureBanner}
 </body>
 </html>`;
@@ -205,6 +226,25 @@ export class DocumentRendererService {
         `Canone Base: EUR ${data.baseRentEur.toFixed(2)}`,
         `Commissione Creatore (+10%): EUR ${data.creatorFeeEur.toFixed(2)}`,
         `Totale Pagato dal Creatore: EUR ${data.totalChargedToCreatorEur.toFixed(2)}`
+      ]
+    );
+  }
+
+  renderTaxReceipt730Pdf(data: TaxReceipt730TemplateData): Buffer {
+    return buildSimplePdfBuffer(
+      `TRENTOVIVA - RICEVUTA FISCALE LOCAZIONE BREVE / MODELLO 730 (${data.receiptNumber})`,
+      [
+        `Anno Imposta di Riferimento: ${data.fiscalYear}`,
+        `Prenotazione ID: ${data.bookingId} | Contratto: ${data.contractNumber ?? "N/D"}`,
+        `Data Incasso: ${data.paidAt}`,
+        `Locatore (Proprietario): ${data.landlordName} - CF/P.IVA: ${data.landlordFiscalCode}`,
+        `Conduttore (Creatore): ${data.creatorName} - CF/P.IVA: ${data.creatorFiscalCode}`,
+        `Immobile Locato: ${data.spaceTitle} - ${data.spaceAddress} (${data.spaceDistrict}, Trento)`,
+        `Periodo Locazione Temporanea: dal ${data.startDate} al ${data.endDate} (${data.durationDays} giorni)`,
+        `Canone Lordo Imponibile (Quadro B / RL): EUR ${data.grossRentEur.toFixed(2)}`,
+        `Commissione Intermediazione Piattaforma (-5%): EUR ${data.platformCommissionEur.toFixed(2)}`,
+        `Netto Liquidato al Proprietario: EUR ${data.netLandlordIncomeEur.toFixed(2)}`,
+        "Attestazione riepilogativa utile ai fini dichiarativi Modello 730 / Redditi PF (RF-12)."
       ]
     );
   }

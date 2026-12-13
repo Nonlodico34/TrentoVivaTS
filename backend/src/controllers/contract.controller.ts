@@ -87,4 +87,22 @@ export class ContractController {
       next(error);
     }
   };
+
+  downloadTaxReceipt730 = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.authUser?.userId) {
+        throw ApiError.unauthorized();
+      }
+      const bookingId = String(req.params.id);
+      const file = await this.contractService.downloadTaxReceipt730Pdf(bookingId, {
+        userId: req.authUser.userId,
+        roles: req.authUser.roles ?? [req.authUser.role]
+      });
+      res.setHeader("Content-Type", file.contentType);
+      res.setHeader("Content-Disposition", `attachment; filename="${file.filename}"`);
+      res.status(200).send(file.content);
+    } catch (error) {
+      next(error);
+    }
+  };
 }

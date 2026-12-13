@@ -16,7 +16,8 @@ import { BookingDetailDto, BookingService } from "./booking.service";
 import {
   ContractTemplateData,
   DocumentRendererService,
-  ReceiptTemplateData
+  ReceiptTemplateData,
+  TaxReceipt730TemplateData
 } from "./documentRenderer.service";
 
 export interface BookingContractDto {
@@ -168,7 +169,6 @@ export class ContractService {
 
     const accepted = input.accepted ?? true;
 
-    // Assicura esistenza contratto
     let contract = await ContractModel.findOne({ bookingId: booking._id }).exec();
     if (!contract) {
       const year = new Date().getUTCFullYear();
@@ -184,7 +184,6 @@ export class ContractService {
       });
     }
 
-    // Ramo Rifiuto del contratto da parte del Creatore (AC-US03-04)
     if (!accepted) {
       if (
         booking.status === BookingStatus.CONFIRMED ||
@@ -215,7 +214,6 @@ export class ContractService {
       };
     }
 
-    // Idempotenza se già firmato e in attesa di pagamento
     if (contract.isSigned && booking.status === BookingStatus.PENDING_PAYMENT) {
       const bookingDto = await this.bookingService.getBookingByIdForUser(bookingId, {
         userId: requester.userId,
@@ -242,7 +240,6 @@ export class ContractService {
           throw ApiError.notFound("Prenotazione o contratto non trovato");
         }
 
-        // Verifica che le date siano ancora disponibili prima di abilitare il checkout
         await this.bookingService.assertSpaceAvailabilityForConfirmation(bookingInTx, session);
 
         const signedAt = new Date();
@@ -366,6 +363,52 @@ export class ContractService {
       contentType: "application/pdf",
       filename: `${booking.payment.receiptId}.pdf`,
       content: this.renderer.renderReceiptPdf(receiptData)
+    };
+  }
+
+  async downloadTaxReceipt730Pdf(
+    bookingId: string,
+    requester: { userId: string; roles: UserRole[] }
+  ): Promise<{ contentType: string; filename: string; content: Buffer }> {
+    const { booking, space, creator, landlord } = await this.loadBookingContext(bookingId);
+    if (booking.landlordId.toString() !== requester.userId) {
+      throw ApiError.forbidden(
+        "La ricevuta fiscale 730 è accessibile esclusivamente al Proprietario titolare della prenotazione"
+      );
+    }
+    if (booking.payment.status !== PaymentStatus.PAID) {
+      throw ApiError.conflict(
+        "La ricevuta fiscale 730 è disponibile solo per prenotazioni regolarmente pagate"
+      );
+    }
+    const contract = await ContractModel.findOne({ bookingId: booking._id }).exec();
+    const paidDate = booking.payment.paidAt ?? booking.updatedAt;
+    const fiscalYear = paidDate.getUTCFullYear();
+    const receiptNumber = `TV-730-${fiscalYear}-${booking._id.toString().slice(-6).toUpperCase()}`;
+    const taxData: TaxReceipt730TemplateData = {
+      receiptNumber,
+      fiscalYear,
+      bookingId: booking._id.toString(),
+      contractNumber: contract?.contractNumber,
+      landlordName: landlord.fullName,
+      landlordFiscalCode: landlord.vatOrTaxCode || "NON_INDICATO",
+      creatorName: creator.organizationName || creator.fullName,
+      creatorFiscalCode: creator.vatOrTaxCode || "NON_INDICATO",
+      spaceTitle: space.title,
+      spaceAddress: space.address,
+      spaceDistrict: space.district,
+      startDate: new Date(booking.startDate).toISOString().slice(0, 10),
+      endDate: new Date(booking.endDate).toISOString().slice(0, 10),
+      durationDays: booking.durationDays,
+      grossRentEur: booking.fees.baseRentEur,
+      platformCommissionEur: booking.fees.landlordFeeEur,
+      netLandlordIncomeEur: booking.fees.netPayoutToLandlordEur,
+      paidAt: paidDate.toISOString().slice(0, 10)
+    };
+    return {
+      contentType: "application/pdf",
+      filename: `${receiptNumber}.pdf`,
+      content: this.renderer.renderTaxReceipt730Pdf(taxData)
     };
   }
 }

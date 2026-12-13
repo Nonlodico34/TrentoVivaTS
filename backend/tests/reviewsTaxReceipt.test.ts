@@ -2,7 +2,7 @@ import request from "supertest";
 import { createApp } from "../src/app";
 import { UserRole } from "../src/constants/roles";
 import { BookingStatus, PaymentStatus, SpaceStatus } from "../src/constants/statuses";
-import { BookingModel, SpaceModel, UserModel } from "../src/models";
+import { BookingModel, SpaceModel } from "../src/models";
 import { runDeterministicSeed } from "../src/scripts/seed";
 import { clearInMemoryDatabase, startInMemoryReplicaSet, stopInMemoryReplicaSet } from "./helpers/dbTestHelper";
 
