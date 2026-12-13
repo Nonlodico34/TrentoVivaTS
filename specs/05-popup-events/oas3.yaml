@@ -1,0 +1,18 @@
+openapi: 3.0.3
+info:
+  title: TrentoViva Pop-Up Store API (Epica 5.1)
+  version: 1.0.0
+paths:
+  /api/v1/bookings/{id}/popup:
+    post:
+      summary: Crea e pubblica scheda Pop-Up Store
+      responses:
+        '201': { description: Pubblicato }
+        '403': { description: Non autorizzato }
+        '409': { description: Prenotazione non confermata o duplicata }
+    patch:
+      summary: Aggiorna scheda Pop-Up Store
+      responses:
+        '200': { description: Aggiornato }
+        '403': { description: Non autorizzato }
+        '404': { description: Non trovato }
