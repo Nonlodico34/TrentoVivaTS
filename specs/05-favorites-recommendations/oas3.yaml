@@ -1,0 +1,25 @@
+openapi: 3.0.3
+info:
+  title: TrentoViva Favorites & Recommendations API (Epica 5.2)
+  version: 1.0.0
+paths:
+  /api/v1/users/me/favorites:
+    get:
+      summary: Elenca eventi preferiti dell'utente autenticato
+      responses:
+        '200': { description: Lista preferiti }
+  /api/v1/users/me/favorites/{eventId}:
+    post:
+      summary: Aggiunge un evento ai preferiti
+      responses:
+        '200': { description: Aggiunto ai preferiti }
+        '404': { description: Evento non trovato }
+    delete:
+      summary: Rimuove un evento dai preferiti
+      responses:
+        '200': { description: Rimosso dai preferiti }
+  /api/v1/events/recommended:
+    get:
+      summary: Restituisce eventi Pop-Up consigliati personalizzati
+      responses:
+        '200': { description: Lista consigli personalizzati }
