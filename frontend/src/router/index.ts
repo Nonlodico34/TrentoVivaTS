@@ -15,6 +15,7 @@ import PublicProfilePage from "@/views/PublicProfilePage.vue";
 import RegisterPage from "@/views/RegisterPage.vue";
 import BookingCheckoutPage from "@/views/BookingCheckoutPage.vue";
 import CreatorBookingsPage from "@/views/CreatorBookingsPage.vue";
+import ManagePopupEventPage from "@/views/ManagePopupEventPage.vue";
 import LandlordBookingsPage from "@/views/LandlordBookingsPage.vue";
 import SpaceDetailPage from "@/views/SpaceDetailPage.vue";
 
@@ -73,6 +74,12 @@ const router = createRouter({
       path: "/creator/bookings",
       name: "creator-bookings",
       component: CreatorBookingsPage,
+      meta: { requiresAuth: true, allowedRoles: ["CREATOR"] }
+    },
+    {
+      path: "/creator/bookings/:id/popup",
+      name: "manage-popup-event",
+      component: ManagePopupEventPage,
       meta: { requiresAuth: true, allowedRoles: ["CREATOR"] }
     },
     {

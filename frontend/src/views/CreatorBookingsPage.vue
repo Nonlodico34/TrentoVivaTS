@@ -92,6 +92,7 @@ async function handleCancel(bookingId: string): Promise<void> {
               Completa Contratto / Pagamento
             </RouterLink>
 
+            <RouterLink v-if="booking.status === 'CONFIRMED' || booking.status === 'ACTIVE'" :to="`/creator/bookings/${booking.id}/popup`" class="btn btn-sm btn-warning fw-semibold" data-testid="manage-popup-btn">Gestisci Pop-Up Store</RouterLink>
             <button
               type="button"
               class="btn btn-sm btn-outline-secondary"
@@ -100,6 +101,7 @@ async function handleCancel(bookingId: string): Promise<void> {
               Contratto PDF
             </button>
 
+            <RouterLink v-if="booking.status === 'CONFIRMED' || booking.status === 'ACTIVE'" :to="`/creator/bookings/${booking.id}/popup`" class="btn btn-sm btn-warning fw-semibold" data-testid="manage-popup-btn">Gestisci Pop-Up Store</RouterLink>
             <button
               v-if="booking.payment.status === 'PAID'"
               type="button"
@@ -109,6 +111,7 @@ async function handleCancel(bookingId: string): Promise<void> {
               Ricevuta PDF
             </button>
 
+            <RouterLink v-if="booking.status === 'CONFIRMED' || booking.status === 'ACTIVE'" :to="`/creator/bookings/${booking.id}/popup`" class="btn btn-sm btn-warning fw-semibold" data-testid="manage-popup-btn">Gestisci Pop-Up Store</RouterLink>
             <button
               v-if="
                 booking.status === 'PENDING_SIGNATURE' ||

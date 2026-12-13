@@ -1,0 +1,219 @@
+<script setup lang="ts">
+import { computed, onMounted, ref } from "vue";
+import { RouterLink, useRoute } from "vue-router";
+import TrentoMap from "@/components/map/TrentoMap.vue";
+import { HttpClientError, httpClient } from "@/services/httpClient";
+import type { BookingDetail, EventDetail, MapPinItem, SpaceDetail } from "@/types/api.types";
+
+const route = useRoute();
+const bookingId = computed(() => String(route.params.id ?? ""));
+
+const booking = ref<BookingDetail | null>(null);
+const space = ref<SpaceDetail | null>(null);
+const existingEvent = ref<EventDetail | null>(null);
+const loading = ref<boolean>(true);
+const saving = ref<boolean>(false);
+const errorMessage = ref<string | null>(null);
+const successMessage = ref<string | null>(null);
+
+const title = ref<string>("");
+const category = ref<string>("Design & Artigianato");
+const openingHours = ref<string>("10:00 - 19:30");
+const description = ref<string>("");
+const coverImageUrl = ref<string>("");
+
+const categories = [
+  "Design & Artigianato",
+  "Moda & Accessori",
+  "Enogastronomia Locale",
+  "Arte & Fotografia",
+  "Tecnologia & Innovazione",
+  "Cultura & Editoria"
+];
+
+const canPublishOrEdit = computed(() => {
+  if (!booking.value) return false;
+  return booking.value.status === "CONFIRMED" || booking.value.status === "ACTIVE";
+});
+
+const previewPins = computed<MapPinItem[]>(() => {
+  if (!space.value) return [];
+  const coords = space.value.location.coordinates;
+  const lng = coords[0];
+  const lat = coords[1];
+  const rangeText = booking.value ? booking.value.startDate + " -> " + booking.value.endDate : "Pop-Up";
+  const detailPath = existingEvent.value ? "/events/" + existingEvent.value.id : "/explore";
+  return [
+    {
+      id: existingEvent.value?.id ?? "preview-popup-pin",
+      kind: "EVENT",
+      title: title.value.trim() || "Anteprima Pop-Up Store",
+      subtitle: category.value,
+      category: category.value,
+      address: space.value.address,
+      district: space.value.district,
+      latitude: lat,
+      longitude: lng,
+      badgeText: rangeText,
+      coverImageUrl: coverImageUrl.value.trim() || space.value.coverPhotoUrl,
+      detailRoute: detailPath,
+      metaPrimary: openingHours.value || "10:00 - 19:00",
+      metaSecondary: space.value.district
+    }
+  ];
+});
+
+async function loadPopupWorkspace(): Promise<void> {
+  loading.value = true;
+  errorMessage.value = null;
+  try {
+    const b = await httpClient.get<BookingDetail>("/api/v1/bookings/" + bookingId.value);
+    booking.value = b;
+    space.value = await httpClient.get<SpaceDetail>("/api/v1/spaces/" + b.spaceId);
+    try {
+      const ev = await httpClient.get<EventDetail>("/api/v1/bookings/" + bookingId.value + "/popup");
+      existingEvent.value = ev;
+      title.value = ev.title;
+      category.value = ev.category;
+      openingHours.value = ev.openingHours;
+      description.value = ev.description;
+      coverImageUrl.value = ev.coverImageUrl ?? "";
+    } catch (popupErr) {
+      if (!(popupErr instanceof HttpClientError && popupErr.statusCode === 404)) {
+        throw popupErr;
+      }
+      existingEvent.value = null;
+      coverImageUrl.value = space.value.coverPhotoUrl ?? "";
+    }
+  } catch (err) {
+    errorMessage.value = err instanceof HttpClientError ? err.message : "Errore nel caricamento della gestione Pop-Up Store.";
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function handleSubmit(): Promise<void> {
+  if (!booking.value || !canPublishOrEdit.value) return;
+  saving.value = true;
+  errorMessage.value = null;
+  successMessage.value = null;
+  const payload = {
+    title: title.value.trim(),
+    category: category.value.trim(),
+    openingHours: openingHours.value.trim(),
+    description: description.value.trim(),
+    ...(coverImageUrl.value.trim() ? { coverImageUrl: coverImageUrl.value.trim() } : {})
+  };
+  try {
+    const endpoint = "/api/v1/bookings/" + bookingId.value + "/popup";
+    if (existingEvent.value) {
+      existingEvent.value = await httpClient.patch<EventDetail>(endpoint, payload);
+      successMessage.value = "Scheda Pop-Up Store aggiornata e visibile pubblicamente ai Cittadini.";
+    } else {
+      existingEvent.value = await httpClient.post<EventDetail>(endpoint, payload);
+      successMessage.value = "Pop-Up Store pubblicato sulla mappa e nel catalogo eventi di Trento!";
+    }
+  } catch (err) {
+    errorMessage.value = err instanceof HttpClientError ? err.message : "Errore durante il salvataggio della scheda Pop-Up Store.";
+  } finally {
+    saving.value = false;
+  }
+}
+
+onMounted(() => {
+  void loadPopupWorkspace();
+});
+</script>
+
+<template>
+  <div data-testid="manage-popup-event-page">
+    <nav aria-label="Breadcrumb" class="mb-3">
+      <ol class="breadcrumb small mb-0">
+        <li class="breadcrumb-item">
+          <RouterLink to="/creator/bookings" class="text-decoration-none">Le Mie Prenotazioni</RouterLink>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">Gestione Scheda Pop-Up Store</li>
+      </ol>
+    </nav>
+
+    <div v-if="loading" class="tv-card p-5 text-center text-secondary">
+      <div class="spinner-border text-primary mb-2" role="status" />
+      <div>Caricamento dati prenotazione e anteprima mappa...</div>
+    </div>
+
+    <div v-else-if="booking" class="row g-4">
+      <div class="col-12 col-lg-7">
+        <section class="tv-card p-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div>
+              <h1 class="h3 fw-bold mb-1">{{ existingEvent ? "Aggiorna Scheda Pop-Up Store" : "Pubblica il tuo Pop-Up Store" }}</h1>
+              <p class="small text-secondary mb-0">Date vincolate alla prenotazione: <strong>{{ booking.startDate }} -> {{ booking.endDate }}</strong> ({{ booking.durationDays }} gg)</p>
+            </div>
+            <span class="badge" :class="existingEvent ? 'bg-success' : 'bg-warning text-dark'">
+              {{ existingEvent ? "Pubblicato" : "Bozza da pubblicare" }}
+            </span>
+          </div>
+
+          <div v-if="!canPublishOrEdit" class="alert alert-warning" role="alert">
+            La scheda Pop-Up Store richiede una prenotazione in stato CONFIRMED o ACTIVE (stato attuale: {{ booking.status }}).
+          </div>
+
+          <div v-if="errorMessage" class="alert alert-danger" role="alert" data-testid="popup-form-error">{{ errorMessage }}</div>
+          <div v-if="successMessage" class="alert alert-success" role="status" data-testid="popup-form-success">{{ successMessage }}</div>
+
+          <form class="d-flex flex-column gap-3" @submit.prevent="handleSubmit">
+            <div>
+              <label for="popup-title" class="form-label small fw-semibold">Nome Insegna / Titolo Evento Pop-Up *</label>
+              <input id="popup-title" v-model="title" type="text" class="form-control" required minlength="3" maxlength="140" :disabled="!canPublishOrEdit || saving" placeholder="Es. Atelier Ceramica Dolomiti - Temporary Store" />
+            </div>
+
+            <div class="row g-3">
+              <div class="col-12 col-sm-6">
+                <label for="popup-category" class="form-label small fw-semibold">Categoria *</label>
+                <select id="popup-category" v-model="category" class="form-select" :disabled="!canPublishOrEdit || saving">
+                  <option v-for="cat in categories" :key="cat" :value="cat">{{ cat }}</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-6">
+                <label for="popup-hours" class="form-label small fw-semibold">Orari di apertura al pubblico *</label>
+                <input id="popup-hours" v-model="openingHours" type="text" class="form-control" required minlength="3" maxlength="120" :disabled="!canPublishOrEdit || saving" placeholder="Es. Lun-Dom 10:00 - 19:30" />
+              </div>
+            </div>
+
+            <div>
+              <label for="popup-description" class="form-label small fw-semibold">Descrizione pubblica evento e prodotti *</label>
+              <textarea id="popup-description" v-model="description" rows="4" class="form-control" required minlength="10" maxlength="2000" :disabled="!canPublishOrEdit || saving" placeholder="Racconta ai cittadini di Trento cosa troveranno nel tuo temporary store..." />
+            </div>
+
+            <div>
+              <label for="popup-cover" class="form-label small fw-semibold">URL Immagine di copertina (opzionale)</label>
+              <input id="popup-cover" v-model="coverImageUrl" type="text" class="form-control" :disabled="!canPublishOrEdit || saving" placeholder="https://..." />
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 pt-2">
+              <button type="submit" class="btn btn-primary fw-semibold" :disabled="!canPublishOrEdit || saving" data-testid="save-popup-btn">
+                {{ saving ? "Salvataggio..." : existingEvent ? "Salva Aggiornamenti" : "Pubblica Pop-Up Store" }}
+              </button>
+              <RouterLink v-if="existingEvent" :to="'/events/' + existingEvent.id" class="btn btn-outline-secondary">
+                Apri Scheda Pubblica
+              </RouterLink>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <aside class="col-12 col-lg-5">
+        <div class="tv-card p-4">
+          <h2 class="h5 fw-bold mb-2">Anteprima Pin sulla Mappa di Trento</h2>
+          <p class="small text-secondary mb-3">Posizione e indirizzo sono ereditati automaticamente dal locale affittato.</p>
+          <TrentoMap v-if="previewPins.length > 0" :pins="previewPins" selected-pin-id="preview-popup-pin" compact />
+          <div v-if="space" class="mt-3 pt-3 border-top small">
+            <div class="fw-bold">{{ title || "Anteprima Pop-Up Store" }}</div>
+            <div class="text-secondary">{{ space.address }} - Quartiere {{ space.district }}</div>
+            <div class="text-primary fw-semibold mt-1">Orari: {{ openingHours }} - {{ booking.startDate }} -> {{ booking.endDate }}</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</template>
