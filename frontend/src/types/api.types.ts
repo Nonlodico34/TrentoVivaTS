@@ -310,3 +310,77 @@ export interface ForgotPasswordResponse {
   message: string;
   resetTokenPreview?: string;
 }
+
+export interface BookingFeesBreakdown {
+  baseRentEur: number;
+  creatorFeeEur: number;
+  landlordFeeEur: number;
+  totalChargedToCreatorEur: number;
+  netPayoutToLandlordEur: number;
+}
+
+export interface BookingPaymentSummary {
+  status: PaymentStatus;
+  receiptId?: string;
+  provider: string;
+  paidAt?: string;
+}
+
+export interface BookingSpaceRef {
+  id: string;
+  title: string;
+  address: string;
+  district: string;
+  dailyRateEur: number;
+}
+
+export interface BookingDetail {
+  id: string;
+  spaceId: string;
+  creatorId: string;
+  landlordId: string;
+  startDate: string;
+  endDate: string;
+  durationDays: number;
+  status: BookingStatus;
+  fees: BookingFeesBreakdown;
+  payment: BookingPaymentSummary;
+  cancellationReason?: string;
+  cancelledAt?: string;
+  space?: BookingSpaceRef;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface BookingContractDetail {
+  id: string;
+  bookingId: string;
+  contractNumber: string;
+  renderedHtml: string;
+  isSigned: boolean;
+  signedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AcceptContractResponse {
+  booking: BookingDetail;
+  contract: BookingContractDetail;
+}
+
+export interface PaymentTransactionDetail {
+  id: string;
+  bookingId: string;
+  status: PaymentStatus;
+  receiptId?: string;
+  provider: string;
+  failureReason?: string;
+  fees: BookingFeesBreakdown & { platformRevenueEur: number };
+  processedAt?: string;
+  createdAt: string;
+}
+
+export interface PaymentCheckoutResponse {
+  booking: BookingDetail;
+  transaction: PaymentTransactionDetail;
+}

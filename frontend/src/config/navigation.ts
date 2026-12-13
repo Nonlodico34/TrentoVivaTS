@@ -76,6 +76,19 @@ export function getNavigationSections(
     }
   ];
 
+    if (hasRole("CREATOR")) {
+    sections.push({
+      id: "creator",
+      label: "Area Creatore",
+      icon: "bi-bag-check",
+      to: "/creator/bookings",
+      matchPrefixes: ["/creator"],
+      items: [
+        { to: "/creator/bookings", label: "Le Mie Prenotazioni", icon: "bi-calendar2-check" }
+      ]
+    });
+  }
+
   if (hasRole("LANDLORD")) {
     sections.push({
       id: "landlord",
@@ -91,7 +104,8 @@ export function getNavigationSections(
           icon: "bi-building",
           matchPrefixes: ["/landlord/spaces"]
         },
-        { to: "/landlord/spaces/new", label: "Inserisci Locale", icon: "bi-plus-circle" }
+        { to: "/landlord/spaces/new", label: "Inserisci Locale", icon: "bi-plus-circle" },
+        { to: "/landlord/bookings", label: "Prenotazioni & Incassi", icon: "bi-cash-coin" }
       ]
     });
   }

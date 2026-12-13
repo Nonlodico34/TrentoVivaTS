@@ -37,6 +37,13 @@ export function createBookingRouter(
   );
 
   router.get(
+    "/landlord",
+    authenticateJwt,
+    requireRole(UserRole.LANDLORD),
+    controller.listLandlordBookings
+  );
+
+  router.get(
     "/:id",
     authenticateJwt,
     validateRequest({ params: bookingIdParamsSchema }),

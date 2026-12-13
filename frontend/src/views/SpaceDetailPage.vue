@@ -259,13 +259,17 @@ watch(
                 max="30"
                 class="form-control mb-2"
               />
-              <div class="d-flex justify-content-between align-items-center fw-semibold">
+                            <div class="d-flex justify-content-between align-items-center fw-semibold mb-3">
                 <span>Canone base stimato:</span>
                 <span class="fs-5 text-primary">€{{ estimatedRentEur.toFixed(2) }}</span>
               </div>
-              <p class="small text-secondary mt-2 mb-0">
-                Il flusso di prenotazione contrattuale e pagamento sarà attivo nello Sprint 4.
-              </p>
+              <RouterLink
+                :to="`/spaces/${space.id}/book`"
+                class="btn btn-primary w-100 fw-semibold"
+                data-testid="go-to-booking-checkout-btn"
+              >
+                Prenota questo Spazio (Affitto Flash)
+              </RouterLink>
             </div>
           </div>
         </aside>

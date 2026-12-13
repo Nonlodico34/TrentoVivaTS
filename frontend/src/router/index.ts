@@ -13,6 +13,9 @@ import LandlordSpacesPage from "@/views/LandlordSpacesPage.vue";
 import LoginPage from "@/views/LoginPage.vue";
 import PublicProfilePage from "@/views/PublicProfilePage.vue";
 import RegisterPage from "@/views/RegisterPage.vue";
+import BookingCheckoutPage from "@/views/BookingCheckoutPage.vue";
+import CreatorBookingsPage from "@/views/CreatorBookingsPage.vue";
+import LandlordBookingsPage from "@/views/LandlordBookingsPage.vue";
 import SpaceDetailPage from "@/views/SpaceDetailPage.vue";
 
 const router = createRouter({
@@ -61,6 +64,18 @@ const router = createRouter({
       component: SpaceDetailPage
     },
     {
+      path: "/spaces/:id/book",
+      name: "booking-checkout",
+      component: BookingCheckoutPage,
+      meta: { requiresAuth: true, allowedRoles: ["CREATOR"] }
+    },
+    {
+      path: "/creator/bookings",
+      name: "creator-bookings",
+      component: CreatorBookingsPage,
+      meta: { requiresAuth: true, allowedRoles: ["CREATOR"] }
+    },
+    {
       path: "/users/:id/public",
       alias: ["/users/:id"],
       name: "public-profile",
@@ -100,6 +115,12 @@ const router = createRouter({
       path: "/landlord/spaces/:id/edit",
       name: "landlord-space-edit",
       component: EditSpacePage,
+      meta: { requiresAuth: true, allowedRoles: ["LANDLORD"] }
+    },
+    {
+      path: "/landlord/bookings",
+      name: "landlord-bookings",
+      component: LandlordBookingsPage,
       meta: { requiresAuth: true, allowedRoles: ["LANDLORD"] }
     },
 
