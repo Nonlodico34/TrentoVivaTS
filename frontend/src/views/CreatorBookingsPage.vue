@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
+import BookingReviewPanel from "@/components/reviews/BookingReviewPanel.vue";
 import { useBookingsStore } from "@/stores/bookings.store";
 
 const bookingsStore = useBookingsStore();
@@ -23,7 +24,7 @@ async function handleCancel(bookingId: string): Promise<void> {
       <div>
         <h1 class="h2 fw-bold mb-1">Le Mie Prenotazioni Flash</h1>
         <p class="text-secondary mb-0">
-          Monitora contratti simulati, pagamenti, ricevute scaricabili e annullamenti.
+          Monitora contratti simulati, pagamenti, ricevute scaricabili, pop-up store e recensioni.
         </p>
       </div>
       <RouterLink to="/explore" class="btn btn-primary">
@@ -78,7 +79,7 @@ async function handleCancel(bookingId: string): Promise<void> {
               {{ booking.space?.address }} • Totale Creatore (+10%):
               <strong>€{{ booking.fees.totalChargedToCreatorEur.toFixed(2) }}</strong>
               <span v-if="booking.payment.receiptId">
-                • Ricevuta: <code>{{ booking.payment.receiptId }}</code>
+                - Ricevuta: <code>{{ booking.payment.receiptId }}</code>
               </span>
             </p>
           </div>
@@ -92,7 +93,15 @@ async function handleCancel(bookingId: string): Promise<void> {
               Completa Contratto / Pagamento
             </RouterLink>
 
-            <RouterLink v-if="booking.status === 'CONFIRMED' || booking.status === 'ACTIVE'" :to="`/creator/bookings/${booking.id}/popup`" class="btn btn-sm btn-warning fw-semibold" data-testid="manage-popup-btn">Gestisci Pop-Up Store</RouterLink>
+            <RouterLink
+              v-if="booking.status === 'CONFIRMED' || booking.status === 'ACTIVE'"
+              :to="`/creator/bookings/${booking.id}/popup`"
+              class="btn btn-sm btn-warning fw-semibold"
+              data-testid="manage-popup-btn"
+            >
+              Gestisci Pop-Up Store
+            </RouterLink>
+
             <button
               type="button"
               class="btn btn-sm btn-outline-secondary"
@@ -101,7 +110,6 @@ async function handleCancel(bookingId: string): Promise<void> {
               Contratto PDF
             </button>
 
-            <RouterLink v-if="booking.status === 'CONFIRMED' || booking.status === 'ACTIVE'" :to="`/creator/bookings/${booking.id}/popup`" class="btn btn-sm btn-warning fw-semibold" data-testid="manage-popup-btn">Gestisci Pop-Up Store</RouterLink>
             <button
               v-if="booking.payment.status === 'PAID'"
               type="button"
@@ -111,7 +119,6 @@ async function handleCancel(bookingId: string): Promise<void> {
               Ricevuta PDF
             </button>
 
-            <RouterLink v-if="booking.status === 'CONFIRMED' || booking.status === 'ACTIVE'" :to="`/creator/bookings/${booking.id}/popup`" class="btn btn-sm btn-warning fw-semibold" data-testid="manage-popup-btn">Gestisci Pop-Up Store</RouterLink>
             <button
               v-if="
                 booking.status === 'PENDING_SIGNATURE' ||
@@ -127,6 +134,8 @@ async function handleCancel(bookingId: string): Promise<void> {
             </button>
           </div>
         </div>
+
+        <BookingReviewPanel :booking="booking" counterparty-label="il Locale / Proprietario" />
       </article>
     </div>
   </div>

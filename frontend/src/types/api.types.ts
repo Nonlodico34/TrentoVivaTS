@@ -399,3 +399,22 @@ export interface RecommendedEventsResponse {
     matchedCategories: string[];
   };
 }
+
+export interface ReviewItem {
+  id: string;
+  bookingId: string;
+  spaceId: string;
+  spaceTitle?: string;
+  authorId: string;
+  authorName?: string;
+  targetUserId: string;
+  direction: "CREATOR_TO_SPACE" | "LANDLORD_TO_CREATOR";
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export interface CreateBookingReviewPayload {
+  rating: number;
+  comment: string;
+}

@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
+import BookingReviewPanel from "@/components/reviews/BookingReviewPanel.vue";
+import { HttpClientError, httpClient } from "@/services/httpClient";
 import { useBookingsStore } from "@/stores/bookings.store";
 
 const bookingsStore = useBookingsStore();
+const downloadError = ref<string | null>(null);
 
 onMounted(() => {
   void bookingsStore.fetchLandlordBookings();
@@ -13,6 +16,24 @@ const confirmedNetTotalEur = computed(() =>
     .filter((b) => b.status === "CONFIRMED" || b.status === "ACTIVE" || b.status === "COMPLETED")
     .reduce((acc, b) => acc + b.fees.netPayoutToLandlordEur, 0)
 );
+
+async function handleDownloadTaxReceipt730(bookingId: string): Promise<void> {
+  downloadError.value = null;
+  try {
+    const blob = await httpClient.downloadBlob(`/api/v1/bookings/${bookingId}/tax-receipt.pdf`);
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `Ricevuta-Fiscale-730-${bookingId.slice(-6).toUpperCase()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (err) {
+    downloadError.value =
+      err instanceof HttpClientError ? err.message : "Errore nel download della ricevuta fiscale 730.";
+  }
+}
 </script>
 
 <template>
@@ -21,7 +42,7 @@ const confirmedNetTotalEur = computed(() =>
       <div>
         <h1 class="h2 fw-bold mb-1">Prenotazioni & Incassi Netti Locali</h1>
         <p class="text-secondary mb-0">
-          Dettaglio affitti flash ricevuti, trattenuta piattaforma (-5%) e contratti accettati.
+          Dettaglio affitti flash ricevuti, trattenuta piattaforma (-5%), ricevute fiscali 730 e recensioni.
         </p>
       </div>
       <div class="bg-success-subtle border border-success-subtle rounded-3 px-4 py-2 text-end">
@@ -29,6 +50,10 @@ const confirmedNetTotalEur = computed(() =>
         <div class="fs-4 fw-bold text-success">€{{ confirmedNetTotalEur.toFixed(2) }}</div>
       </div>
     </header>
+
+    <div v-if="downloadError" class="alert alert-danger" role="alert">
+      {{ downloadError }}
+    </div>
 
     <div v-if="bookingsStore.loading" class="tv-card p-5 text-center text-secondary">
       <div class="spinner-border text-primary mb-2" role="status" />
@@ -69,7 +94,7 @@ const confirmedNetTotalEur = computed(() =>
             </p>
           </div>
 
-          <div class="d-flex gap-2">
+          <div class="d-flex flex-wrap gap-2">
             <button
               type="button"
               class="btn btn-sm btn-outline-secondary"
@@ -77,8 +102,20 @@ const confirmedNetTotalEur = computed(() =>
             >
               Scarica Contratto PDF
             </button>
+
+            <button
+              v-if="booking.payment.status === 'PAID'"
+              type="button"
+              class="btn btn-sm btn-outline-success fw-semibold"
+              data-testid="download-tax-receipt-730-btn"
+              @click="handleDownloadTaxReceipt730(booking.id)"
+            >
+              <i class="bi bi-file-earmark-pdf me-1" /> Ricevuta Fiscale 730 (PDF)
+            </button>
           </div>
         </div>
+
+        <BookingReviewPanel :booking="booking" counterparty-label="il Creatore" />
       </article>
     </div>
   </div>

@@ -3,10 +3,11 @@ import { onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import StarRating from "@/components/common/StarRating.vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
-import type { PublicUserProfile } from "@/types/api.types";
+import type { PublicUserProfile, ReviewItem } from "@/types/api.types";
 
 const route = useRoute();
 const profile = ref<PublicUserProfile | null>(null);
+const reviews = ref<ReviewItem[]>([]);
 const loading = ref<boolean>(true);
 const errorMessage = ref<string | null>(null);
 
@@ -15,11 +16,15 @@ async function loadPublicProfile(): Promise<void> {
   loading.value = true;
   errorMessage.value = null;
   try {
-    profile.value = await httpClient.get<PublicUserProfile>(`/api/v1/users/${userId}/public`, {
-      token: null
-    });
+    const [profData, revData] = await Promise.all([
+      httpClient.get<PublicUserProfile>(`/api/v1/users/${userId}/public`, { token: null }),
+      httpClient.get<{ data: ReviewItem[] }>(`/api/v1/users/${userId}/reviews`, { token: null })
+    ]);
+    profile.value = profData;
+    reviews.value = revData.data;
   } catch (err) {
     profile.value = null;
+    reviews.value = [];
     errorMessage.value =
       err instanceof HttpClientError ? err.message : "Profilo pubblico non disponibile.";
   } finally {
@@ -86,6 +91,25 @@ watch(
         <p v-if="profile.bio" class="text-secondary lh-lg mb-0">{{ profile.bio }}</p>
         <p v-else class="text-secondary small mb-0">Nessuna descrizione pubblica inserita.</p>
       </div>
+
+      <section class="my-4 pt-3 border-top" data-testid="public-profile-reviews">
+        <h2 class="h6 fw-bold mb-3">Recensioni ricevute ({{ reviews.length }})</h2>
+        <p v-if="reviews.length === 0" class="small text-secondary mb-0">
+          Nessuna recensione ancora pubblicata per questo profilo.
+        </p>
+        <div v-else class="d-flex flex-column gap-2">
+          <div v-for="rev in reviews" :key="rev.id" class="bg-light rounded-3 p-3 border">
+            <div class="d-flex justify-content-between align-items-center small mb-1">
+              <strong class="text-dark">{{ rev.authorName || "Utente Trento Viva" }}</strong>
+              <span class="text-warning fw-bold">{{ "★".repeat(rev.rating) }} ({{ rev.rating }}/5)</span>
+            </div>
+            <p class="small text-secondary mb-1">{{ rev.comment }}</p>
+            <div class="small text-muted" style="font-size: 0.75rem">
+              {{ rev.spaceTitle ? `${rev.spaceTitle} • ` : "" }}{{ new Date(rev.createdAt).toLocaleDateString("it-IT") }}
+            </div>
+          </div>
+        </div>
+      </section>
 
       <p class="pt-3 border-top small text-secondary mb-0">
         <i class="bi bi-shield-lock me-1 text-primary" aria-hidden="true" />

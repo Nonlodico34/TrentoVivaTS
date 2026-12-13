@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17), Sprint 2 (21/21), Sprint 3 (18/18), Sprint 3.5 (10/10), Sprint 4 (23/23) + Epiche 5.1-5.2 (8/8) completati (`112/116` commit)** -> **Sprint 5 — Epica 5.3: Recensioni Reciproche & Ricevuta Fiscale 730 (PDF)** (prossimo step)
+- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17), Sprint 2 (21/21), Sprint 3 (18/18), Sprint 3.5 (10/10), Sprint 4 (23/23) + Epiche 5.1-5.3 (12/12) completati (`116/120` commit)** -> **Sprint 5 — Epica 5.4: Cruscotto Analitico Anonimizzato per Ente Pubblico (Comune di Trento)** (prossimo step)
 
 **Nota di perimetro:** RF-07 (Gamification / check-in QR / badge) resta escluso come da `AGENTS.md`; di conseguenza `RF-12` esclude `AC-US06-02` (heatmap check-in) e metriche di afflusso gamification. `RF-11` (`UC-08`) è incluso come ricevuta/resoconto fiscale annuale scaricabile dal Proprietario per il commercialista (Modello 730 / sgravi comunali TARI-IMU).
 
@@ -22,7 +22,7 @@
 | **Sprint 2** | Autenticazione, RBAC, profili utente e conformità GDPR | RF-01, RF-02, RNF-05 | 4 | 21 (`21/21`) |
 | **Sprint 3** | Gestione locali (Proprietario), notifiche e validazione (Amministratore) | RF-03, UC-03, UC-04, US-02, US-05 | 3 | 18 (`18/18`) |
 | **Sprint 4** | Affitti flash (1–30 gg), prevenzione double-booking, split-fee e contratto simulato | RF-05, RF-09, RF-10, UC-05, US-03, RNF-04, RNF-07 | 4 | 23 (`23/23`) |
-| **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 22 (`8/22`) |
+| **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 19 (`12/19`) |
 
 ---
 
@@ -232,19 +232,19 @@
 ### Epica 5.2 — Preferiti & Motore Consigli Personalizzati (Cittadino)
 *Riferimento: RF-06, UC-02 (Estensioni 1 e 2), US-01 (AC-US01-04)*
 - [x] `docs(epic-5.2): redige spec.md e oas3.yaml per salvataggio preferiti e suggerimenti eventi`
-- [ ] `test(citizen-events): scrive test (red) per salvataggio, consultazione e rimozione preferiti, isolamento per utente e ranking raccomandazioni per categoria/preferenze`
-- [ ] `feat(citizen-events): implementa persistenza preferiti univoci per utente/evento e POST/DELETE /api/v1/users/me/favorites/:eventId e GET /api/v1/users/me/favorites`
-- [ ] `feat(recommendations): implementa RecommendationService basato su categorie preferite e interazioni salvate`
-- [ ] `feat(ui-citizen): implementa salvataggio/rimozione preferiti dalla mappa/dettaglio, SavedEventsPage e sezione "Consigliati per te" in ExploreListPage`
+- [x] `test(citizen-events): scrive test (red) per salvataggio, consultazione e rimozione preferiti, isolamento per utente e ranking raccomandazioni per categoria/preferenze`
+- [x] `feat(citizen-events): implementa persistenza preferiti univoci per utente/evento e POST/DELETE /api/v1/users/me/favorites/:eventId e GET /api/v1/users/me/favorites`
+- [x] `feat(recommendations): implementa RecommendationService basato su categorie preferite e interazioni salvate`
+- [x] `feat(ui-citizen): implementa salvataggio/rimozione preferiti dalla mappa/dettaglio, SavedEventsPage e sezione "Consigliati per te" in ExploreListPage`
 
 ### Epica 5.3 — Recensioni Bilaterali Post-Affitto & Ricevuta/Resoconto Fiscale Annuale (730 / TARI-IMU)
 *Riferimento: RF-08, RF-11, UC-07, UC-08*
-- [ ] `docs(epic-5.3): redige intent.md, spec.md e oas3.yaml per recensioni post-affitto (RF-08) e ricevuta/resoconto fiscale annuale 730 / TARI-IMU (RF-11)`
-- [ ] `test(reviews): scrive test (red) per blocco pre-fine contratto (UC-07), autorizzazione delle due parti di un affitto concluso, unicità per autore e prenotazione, valutazione 1-5 con commento e media rating`
-- [ ] `feat(reviews): implementa POST /api/v1/bookings/:id/reviews e GET /api/v1/spaces/:id/reviews; salva commento e voto e aggiorna/esponi media del profilo recensito in entrambe le direzioni`
-- [ ] `test(tax-receipts): scrive test (red) per calcolo giorni effettivi di occupazione e corrispettivi annuali da contratti conclusi e notifica/blocco se 0 giorni nel periodo (UC-08)`
-- [ ] `feat(tax-receipts): implementa GET /api/v1/landlord/tax-report con selezione anno, storico contratti conclusi, totale giorni occupazione e download ricevuta/resoconto PDF/CSV per commercialista (730 / TARI-IMU)`
-- [ ] `feat(ui-post-rental): implementa LeaveReviewPage, integra StarRating in SpaceDetailPage/PublicProfilePage e aggiunge download Ricevuta Fiscale Annuale nella dashboard Proprietario`
+- [x] `docs(epic-5.3): redige intent.md, spec.md e oas3.yaml per recensioni post-affitto (RF-08) e ricevuta/resoconto fiscale annuale 730 / TARI-IMU (RF-11)`
+- [x] `test(reviews): scrive test (red) per blocco pre-fine contratto (UC-07), autorizzazione delle due parti di un affitto concluso, unicità per autore e prenotazione, valutazione 1-5 con commento e media rating`
+- [x] `feat(reviews): implementa POST /api/v1/bookings/:id/reviews e GET /api/v1/spaces/:id/reviews; salva commento e voto e aggiorna/esponi media del profilo recensito in entrambe le direzioni`
+- [x] `test(tax-receipts): scrive test (red) per calcolo giorni effettivi di occupazione e corrispettivi annuali da contratti conclusi e notifica/blocco se 0 giorni nel periodo (UC-08)`
+- [x] `feat(tax-receipts): implementa GET /api/v1/landlord/tax-report con selezione anno, storico contratti conclusi, totale giorni occupazione e download ricevuta/resoconto PDF/CSV per commercialista (730 / TARI-IMU)`
+- [x] `feat(ui-post-rental): implementa LeaveReviewPage, integra StarRating in SpaceDetailPage/PublicProfilePage e aggiunge download Ricevuta Fiscale Annuale nella dashboard Proprietario`
 
 ### Epica 5.4 — Cruscotto Analitico Anonimizzato per Ente Pubblico (Comune di Trento)
 *Riferimento: RF-12 (parziale), UC-09, US-06 (AC-US06-01, AC-US06-03..05), MU-Fig.4, RNF-05*
