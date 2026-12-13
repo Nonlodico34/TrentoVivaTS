@@ -11,6 +11,7 @@ import { createBookingRouter } from "./routes/booking.routes";
 import { createEventRouter } from "./routes/event.routes";
 import { createLandlordBookingRouter } from "./routes/landlordBooking.routes";
 import { createLandlordSpaceRouter } from "./routes/landlordSpace.routes";
+import { createMunicipalityRouter } from "./routes/municipality.routes";
 import { createNotificationRouter } from "./routes/notification.routes";
 import { createPaymentRouter } from "./routes/payment.routes";
 import { createSpaceRouter } from "./routes/space.routes";
@@ -62,6 +63,7 @@ export function createApp() {
   app.use("/api/v1/events", createEventRouter());
   app.use("/api/v1/bookings", createBookingRouter());
   app.use("/api/v1/payments", createPaymentRouter());
+  app.use("/api/v1/municipality", createMunicipalityRouter());
 
   mountSwaggerDocs(app);
 

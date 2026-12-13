@@ -3,7 +3,7 @@ import { createApp } from "../src/app";
 import { UserRole } from "../src/constants/roles";
 import { BookingStatus, PaymentStatus, SpaceStatus } from "../src/constants/statuses";
 import { BookingModel, EventModel, SpaceModel, UserModel } from "../src/models";
-import { signAccessToken } from "../src/utils/jwt";
+import { signJwtToken } from "../src/utils/cryptoAuth";
 import { runDeterministicSeed } from "../src/scripts/seed";
 import { clearInMemoryDatabase, startInMemoryReplicaSet, stopInMemoryReplicaSet } from "./helpers/dbTestHelper";
 
@@ -30,11 +30,12 @@ describe("Epica 5.4 - Cruscotto Analitico Anonimizzato per Ente Pubblico (RF-12 
       role: UserRole.PUBLIC_ENTITY,
       roles: [UserRole.PUBLIC_ENTITY]
     });
-    publicEntityToken = signAccessToken({
+    publicEntityToken = signJwtToken({
       sub: entityUser._id.toString(),
       email: entityUser.email,
       role: UserRole.PUBLIC_ENTITY,
-      roles: [UserRole.PUBLIC_ENTITY]
+      roles: [UserRole.PUBLIC_ENTITY],
+      tokenType: "access"
     });
 
     const regCitizen = await request(app).post("/api/v1/auth/register").send({
