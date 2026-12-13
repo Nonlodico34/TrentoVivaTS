@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17) e Sprint 2 (21/21) completati (`53/116` commit)** -> **Sprint 3 — Ciclo di Vita dei Locali (Proprietario) & Validazione (Admin)** (in partenza: Epica 3.1)
+- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17), Sprint 2 (21/21), Sprint 3 (18/18), Sprint 3.5 (10/10) + Epica 4.1 (5/5) completati (`86/116` commit)** -> **Sprint 4 — Epica 4.2: Gateway Pagamenti Simulato & Motore Split-Fee** (prossimo step)
 
 **Nota di perimetro:** RF-07 (Gamification / check-in QR / badge) resta escluso come da `AGENTS.md`; di conseguenza `RF-12` esclude `AC-US06-02` (heatmap check-in) e metriche di afflusso gamification. `RF-11` (`UC-08`) è incluso come ricevuta/resoconto fiscale annuale scaricabile dal Proprietario per il commercialista (Modello 730 / sgravi comunali TARI-IMU).
 
@@ -20,8 +20,8 @@
 | **Sprint 0** | Fondamenta repository, contratti, schema DB e CI/CD | Setup, RNF-03, RNF-04 | 3 | 15 (`15/15`) |
 | **Sprint 1** | Esplorazione pubblica eventi; catalogo locali in dev, riservato ai Creatori a regime | RF-01 (guest), RF-04, RF-06, RNF-02, RNF-06 | 3 | 17 (`17/17`) |
 | **Sprint 2** | Autenticazione, RBAC, profili utente e conformità GDPR | RF-01, RF-02, RNF-05 | 4 | 21 (`21/21`) |
-| **Sprint 3** | Gestione locali (Proprietario), notifiche e validazione (Amministratore) | RF-03, UC-03, UC-04, US-02, US-05 | 3 | 18 (`0/18`) |
-| **Sprint 4** | Affitti flash (1–30 gg), prevenzione double-booking, split-fee e contratto simulato | RF-05, RF-09, RF-10, UC-05, US-03, RNF-04, RNF-07 | 4 | 23 (`0/23`) |
+| **Sprint 3** | Gestione locali (Proprietario), notifiche e validazione (Amministratore) | RF-03, UC-03, UC-04, US-02, US-05 | 3 | 18 (`18/18`) |
+| **Sprint 4** | Affitti flash (1–30 gg), prevenzione double-booking, split-fee e contratto simulato | RF-05, RF-09, RF-10, UC-05, US-03, RNF-04, RNF-07 | 4 | 23 (`5/23`) |
 | **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 22 (`0/22`) |
 
 ---
@@ -184,11 +184,11 @@
 
 ### Epica 4.1 — Motore Prenotazioni & Prevenzione Double Booking (ACID)
 *Riferimento: RF-05, UC-05, US-03 (AC-US03-01, AC-US03-06), RNF-03, RNF-04*
-- [ ] `docs(epic-4.1): redige intent.md, spec.md e oas3.yaml per flusso prenotazioni flash (1-30 giorni)`
-- [ ] `test(bookings): scrive test Jest unitari e concorrenti su Replica Set (red) per durata 1-30gg e anti double-booking`
-- [ ] `feat(bookings): implementa BookingService con controllo date disponibili e sovrapposizioni in transazione Mongoose con scrittura concorrente su risorsa condivisa (documento locale) e nuova verifica prima della conferma`
-- [ ] `feat(bookings): implementa POST /api/v1/bookings, GET /api/v1/bookings/my, richieste inizialmente non confermate e politiche di annullamento`
-- [ ] `feat(bookings): implementa vista prenotazioni ricevute per il Proprietario (GET /api/v1/landlord/bookings)`
+- [x] `docs(epic-4.1): redige intent.md, spec.md e oas3.yaml per flusso prenotazioni flash (1-30 giorni)`
+- [x] `test(bookings): scrive test Jest unitari e concorrenti su Replica Set (red) per durata 1-30gg e anti double-booking`
+- [x] `feat(bookings): implementa BookingService con controllo date disponibili e sovrapposizioni in transazione Mongoose con scrittura concorrente su risorsa condivisa (documento locale) e nuova verifica prima della conferma`
+- [x] `feat(bookings): implementa POST /api/v1/bookings, GET /api/v1/bookings/my, richieste inizialmente non confermate e politiche di annullamento`
+- [x] `feat(bookings): implementa vista prenotazioni ricevute per il Proprietario (GET /api/v1/landlord/bookings)`
 
 ### Epica 4.2 — Gateway Pagamenti Simulato & Motore Split-Fee
 *Riferimento: RF-09, RF-10, UC-05, US-03 (AC-US03-02..05), RNF-07*
