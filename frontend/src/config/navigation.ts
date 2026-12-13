@@ -110,6 +110,17 @@ export function getNavigationSections(
     });
   }
 
+  if (hasRole("PUBLIC_ENTITY")) {
+    sections.push({
+      id: "municipality",
+      label: "Comune di Trento",
+      icon: "bi-bar-chart-line",
+      to: "/municipality/dashboard",
+      matchPrefixes: ["/municipality"],
+      items: []
+    });
+  }
+
   if (hasRole("ADMIN")) {
     sections.push({
       id: "admin",

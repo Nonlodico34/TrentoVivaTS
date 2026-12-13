@@ -3,6 +3,7 @@ import { roleNavigationGuard } from "@/router/roleGuard";
 import AccountSettingsPage from "@/views/AccountSettingsPage.vue";
 import AddSpacePage from "@/views/AddSpacePage.vue";
 import AdminSpaceValidationPage from "@/views/AdminSpaceValidationPage.vue";
+import MunicipalityDashboardPage from "@/views/MunicipalityDashboardPage.vue";
 import EditSpacePage from "@/views/EditSpacePage.vue";
 import EventDetailPage from "@/views/EventDetailPage.vue";
 import ExploreListPage from "@/views/ExploreListPage.vue";
@@ -129,6 +130,15 @@ const router = createRouter({
       name: "landlord-bookings",
       component: LandlordBookingsPage,
       meta: { requiresAuth: true, allowedRoles: ["LANDLORD"] }
+    },
+
+    // Municipality read-only analytics workspace
+    {
+      path: "/municipality/dashboard",
+      alias: ["/municipality"],
+      name: "municipality-dashboard",
+      component: MunicipalityDashboardPage,
+      meta: { requiresAuth: true, allowedRoles: ["PUBLIC_ENTITY", "ADMIN"] }
     },
 
     // Admin validation workspace

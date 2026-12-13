@@ -418,3 +418,47 @@ export interface CreateBookingReviewPayload {
   rating: number;
   comment: string;
 }
+
+export interface MunicipalityKpis {
+  totalApprovedSpaces: number;
+  reactivatedSpacesCount: number;
+  occupancyRatePercent: number;
+  activeOrScheduledPopupsCount: number;
+  totalBookedDays: number;
+  averageBookingDurationDays: number;
+}
+
+export interface DistrictAnalyticsItem {
+  district: string;
+  approvedSpaces: number;
+  reactivatedSpaces: number;
+  popupsCount: number;
+  bookedDays: number;
+}
+
+export interface TimelineAnalyticsItem {
+  period: string;
+  bookingsCount: number;
+  popupsCount: number;
+  bookedDays: number;
+}
+
+export interface PopupDensityPoint {
+  lat: number;
+  lng: number;
+  district: string;
+  category: string;
+  title: string;
+}
+
+export interface MunicipalityDashboardResponse {
+  filters: {
+    from: string;
+    to: string;
+    district: string | null;
+  };
+  kpis: MunicipalityKpis;
+  byDistrict: DistrictAnalyticsItem[];
+  timeline: TimelineAnalyticsItem[];
+  popupDensityPoints: PopupDensityPoint[];
+}

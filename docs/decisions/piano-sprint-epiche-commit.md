@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17), Sprint 2 (21/21), Sprint 3 (18/18), Sprint 3.5 (10/10), Sprint 4 (23/23) + Epiche 5.1-5.3 (12/12) completati (`116/120` commit)** -> **Sprint 5 — Epica 5.4: Cruscotto Analitico Anonimizzato per Ente Pubblico (Comune di Trento)** (prossimo step)
+- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17), Sprint 2 (21/21), Sprint 3 (18/18), Sprint 3.5 (10/10), Sprint 4 (23/23) + Sprint 5 (16/16) completati — Tutte le epiche in perimetro implementate (RF-07 escluso)**
 
 **Nota di perimetro:** RF-07 (Gamification / check-in QR / badge) resta escluso come da `AGENTS.md`; di conseguenza `RF-12` esclude `AC-US06-02` (heatmap check-in) e metriche di afflusso gamification. `RF-11` (`UC-08`) è incluso come ricevuta/resoconto fiscale annuale scaricabile dal Proprietario per il commercialista (Modello 730 / sgravi comunali TARI-IMU).
 
@@ -22,7 +22,7 @@
 | **Sprint 2** | Autenticazione, RBAC, profili utente e conformità GDPR | RF-01, RF-02, RNF-05 | 4 | 21 (`21/21`) |
 | **Sprint 3** | Gestione locali (Proprietario), notifiche e validazione (Amministratore) | RF-03, UC-03, UC-04, US-02, US-05 | 3 | 18 (`18/18`) |
 | **Sprint 4** | Affitti flash (1–30 gg), prevenzione double-booking, split-fee e contratto simulato | RF-05, RF-09, RF-10, UC-05, US-03, RNF-04, RNF-07 | 4 | 23 (`23/23`) |
-| **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 19 (`12/19`) |
+| **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 16 (`16/16`) |
 
 ---
 
@@ -248,10 +248,10 @@
 
 ### Epica 5.4 — Cruscotto Analitico Anonimizzato per Ente Pubblico (Comune di Trento)
 *Riferimento: RF-12 (parziale), UC-09, US-06 (AC-US06-01, AC-US06-03..05), MU-Fig.4, RNF-05*
-- [ ] `docs(epic-5.4): redige intent.md, spec.md e oas3.yaml per analytics in sola lettura ruolo PUBLIC_ENTITY`
-- [ ] `test(analytics): scrive test (red) per aggregazione KPI senza esposizione PII (GDPR) e blocco scrittura`
-- [ ] `feat(analytics): implementa AnalyticsService (locali riattivati e indice occupazione nel periodo selezionato AC-US06-01, densità pop-up per via/zona e andamento temporale; esclude metriche check-in non disponibili)`
-- [ ] `feat(analytics): espone GET /api/v1/municipality/dashboard e GET /api/v1/municipality/dashboard/export con filtri temporali e per zona/via`
-- [ ] `feat(ui-municipality): implementa MunicipalityDashboardPage con grafici KPI e andamento temporale, mappa densità pop-up (non heatmap check-in) ed export dati aggregati, con filtro periodo`
-- [ ] `test(e2e-full): esegue regression test sui requisiti in perimetro (RF-01..RF-06, RF-08..RF-12 parziale); verifica filtri, export e accesso esclusivo Ente Pubblico`
-- [ ] `docs(release): compila matrice finale di tracciabilità D1 V1.6 <-> Spec <-> Test <-> Codice e chiude DoD Sprint 5`
+- [x] `docs(epic-5.4): redige intent.md, spec.md e oas3.yaml per analytics in sola lettura ruolo PUBLIC_ENTITY`
+- [x] `test(analytics): scrive test (red) per aggregazione KPI senza esposizione PII (GDPR) e blocco scrittura`
+- [x] `feat(analytics): implementa AnalyticsService (locali riattivati e indice occupazione nel periodo selezionato AC-US06-01, densità pop-up per via/zona e andamento temporale; esclude metriche check-in non disponibili)`
+- [x] `feat(analytics): espone GET /api/v1/municipality/dashboard e GET /api/v1/municipality/dashboard/export con filtri temporali e per zona/via`
+- [x] `feat(ui-municipality): implementa MunicipalityDashboardPage con grafici KPI e andamento temporale, mappa densità pop-up (non heatmap check-in) ed export dati aggregati, con filtro periodo`
+- [x] `test(e2e-full): esegue regression test sui requisiti in perimetro (RF-01..RF-06, RF-08..RF-12 parziale); verifica filtri, export e accesso esclusivo Ente Pubblico`
+- [x] `docs(release): compila matrice finale di tracciabilità D1 V1.6 <-> Spec <-> Test <-> Codice e chiude DoD Sprint 5`
