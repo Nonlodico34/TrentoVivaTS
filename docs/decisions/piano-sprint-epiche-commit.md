@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17), Sprint 2 (21/21), Sprint 3 (18/18), Sprint 3.5 (10/10) + Epica 4.1 (5/5) completati (`86/116` commit)** -> **Sprint 4 — Epica 4.2: Gateway Pagamenti Simulato & Motore Split-Fee** (prossimo step)
+- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17), Sprint 2 (21/21), Sprint 3 (18/18), Sprint 3.5 (10/10) + Epica 4.1 (5/5) + Epica 4.2 (5/5) completati (`91/116` commit)** -> **Sprint 4 — Epica 4.3: Generazione Contratti HTML/PDF & Accettazione Simulata** (prossimo step)
 
 **Nota di perimetro:** RF-07 (Gamification / check-in QR / badge) resta escluso come da `AGENTS.md`; di conseguenza `RF-12` esclude `AC-US06-02` (heatmap check-in) e metriche di afflusso gamification. `RF-11` (`UC-08`) è incluso come ricevuta/resoconto fiscale annuale scaricabile dal Proprietario per il commercialista (Modello 730 / sgravi comunali TARI-IMU).
 
@@ -21,7 +21,7 @@
 | **Sprint 1** | Esplorazione pubblica eventi; catalogo locali in dev, riservato ai Creatori a regime | RF-01 (guest), RF-04, RF-06, RNF-02, RNF-06 | 3 | 17 (`17/17`) |
 | **Sprint 2** | Autenticazione, RBAC, profili utente e conformità GDPR | RF-01, RF-02, RNF-05 | 4 | 21 (`21/21`) |
 | **Sprint 3** | Gestione locali (Proprietario), notifiche e validazione (Amministratore) | RF-03, UC-03, UC-04, US-02, US-05 | 3 | 18 (`18/18`) |
-| **Sprint 4** | Affitti flash (1–30 gg), prevenzione double-booking, split-fee e contratto simulato | RF-05, RF-09, RF-10, UC-05, US-03, RNF-04, RNF-07 | 4 | 23 (`5/23`) |
+| **Sprint 4** | Affitti flash (1–30 gg), prevenzione double-booking, split-fee e contratto simulato | RF-05, RF-09, RF-10, UC-05, US-03, RNF-04, RNF-07 | 4 | 23 (`10/23`) |
 | **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 22 (`0/22`) |
 
 ---
@@ -192,11 +192,11 @@
 
 ### Epica 4.2 — Gateway Pagamenti Simulato & Motore Split-Fee
 *Riferimento: RF-09, RF-10, UC-05, US-03 (AC-US03-02..05), RNF-07*
-- [ ] `docs(epic-4.2): redige spec.md e oas3.yaml per calcolo commissioni e checkout simulato senza dati finanziari reali`
-- [ ] `test(payments): scrive test unitari (red) per calcolo exact-decimal split fee (+10% Creatore, -5% Proprietario)`
-- [ ] `feat(payments): implementa modello transazione, FeeCalculatorService e simulatore PaymentGateway (esiti PAID / FAILED / TIMEOUT)`
-- [ ] `feat(payments): implementa POST /api/v1/payments/checkout solo dopo accettazione contratto; registra esito, importi, quota piattaforma e receiptId (no dati carta); conferma atomica e idempotente solo con pagamento riuscito e date ancora disponibili`
-- [ ] `feat(payments): mantiene non confermata la prenotazione se pagamento fallito/scaduto e annulla gli effetti del pagamento simulato se le date diventano indisponibili (UC-05 Eccezione 4)`
+- [x] `docs(epic-4.2): redige spec.md e oas3.yaml per calcolo commissioni e checkout simulato senza dati finanziari reali`
+- [x] `test(payments): scrive test unitari (red) per calcolo exact-decimal split fee (+10% Creatore, -5% Proprietario)`
+- [x] `feat(payments): implementa modello transazione, FeeCalculatorService e simulatore PaymentGateway (esiti PAID / FAILED / TIMEOUT)`
+- [x] `feat(payments): implementa POST /api/v1/payments/checkout solo dopo accettazione contratto; registra esito, importi, quota piattaforma e receiptId (no dati carta); conferma atomica e idempotente solo con pagamento riuscito e date ancora disponibili`
+- [x] `feat(payments): mantiene non confermata la prenotazione se pagamento fallito/scaduto e annulla gli effetti del pagamento simulato se le date diventano indisponibili (UC-05 Eccezione 4)`
 
 ### Epica 4.3 — Generazione Contratti HTML/PDF & Accettazione Simulata
 *Riferimento: RF-05, UC-05 (Estensione 1), US-03 (AC-US03-03, AC-US03-04)*
