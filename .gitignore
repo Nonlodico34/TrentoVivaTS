@@ -25,3 +25,6 @@ Thumbs.db
 !.vscode/extensions.json
 
 backend/uploads/
+
+# Local PowerShell dev & deploy scripts
+*.ps1
