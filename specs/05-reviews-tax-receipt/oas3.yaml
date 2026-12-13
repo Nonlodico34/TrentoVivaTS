@@ -1,0 +1,27 @@
+openapi: 3.0.3
+info:
+  title: TrentoViva Reviews & Tax Receipt 730 API (Epica 5.3)
+  version: 1.0.0
+paths:
+  /api/v1/bookings/{id}/reviews:
+    get:
+      summary: Elenca le recensioni della prenotazione
+      responses:
+        "200": { description: Lista recensioni prenotazione }
+    post:
+      summary: Invia una recensione reciproca alla controparte di una prenotazione conclusa
+      responses:
+        "201": { description: Recensione registrata }
+        "403": { description: Utente non parte del contratto }
+        "409": { description: Prenotazione non ancora conclusa o recensione gia inviata }
+  /api/v1/users/{id}/reviews:
+    get:
+      summary: Elenca le recensioni pubbliche ricevute da un utente
+      responses:
+        "200": { description: Lista recensioni utente }
+  /api/v1/bookings/{id}/tax-receipt.pdf:
+    get:
+      summary: Scarica la ricevuta fiscale PDF (Modello 730) per il Proprietario
+      responses:
+        "200": { description: File PDF ricevuta fiscale }
+        "403": { description: Accesso consentito solo al Proprietario della prenotazione }
