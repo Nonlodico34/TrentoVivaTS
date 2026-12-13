@@ -18,4 +18,8 @@ export const publicUserIdParamsSchema = z.object({
   id: z.string().regex(/^[0-9a-fA-F]{24}$/, "id utente non valido")
 });
 
+export const favoriteEventIdParamsSchema = z.object({
+  eventId: z.string().regex(/^[0-9a-fA-F]{24}$/, "eventId non valido")
+});
+
 export type UpdateMyProfileBodyInput = z.infer<typeof updateMyProfileBodySchema>;

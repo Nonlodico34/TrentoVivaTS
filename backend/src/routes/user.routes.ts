@@ -3,6 +3,7 @@ import { UserController } from "../controllers/user.controller";
 import { authenticateJwt } from "../middlewares/authenticateJwt";
 import { validateRequest } from "../middlewares/validateRequest";
 import {
+  favoriteEventIdParamsSchema,
   publicUserIdParamsSchema,
   updateMyProfileBodySchema
 } from "../validators/user.validator";
@@ -19,6 +20,20 @@ export function createUserRouter(): Router {
     controller.updateMe
   );
   router.delete("/me", authenticateJwt, controller.deleteMe);
+
+  router.get("/me/favorites", authenticateJwt, controller.listMyFavorites);
+  router.post(
+    "/me/favorites/:eventId",
+    authenticateJwt,
+    validateRequest({ params: favoriteEventIdParamsSchema }),
+    controller.addMyFavorite
+  );
+  router.delete(
+    "/me/favorites/:eventId",
+    authenticateJwt,
+    validateRequest({ params: favoriteEventIdParamsSchema }),
+    controller.removeMyFavorite
+  );
 
   router.get(
     "/:id/public",

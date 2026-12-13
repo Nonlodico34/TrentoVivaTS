@@ -48,12 +48,13 @@ describe("Epica 5.2 - Preferiti & Motore Consigli Personalizzati", () => {
       landlordId: landlord!._id,
       title: "Spazio Test Consigli",
       description: "Locale in centro Trento per test raccomandazioni",
+      category: "Negozio",
       address: "Via Belenzani 10, Trento",
       district: "Centro Storico",
       location: { type: "Point", coordinates: [11.1215, 46.0682] },
-      sizeSqm: 55,
-      dailyPriceEur: 120,
-      status: SpaceStatus.APPROVED
+      areaSqm: 55,
+      dailyRateEur: 120,
+      status: SpaceStatus.FREE
     });
 
     const startDate = dayOffsetDate(1);
@@ -67,8 +68,7 @@ describe("Epica 5.2 - Preferiti & Motore Consigli Personalizzati", () => {
       endDate,
       durationDays: 6,
       status: BookingStatus.CONFIRMED,
-      pricing: { dailyPriceEur: 120, subtotalEur: 720, platformFeeRate: 0.1, platformFeeEur: 72, totalCreatorEur: 792, netLandlordEur: 648 },
-      contract: { acceptedByCreator: true },
+      fees: { baseRentEur: 720, creatorFeeEur: 72, landlordFeeEur: 36, totalChargedToCreatorEur: 792, netPayoutToLandlordEur: 684 },
       payment: { status: PaymentStatus.PAID }
     });
 
@@ -80,8 +80,7 @@ describe("Epica 5.2 - Preferiti & Motore Consigli Personalizzati", () => {
       endDate,
       durationDays: 6,
       status: BookingStatus.CONFIRMED,
-      pricing: { dailyPriceEur: 120, subtotalEur: 720, platformFeeRate: 0.1, platformFeeEur: 72, totalCreatorEur: 792, netLandlordEur: 648 },
-      contract: { acceptedByCreator: true },
+      fees: { baseRentEur: 720, creatorFeeEur: 72, landlordFeeEur: 36, totalChargedToCreatorEur: 792, netPayoutToLandlordEur: 684 },
       payment: { status: PaymentStatus.PAID }
     });
 

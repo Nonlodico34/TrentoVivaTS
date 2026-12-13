@@ -2,11 +2,14 @@ import { Types } from "mongoose";
 import { UserRole } from "../constants/roles";
 import { BookingStatus } from "../constants/statuses";
 import { ApiError } from "../errors/ApiError";
+import { ErrorCode } from "../errors/errorCodes";
 import { BookingModel } from "../models/Booking.model";
 import { ReviewModel } from "../models/Review.model";
 import { IUser, UserModel } from "../models/User.model";
+import { EventRepository } from "../repositories/event.repository";
 import { UpdateMyProfileBodyInput } from "../validators/user.validator";
 import { AuthenticatedUserSummary } from "./auth.service";
+import { EventSummaryDto, mapEventRecordToSummaryDto } from "./event.service";
 
 const RESTRICTED_ROLES: ReadonlySet<UserRole> = new Set([
   UserRole.ADMIN,
@@ -27,8 +30,14 @@ export interface PublicUserProfile {
   memberSince: string;
 }
 
+export interface UserSummaryWithFavorites extends AuthenticatedUserSummary {
+  favoriteEventIds: string[];
+}
+
 export class UserService {
-  private toUserSummary(user: IUser): AuthenticatedUserSummary {
+  constructor(private readonly eventRepository: EventRepository = new EventRepository()) {}
+
+  private toUserSummary(user: IUser): UserSummaryWithFavorites {
     const rawRoles = Array.isArray(user.roles) ? user.roles : [];
     const effectiveRoles = Array.from(new Set<UserRole>([user.role, ...rawRoles]));
     return {
@@ -43,11 +52,12 @@ export class UserService {
       organizationName: user.organizationName,
       vatOrTaxCode: user.vatOrTaxCode,
       preferredCategories: user.preferredCategories ?? [],
+      favoriteEventIds: (user.favoriteEventIds ?? []).map((id) => id.toString()),
       createdAt: user.createdAt.toISOString()
     };
   }
 
-  async getMyProfile(userId: string): Promise<AuthenticatedUserSummary> {
+  async getMyProfile(userId: string): Promise<UserSummaryWithFavorites> {
     const user = await UserModel.findById(userId).exec();
     if (!user || user.isAnonymized) {
       throw ApiError.unauthorized("Account non trovato o disattivato");
@@ -58,7 +68,7 @@ export class UserService {
   async updateMyProfile(
     userId: string,
     input: UpdateMyProfileBodyInput
-  ): Promise<AuthenticatedUserSummary> {
+  ): Promise<UserSummaryWithFavorites> {
     const user = await UserModel.findById(userId).exec();
     if (!user || user.isAnonymized) {
       throw ApiError.unauthorized("Account non trovato o disattivato");
@@ -106,7 +116,7 @@ export class UserService {
     if (input.organizationName !== undefined) user.organizationName = input.organizationName;
     if (input.vatOrTaxCode !== undefined) user.vatOrTaxCode = input.vatOrTaxCode.toUpperCase();
     if (input.preferredCategories !== undefined) {
-      user.preferredCategories = input.preferredCategories;
+      user.preferredCategories = Array.from(new Set(input.preferredCategories.map((c) => c.trim()).filter(Boolean)));
     }
 
     user.roles = currentRoles;
@@ -121,6 +131,57 @@ export class UserService {
 
     await user.save();
     return this.toUserSummary(user);
+  }
+
+  async addFavoriteEvent(userId: string, eventId: string): Promise<{ favoriteEventIds: string[] }> {
+    const existingEvent = await this.eventRepository.findPublicEventById(eventId);
+    if (!existingEvent) {
+      throw new ApiError(404, ErrorCode.EVENT_NOT_FOUND, "Evento o pop-up store non trovato");
+    }
+    const updated = await UserModel.findOneAndUpdate(
+      { _id: new Types.ObjectId(userId), isAnonymized: false },
+      { $addToSet: { favoriteEventIds: new Types.ObjectId(eventId) } },
+      { new: true }
+    ).exec();
+    if (!updated) {
+      throw ApiError.unauthorized("Account non trovato o disattivato");
+    }
+    return {
+      favoriteEventIds: (updated.favoriteEventIds ?? []).map((id) => id.toString())
+    };
+  }
+
+  async removeFavoriteEvent(userId: string, eventId: string): Promise<{ favoriteEventIds: string[] }> {
+    const updated = await UserModel.findOneAndUpdate(
+      { _id: new Types.ObjectId(userId), isAnonymized: false },
+      { $pull: { favoriteEventIds: new Types.ObjectId(eventId) } },
+      { new: true }
+    ).exec();
+    if (!updated) {
+      throw ApiError.unauthorized("Account non trovato o disattivato");
+    }
+    return {
+      favoriteEventIds: (updated.favoriteEventIds ?? []).map((id) => id.toString())
+    };
+  }
+
+  async listFavoriteEvents(userId: string): Promise<{ data: EventSummaryDto[]; favoriteEventIds: string[] }> {
+    const user = await UserModel.findById(userId).exec();
+    if (!user || user.isAnonymized) {
+      throw ApiError.unauthorized("Account non trovato o disattivato");
+    }
+    const ids = (user.favoriteEventIds ?? []).map((id) => id.toString());
+    const records = await Promise.all(ids.map((id) => this.eventRepository.findPublicEventById(id)));
+    const data: EventSummaryDto[] = [];
+    for (const rec of records) {
+      if (rec) {
+        data.push(mapEventRecordToSummaryDto(rec));
+      }
+    }
+    return {
+      data,
+      favoriteEventIds: ids
+    };
   }
 
   async deleteMyAccountGdpr(userId: string): Promise<{ message: string }> {
@@ -138,7 +199,7 @@ export class UserService {
 
     if (activeCommitments > 0) {
       throw ApiError.conflict(
-        "Impossibile eliminare l'account mentre sono presenti prenotazioni confermate attive o future"
+        "Impossibile eliminare l\x27account mentre sono presenti prenotazioni confermate attive o future"
       );
     }
 

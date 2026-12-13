@@ -18,6 +18,20 @@ export class EventController {
     }
   };
 
+  getRecommendedEvents = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const startNs = process.hrtime.bigint();
+    try {
+      const rawLimit = Number(req.query.limit ?? 12);
+      const limit = Number.isFinite(rawLimit) && rawLimit >= 1 && rawLimit <= 50 ? Math.floor(rawLimit) : 12;
+      const result = await this.eventService.getRecommendedEvents(req.authUser?.userId, limit);
+      const elapsedMs = Number(process.hrtime.bigint() - startNs) / 1_000_000;
+      res.setHeader("X-Response-Time-Ms", elapsedMs.toFixed(2));
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
   getEventById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const startNs = process.hrtime.bigint();
     try {

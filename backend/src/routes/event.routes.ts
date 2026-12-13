@@ -2,6 +2,7 @@ import { NextFunction, Request, Response, Router } from "express";
 import { z, ZodError } from "zod";
 import { EventController } from "../controllers/event.controller";
 import { ApiError } from "../errors/ApiError";
+import { optionalJwt } from "../middlewares/authenticateJwt";
 import { validateRequest } from "../middlewares/validateRequest";
 import { EventSearchCriteria } from "../repositories/event.repository";
 
@@ -111,6 +112,7 @@ export function createEventRouter(
   const router = Router();
 
   router.get("/", validateListEventsQuery, controller.listEvents);
+  router.get("/recommended", optionalJwt, controller.getRecommendedEvents);
   router.get(
     "/:id",
     validateRequest({ params: eventIdParamsSchema }),

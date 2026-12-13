@@ -35,6 +35,39 @@ export class UserController {
     }
   };
 
+  listMyFavorites = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const result = await this.userService.listFavoriteEvents(req.authUser!.userId!);
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  addMyFavorite = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const result = await this.userService.addFavoriteEvent(
+        req.authUser!.userId!,
+        String(req.params.eventId)
+      );
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  removeMyFavorite = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const result = await this.userService.removeFavoriteEvent(
+        req.authUser!.userId!,
+        String(req.params.eventId)
+      );
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
   getPublicProfile = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const profile = await this.userService.getPublicProfile(String(req.params.id));
