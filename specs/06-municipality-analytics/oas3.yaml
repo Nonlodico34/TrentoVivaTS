@@ -1,0 +1,48 @@
+openapi: 3.0.3
+info:
+  title: Trento Viva API — Municipality Analytics (Epica 5.4)
+  version: 1.0.0
+paths:
+  /api/v1/municipality/dashboard:
+    get:
+      summary: Restituisce KPI aggregati e anonimizzati di rigenerazione urbana per Ente Pubblico
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: from
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          schema: { type: string, format: date }
+        - in: query
+          name: district
+          schema: { type: string }
+      responses:
+        "200":
+          description: Cruscotto analitico anonimizzato
+        "403":
+          description: Accesso riservato a PUBLIC_ENTITY o ADMIN
+  /api/v1/municipality/dashboard/export:
+    get:
+      summary: Esporta in CSV o JSON i KPI territoriali aggregati per il Comune di Trento
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: format
+          schema: { type: string, enum: [csv, json], default: csv }
+        - in: query
+          name: from
+          schema: { type: string, format: date }
+        - in: query
+          name: to
+          schema: { type: string, format: date }
+        - in: query
+          name: district
+          schema: { type: string }
+      responses:
+        "200":
+          description: File CSV o JSON anonimizzato
+        "403":
+          description: Accesso riservato a PUBLIC_ENTITY o ADMIN
