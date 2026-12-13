@@ -1768,46 +1768,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-  /api/v1/bookings/{id}/contract:
-    get:
-      tags:
-        - Contracts
-      summary: Consulta (e genera se assente) il contratto simulato associato alla prenotazione
-      operationId: getBookingContract
-      security:
-        - BearerAuth: []
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            pattern: ^[0-9a-fA-F]{24}$
-      responses:
-        "200":
-          description: Contratto simulato della prenotazione
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BookingContractDetail"
-        "401":
-          description: Non autenticato
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "403":
-          description: Non autorizzato a consultare il contratto
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "404":
-          description: Prenotazione non trovata
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/bookings/{id}/accept:
     post:
       tags:
@@ -1836,12 +1796,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AcceptContractResponse"
-        "401":
-          description: Non autenticato
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Solo il Creatore titolare può accettare o rifiutare il contratto
           content:
@@ -1855,7 +1809,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
-          description: Stato prenotazione non valido per l'accettazione o conflitto date sopravvenuto
+          description: Stato prenotazione non valido o conflitto date sopravvenuto
           content:
             application/json:
               schema:
@@ -1901,12 +1855,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "404":
-          description: Prenotazione non trovata
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/bookings/{id}/receipt/download:
     get:
       tags:
@@ -1942,18 +1890,6 @@ paths:
             text/html:
               schema:
                 type: string
-        "403":
-          description: Accesso negato
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
-        "404":
-          description: Prenotazione non trovata
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Pagamento non ancora effettuato
           content:
