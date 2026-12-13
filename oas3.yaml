@@ -1496,16 +1496,227 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/bookings:
+    post:
+      tags:
+        - Bookings
+      summary: Crea una richiesta di prenotazione flash (1-30 giorni) con controllo atomico anti double-booking
+      operationId: createBookingRequest
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingRequest"
+      responses:
+        "201":
+          description: Richiesta di prenotazione creata in stato iniziale non confermato (PENDING_SIGNATURE)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingDetail"
+        "400":
+          description: Date non valide o durata fuori dall'intervallo 1-30 giorni
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Ruolo CREATOR richiesto o tentativo di prenotare un proprio locale
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Locale non trovato o non pubblicato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Conflitto date (DOUBLE_BOOKING)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/bookings/my:
+    get:
+      tags:
+        - Bookings
+      summary: Elenca le prenotazioni effettuate dal Creatore autenticato
+      operationId: listMyCreatorBookings
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Lista prenotazioni del Creatore
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/BookingDetail"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Ruolo CREATOR richiesto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/bookings/{id}:
+    get:
+      tags:
+        - Bookings
+      summary: Dettaglio di una singola prenotazione (Creatore titolare, Proprietario del locale o Admin)
+      operationId: getBookingById
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{24}$
+      responses:
+        "200":
+          description: Dettaglio completo della prenotazione
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingDetail"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Non autorizzato a consultare la prenotazione
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Prenotazione non trovata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/bookings/{id}/cancel:
+    post:
+      tags:
+        - Bookings
+      summary: Annulla una prenotazione secondo le politiche di cancellazione (prima dell'inizio affitto)
+      operationId: cancelBooking
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[0-9a-fA-F]{24}$
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  maxLength: 500
+      responses:
+        "200":
+          description: Prenotazione annullata con aggiornamento stato e calendario
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BookingDetail"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Non autorizzato ad annullare la prenotazione
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Prenotazione non trovata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Prenotazione non più annullabile (già iniziata, completata o annullata)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/landlord/bookings:
+    get:
+      tags:
+        - Bookings
+      summary: Elenca le prenotazioni ricevute sui locali del Proprietario autenticato
+      operationId: listLandlordBookings
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Lista prenotazioni ricevute dal Proprietario
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/BookingDetail"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Ruolo LANDLORD richiesto
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   securitySchemes:
     BearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
-    DevRoleHeader:
-      type: apiKey
-      in: header
-      name: X-Dev-Role
   schemas:
     RootStatusResponse:
       type: object
@@ -2408,3 +2619,165 @@ components:
         unreadCount:
           type: integer
           minimum: 0
+    CreateBookingRequest:
+      type: object
+      required:
+        - spaceId
+        - startDate
+        - endDate
+      properties:
+        spaceId:
+          type: string
+          pattern: ^[0-9a-fA-F]{24}$
+          example: "661000000000000000000001"
+        startDate:
+          type: string
+          format: date
+          example: 2026-12-20
+        endDate:
+          type: string
+          format: date
+          example: 2026-12-24
+    FeeBreakdown:
+      type: object
+      required:
+        - baseRentEur
+        - creatorFeeEur
+        - landlordFeeEur
+        - totalChargedToCreatorEur
+        - netPayoutToLandlordEur
+        - platformRevenueEur
+      properties:
+        baseRentEur:
+          type: number
+          example: 475
+        creatorFeeEur:
+          type: number
+          example: 47.5
+        landlordFeeEur:
+          type: number
+          example: 23.75
+        totalChargedToCreatorEur:
+          type: number
+          example: 522.5
+        netPayoutToLandlordEur:
+          type: number
+          example: 451.25
+        platformRevenueEur:
+          type: number
+          example: 71.25
+    PaymentRecordSummary:
+      type: object
+      required:
+        - status
+        - provider
+      properties:
+        status:
+          $ref: "#/components/schemas/PaymentStatus"
+        receiptId:
+          type: string
+          nullable: true
+        provider:
+          type: string
+          example: SIMULATED_PCI_GATEWAY
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+    BookingSpaceRef:
+      type: object
+      required:
+        - id
+        - title
+        - address
+        - district
+        - dailyRateEur
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        address:
+          type: string
+        district:
+          type: string
+        dailyRateEur:
+          type: number
+        coverPhotoUrl:
+          type: string
+          nullable: true
+    BookingUserRef:
+      type: object
+      required:
+        - id
+        - fullName
+      properties:
+        id:
+          type: string
+        fullName:
+          type: string
+        organizationName:
+          type: string
+          nullable: true
+    BookingDetail:
+      type: object
+      required:
+        - id
+        - spaceId
+        - creatorId
+        - landlordId
+        - startDate
+        - endDate
+        - durationDays
+        - fees
+        - payment
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+        spaceId:
+          type: string
+        creatorId:
+          type: string
+        landlordId:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        durationDays:
+          type: integer
+          minimum: 1
+          maximum: 30
+        fees:
+          $ref: "#/components/schemas/FeeBreakdown"
+        payment:
+          $ref: "#/components/schemas/PaymentRecordSummary"
+        status:
+          $ref: "#/components/schemas/BookingStatus"
+        cancellationReason:
+          type: string
+          nullable: true
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+        space:
+          $ref: "#/components/schemas/BookingSpaceRef"
+          nullable: true
+        creator:
+          $ref: "#/components/schemas/BookingUserRef"
+          nullable: true
+        landlord:
+          $ref: "#/components/schemas/BookingUserRef"
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
