@@ -1,0 +1,371 @@
+import mongoose from "mongoose";
+import { UserRole } from "../constants/roles";
+import { BookingStatus, PaymentStatus } from "../constants/statuses";
+import { ApiError } from "../errors/ApiError";
+import {
+  BookingModel,
+  ContractModel,
+  IBooking,
+  IContract,
+  ISpace,
+  IUser,
+  SpaceModel,
+  UserModel
+} from "../models";
+import { BookingDetailDto, BookingService } from "./booking.service";
+import {
+  ContractTemplateData,
+  DocumentRendererService,
+  ReceiptTemplateData
+} from "./documentRenderer.service";
+
+export interface BookingContractDto {
+  id: string;
+  bookingId: string;
+  contractNumber: string;
+  renderedHtml: string;
+  isSigned: boolean;
+  signedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AcceptContractResultDto {
+  booking: BookingDetailDto;
+  contract: BookingContractDto;
+}
+
+function mapContractToDto(contract: IContract): BookingContractDto {
+  return {
+    id: contract._id.toString(),
+    bookingId: contract.bookingId.toString(),
+    contractNumber: contract.contractNumber,
+    renderedHtml: contract.renderedHtml,
+    isSigned: contract.isSigned,
+    ...(contract.signedAt ? { signedAt: contract.signedAt.toISOString() } : {}),
+    createdAt: contract.createdAt.toISOString(),
+    updatedAt: contract.updatedAt.toISOString()
+  };
+}
+
+export class ContractService {
+  constructor(
+    private readonly bookingService: BookingService = new BookingService(),
+    private readonly renderer: DocumentRendererService = new DocumentRendererService()
+  ) {}
+
+  private async loadBookingContext(bookingId: string): Promise<{
+    booking: IBooking;
+    space: ISpace;
+    creator: IUser;
+    landlord: IUser;
+  }> {
+    const booking = await BookingModel.findById(bookingId).exec();
+    if (!booking) {
+      throw ApiError.notFound("Prenotazione non trovata");
+    }
+
+    const [space, creator, landlord] = await Promise.all([
+      SpaceModel.findById(booking.spaceId).exec(),
+      UserModel.findById(booking.creatorId).exec(),
+      UserModel.findById(booking.landlordId).exec()
+    ]);
+
+    if (!space || !creator || !landlord) {
+      throw ApiError.notFound("Dati collegati alla prenotazione (locale o utenti) non trovati");
+    }
+
+    return { booking, space, creator, landlord };
+  }
+
+  private assertCanViewBooking(
+    booking: IBooking,
+    requester: { userId: string; roles: UserRole[] }
+  ): void {
+    const isCreator = booking.creatorId.toString() === requester.userId;
+    const isLandlord = booking.landlordId.toString() === requester.userId;
+    const isAdmin = requester.roles.includes(UserRole.ADMIN);
+
+    if (!isCreator && !isLandlord && !isAdmin) {
+      throw ApiError.forbidden("Non sei autorizzato ad accedere ai documenti di questa prenotazione");
+    }
+  }
+
+  private buildContractTemplateData(
+    booking: IBooking,
+    space: ISpace,
+    creator: IUser,
+    landlord: IUser,
+    contractNumber: string,
+    isSigned: boolean,
+    signedAt?: Date
+  ): ContractTemplateData {
+    return {
+      contractNumber,
+      bookingId: booking._id.toString(),
+      spaceTitle: space.title,
+      spaceAddress: space.address,
+      spaceDistrict: space.district,
+      creatorName: creator.fullName,
+      creatorOrganization: creator.organizationName,
+      landlordName: landlord.fullName,
+      landlordOrganization: landlord.organizationName,
+      startDate: new Date(booking.startDate).toISOString().slice(0, 10),
+      endDate: new Date(booking.endDate).toISOString().slice(0, 10),
+      durationDays: booking.durationDays,
+      baseRentEur: booking.fees.baseRentEur,
+      creatorFeeEur: booking.fees.creatorFeeEur,
+      landlordFeeEur: booking.fees.landlordFeeEur,
+      totalChargedToCreatorEur: booking.fees.totalChargedToCreatorEur,
+      netPayoutToLandlordEur: booking.fees.netPayoutToLandlordEur,
+      isSigned,
+      ...(signedAt ? { signedAt: signedAt.toISOString() } : {})
+    };
+  }
+
+  async getOrCreateContractForBooking(
+    bookingId: string,
+    requester: { userId: string; roles: UserRole[] }
+  ): Promise<BookingContractDto> {
+    const { booking, space, creator, landlord } = await this.loadBookingContext(bookingId);
+    this.assertCanViewBooking(booking, requester);
+
+    let contract = await ContractModel.findOne({ bookingId: booking._id }).exec();
+    if (!contract) {
+      const year = new Date().getUTCFullYear();
+      const contractNumber = `TV-CTR-${year}-${booking._id.toString().slice(-6).toUpperCase()}`;
+      const templateData = this.buildContractTemplateData(
+        booking,
+        space,
+        creator,
+        landlord,
+        contractNumber,
+        false
+      );
+      const renderedHtml = this.renderer.renderContractHtml(templateData);
+
+      contract = await ContractModel.create({
+        bookingId: booking._id,
+        contractNumber,
+        renderedHtml,
+        isSigned: false
+      });
+    }
+
+    return mapContractToDto(contract);
+  }
+
+  async acceptOrRejectContract(
+    bookingId: string,
+    requester: { userId: string; roles: UserRole[]; ipAddress?: string },
+    input: { accepted?: boolean; rejectionReason?: string }
+  ): Promise<AcceptContractResultDto> {
+    const { booking, space, creator, landlord } = await this.loadBookingContext(bookingId);
+
+    if (booking.creatorId.toString() !== requester.userId) {
+      throw ApiError.forbidden("Solo il Creatore titolare può accettare o rifiutare il contratto");
+    }
+
+    const accepted = input.accepted ?? true;
+
+    // Assicura esistenza contratto
+    let contract = await ContractModel.findOne({ bookingId: booking._id }).exec();
+    if (!contract) {
+      const year = new Date().getUTCFullYear();
+      const contractNumber = `TV-CTR-${year}-${booking._id.toString().slice(-6).toUpperCase()}`;
+      const initialHtml = this.renderer.renderContractHtml(
+        this.buildContractTemplateData(booking, space, creator, landlord, contractNumber, false)
+      );
+      contract = await ContractModel.create({
+        bookingId: booking._id,
+        contractNumber,
+        renderedHtml: initialHtml,
+        isSigned: false
+      });
+    }
+
+    // Ramo Rifiuto del contratto da parte del Creatore (AC-US03-04)
+    if (!accepted) {
+      if (
+        booking.status === BookingStatus.CONFIRMED ||
+        booking.status === BookingStatus.ACTIVE ||
+        booking.status === BookingStatus.COMPLETED
+      ) {
+        throw ApiError.conflict(
+          `Impossibile rifiutare il contratto per una prenotazione in stato ${booking.status}`
+        );
+      }
+
+      if (booking.status !== BookingStatus.CANCELLED) {
+        booking.status = BookingStatus.CANCELLED;
+        booking.cancelledAt = new Date();
+        booking.cancellationReason =
+          input.rejectionReason?.trim() || "Contratto simulato rifiutato dal Creatore";
+        await booking.save();
+      }
+
+      const bookingDto = await this.bookingService.getBookingByIdForUser(bookingId, {
+        userId: requester.userId,
+        roles: requester.roles
+      });
+
+      return {
+        booking: bookingDto,
+        contract: mapContractToDto(contract)
+      };
+    }
+
+    // Idempotenza se già firmato e in attesa di pagamento
+    if (contract.isSigned && booking.status === BookingStatus.PENDING_PAYMENT) {
+      const bookingDto = await this.bookingService.getBookingByIdForUser(bookingId, {
+        userId: requester.userId,
+        roles: requester.roles
+      });
+      return {
+        booking: bookingDto,
+        contract: mapContractToDto(contract)
+      };
+    }
+
+    if (booking.status !== BookingStatus.PENDING_SIGNATURE) {
+      throw ApiError.conflict(
+        `Il contratto non può essere accettato quando la prenotazione è in stato ${booking.status}`
+      );
+    }
+
+    const session = await mongoose.startSession();
+    try {
+      await session.withTransaction(async () => {
+        const bookingInTx = await BookingModel.findById(booking._id).session(session).exec();
+        const contractInTx = await ContractModel.findById(contract!._id).session(session).exec();
+        if (!bookingInTx || !contractInTx) {
+          throw ApiError.notFound("Prenotazione o contratto non trovato");
+        }
+
+        // Verifica che le date siano ancora disponibili prima di abilitare il checkout
+        await this.bookingService.assertSpaceAvailabilityForConfirmation(bookingInTx, session);
+
+        const signedAt = new Date();
+        contractInTx.isSigned = true;
+        contractInTx.signedAt = signedAt;
+        if (requester.ipAddress) {
+          contractInTx.signerIp = requester.ipAddress;
+        }
+        contractInTx.renderedHtml = this.renderer.renderContractHtml(
+          this.buildContractTemplateData(
+            bookingInTx,
+            space,
+            creator,
+            landlord,
+            contractInTx.contractNumber,
+            true,
+            signedAt
+          )
+        );
+        await contractInTx.save({ session });
+
+        bookingInTx.status = BookingStatus.PENDING_PAYMENT;
+        await bookingInTx.save({ session });
+      });
+    } finally {
+      await session.endSession();
+    }
+
+    const [updatedBookingDto, updatedContract] = await Promise.all([
+      this.bookingService.getBookingByIdForUser(bookingId, {
+        userId: requester.userId,
+        roles: requester.roles
+      }),
+      ContractModel.findOne({ bookingId: booking._id }).exec()
+    ]);
+
+    return {
+      booking: updatedBookingDto,
+      contract: mapContractToDto(updatedContract ?? contract)
+    };
+  }
+
+  async downloadContractDocument(
+    bookingId: string,
+    requester: { userId: string; roles: UserRole[] },
+    format: "pdf" | "html"
+  ): Promise<{ contentType: string; filename: string; content: Buffer | string }> {
+    const { booking, space, creator, landlord } = await this.loadBookingContext(bookingId);
+    this.assertCanViewBooking(booking, requester);
+
+    const contractDto = await this.getOrCreateContractForBooking(bookingId, requester);
+    const templateData = this.buildContractTemplateData(
+      booking,
+      space,
+      creator,
+      landlord,
+      contractDto.contractNumber,
+      contractDto.isSigned,
+      contractDto.signedAt ? new Date(contractDto.signedAt) : undefined
+    );
+
+    if (format === "html") {
+      return {
+        contentType: "text/html; charset=utf-8",
+        filename: `${contractDto.contractNumber}.html`,
+        content: this.renderer.renderContractHtml(templateData)
+      };
+    }
+
+    return {
+      contentType: "application/pdf",
+      filename: `${contractDto.contractNumber}.pdf`,
+      content: this.renderer.renderContractPdf(templateData)
+    };
+  }
+
+  async downloadReceiptDocument(
+    bookingId: string,
+    requester: { userId: string; roles: UserRole[] },
+    format: "pdf" | "html"
+  ): Promise<{ contentType: string; filename: string; content: Buffer | string }> {
+    const { booking, space, creator, landlord } = await this.loadBookingContext(bookingId);
+    this.assertCanViewBooking(booking, requester);
+
+    if (booking.payment.status !== PaymentStatus.PAID || !booking.payment.receiptId) {
+      throw ApiError.conflict(
+        "La ricevuta di pagamento è disponibile esclusivamente dopo il completamento del pagamento"
+      );
+    }
+
+    const contract = await ContractModel.findOne({ bookingId: booking._id }).exec();
+    const receiptData: ReceiptTemplateData = {
+      receiptId: booking.payment.receiptId,
+      bookingId: booking._id.toString(),
+      contractNumber: contract?.contractNumber,
+      spaceTitle: space.title,
+      spaceAddress: space.address,
+      creatorName: creator.fullName,
+      landlordName: landlord.fullName,
+      startDate: new Date(booking.startDate).toISOString().slice(0, 10),
+      endDate: new Date(booking.endDate).toISOString().slice(0, 10),
+      durationDays: booking.durationDays,
+      baseRentEur: booking.fees.baseRentEur,
+      creatorFeeEur: booking.fees.creatorFeeEur,
+      landlordFeeEur: booking.fees.landlordFeeEur,
+      totalChargedToCreatorEur: booking.fees.totalChargedToCreatorEur,
+      netPayoutToLandlordEur: booking.fees.netPayoutToLandlordEur,
+      provider: booking.payment.provider,
+      paidAt: (booking.payment.paidAt ?? booking.updatedAt).toISOString()
+    };
+
+    if (format === "html") {
+      return {
+        contentType: "text/html; charset=utf-8",
+        filename: `${booking.payment.receiptId}.html`,
+        content: this.renderer.renderReceiptHtml(receiptData)
+      };
+    }
+
+    return {
+      contentType: "application/pdf",
+      filename: `${booking.payment.receiptId}.pdf`,
+      content: this.renderer.renderReceiptPdf(receiptData)
+    };
+  }
+}
