@@ -1711,6 +1711,63 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/payments/checkout:
+    post:
+      tags:
+        - Payments
+      summary: Esegue il checkout simulato (senza dati carta reali) dopo l'accettazione del contratto
+      operationId: checkoutSimulatedPayment
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulatedCheckoutRequest"
+      responses:
+        "200":
+          description: Pagamento simulato riuscito e prenotazione confermata atomicamente (CONFIRMED)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentCheckoutResponse"
+        "400":
+          description: Parametri non validi o presenza vietata di dati carta reali (RNF-07)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "402":
+          description: Pagamento simulato fallito o scaduto (FAILED / TIMEOUT); prenotazione non confermata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Non autorizzato (solo Creatore titolare della prenotazione)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Prenotazione non trovata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Contratto non ancora accettato o date diventate indisponibili con annullamento effetti pagamento (DOUBLE_BOOKING)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   securitySchemes:
     BearerAuth:
@@ -2781,3 +2838,69 @@ components:
         updatedAt:
           type: string
           format: date-time
+    SimulatedCheckoutRequest:
+      type: object
+      required:
+        - bookingId
+      additionalProperties: false
+      properties:
+        bookingId:
+          type: string
+          pattern: ^[0-9a-fA-F]{24}$
+          example: "662000000000000000000001"
+        simulatedOutcome:
+          type: string
+          enum:
+            - PAID
+            - FAILED
+            - TIMEOUT
+          default: PAID
+        idempotencyKey:
+          type: string
+          minLength: 4
+          maxLength: 100
+          example: chk-662000000000000000000001-01
+    PaymentTransactionSummary:
+      type: object
+      required:
+        - id
+        - bookingId
+        - status
+        - provider
+        - fees
+        - createdAt
+      properties:
+        id:
+          type: string
+        bookingId:
+          type: string
+        status:
+          $ref: "#/components/schemas/PaymentStatus"
+        receiptId:
+          type: string
+          nullable: true
+        provider:
+          type: string
+          example: SIMULATED_PCI_GATEWAY
+        failureReason:
+          type: string
+          nullable: true
+        fees:
+          $ref: "#/components/schemas/FeeBreakdown"
+        processedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    PaymentCheckoutResponse:
+      type: object
+      required:
+        - booking
+        - transaction
+      properties:
+        booking:
+          $ref: "#/components/schemas/BookingDetail"
+        transaction:
+          $ref: "#/components/schemas/PaymentTransactionSummary"
