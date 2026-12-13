@@ -1,13 +1,23 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
-import { useRouter } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
+import { httpClient } from "@/services/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
 import { useExploreStore } from "@/stores/explore.store";
-import type { UserRole } from "@/types/api.types";
+import type { EventSummary, FavoriteEventsResponse, UserRole } from "@/types/api.types";
 
 const authStore = useAuthStore();
 const exploreStore = useExploreStore();
 const router = useRouter();
+
+const availableCategories = [
+  "Design & Artigianato",
+  "Moda & Accessori",
+  "Enogastronomia Locale",
+  "Arte & Fotografia",
+  "Tecnologia & Innovazione",
+  "Cultura & Editoria"
+];
 
 const fullName = ref<string>("");
 const phone = ref<string>("");
@@ -15,6 +25,8 @@ const avatarUrl = ref<string>("");
 const bio = ref<string>("");
 const organizationName = ref<string>("");
 const vatOrTaxCode = ref<string>("");
+const selectedCategories = ref<string[]>([]);
+const favoriteEvents = ref<EventSummary[]>([]);
 const addCreator = ref<boolean>(false);
 const addLandlord = ref<boolean>(false);
 
@@ -29,13 +41,37 @@ function syncFormFromUser(): void {
   bio.value = authStore.user.bio ?? "";
   organizationName.value = authStore.user.organizationName ?? "";
   vatOrTaxCode.value = authStore.user.vatOrTaxCode ?? "";
+  selectedCategories.value = [...(authStore.user.preferredCategories ?? [])];
   addCreator.value = false;
   addLandlord.value = false;
+}
+
+function toggleCategory(category: string): void {
+  if (selectedCategories.value.includes(category)) {
+    selectedCategories.value = selectedCategories.value.filter((c) => c !== category);
+  } else {
+    selectedCategories.value = [...selectedCategories.value, category];
+  }
+}
+
+async function loadFavorites(): Promise<void> {
+  try {
+    const resp = await httpClient.get<FavoriteEventsResponse>("/api/v1/users/me/favorites");
+    favoriteEvents.value = resp.data;
+  } catch {
+    favoriteEvents.value = [];
+  }
+}
+
+async function handleRemoveFavorite(eventId: string): Promise<void> {
+  await authStore.toggleFavoriteEvent(eventId);
+  await loadFavorites();
 }
 
 onMounted(async () => {
   await authStore.fetchMe();
   syncFormFromUser();
+  await loadFavorites();
 });
 
 async function handleSaveProfile(): Promise<void> {
@@ -57,12 +93,13 @@ async function handleSaveProfile(): Promise<void> {
       ? { organizationName: organizationName.value.trim() }
       : {}),
     ...(vatOrTaxCode.value.trim() ? { vatOrTaxCode: vatOrTaxCode.value.trim() } : {}),
+    preferredCategories: selectedCategories.value,
     ...(rolesToAdd.length > 0 ? { addRoles: rolesToAdd } : {})
   });
 
   syncFormFromUser();
   await exploreStore.fetchExploreData();
-  successMessage.value = "Profilo e ruoli aggiornati con successo.";
+  successMessage.value = "Profilo, interessi e ruoli aggiornati con successo.";
 }
 
 async function handleDeleteGdpr(): Promise<void> {
@@ -153,6 +190,25 @@ async function handleDeleteGdpr(): Promise<void> {
           ></textarea>
         </div>
 
+        <div class="bg-light border rounded-4 p-3 p-md-4" data-testid="preferred-categories-box">
+          <h2 class="h6 fw-bold mb-1">Categorie Pop-Up Preferite (Consigli Personalizzati)</h2>
+          <p class="small text-secondary mb-2">
+            Seleziona i temi che ti interessano per ricevere consigli prioritari in catalogo.
+          </p>
+          <div class="d-flex flex-wrap gap-2">
+            <button
+              v-for="cat in availableCategories"
+              :key="cat"
+              type="button"
+              class="btn btn-sm rounded-pill"
+              :class="selectedCategories.includes(cat) ? 'btn-primary' : 'btn-outline-secondary'"
+              @click="toggleCategory(cat)"
+            >
+              {{ selectedCategories.includes(cat) ? "✓ " : "+ " }}{{ cat }}
+            </button>
+          </div>
+        </div>
+
         <div
           v-if="!authStore.hasRole('CREATOR') || !authStore.hasRole('LANDLORD')"
           id="roles"
@@ -196,16 +252,44 @@ async function handleDeleteGdpr(): Promise<void> {
 
       <hr class="my-4" />
 
+      <section class="mb-4" data-testid="saved-favorites-section">
+        <h2 class="h6 fw-bold mb-2">
+          <i class="bi bi-heart-fill text-danger me-1" aria-hidden="true" />
+          I Miei Pop-Up Store Preferiti ({{ favoriteEvents.length }})
+        </h2>
+        <p v-if="favoriteEvents.length === 0" class="small text-secondary mb-0">
+          Non hai ancora salvato alcun evento. Esplora la mappa o il catalogo per aggiungerli!
+        </p>
+        <div v-else class="d-flex flex-column gap-2">
+          <div
+            v-for="fav in favoriteEvents"
+            :key="fav.id"
+            class="bg-light border rounded-3 p-3 d-flex flex-wrap justify-content-between align-items-center gap-2"
+          >
+            <div>
+              <div class="fw-bold">{{ fav.title }}</div>
+              <div class="small text-secondary">{{ fav.category }} • {{ fav.address }} ({{ fav.startDate }} -> {{ fav.endDate }})</div>
+            </div>
+            <div class="d-flex gap-2">
+              <RouterLink :to="`/events/${fav.id}`" class="btn btn-sm btn-outline-primary">Apri</RouterLink>
+              <button type="button" class="btn btn-sm btn-outline-danger" @click="handleRemoveFavorite(fav.id)">Rimuovi</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <hr class="my-4" />
+
       <section
         class="bg-danger-subtle border border-danger-subtle rounded-4 p-3 p-md-4"
-        aria-label="Diritto all'oblio GDPR"
+        aria-label="Diritto all\x27oblio GDPR"
       >
         <h2 class="h6 fw-bold text-danger mb-1">
           <i class="bi bi-shield-exclamation me-1" aria-hidden="true" />
-          Diritto all'Oblio & Cancellazione Account (GDPR)
+          Diritto all\x27Oblio & Cancellazione Account (GDPR)
         </h2>
         <p class="small text-danger-emphasis mb-3">
-          L'eliminazione rimuove irreversibilmente tutti i tuoi dati personali identificativi
+          L\x27eliminazione rimuove irreversibilmente tutti i tuoi dati personali identificativi
           (email, nome, telefono, codice fiscale), mantenendo anonimizzati gli eventuali
           contratti storici già conclusi.
         </p>

@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17), Sprint 2 (21/21), Sprint 3 (18/18), Sprint 3.5 (10/10), Sprint 4 (23/23) + Epica 5.1 (4/4) completati (`108/116` commit)** -> **Sprint 5 — Epica 5.2: Preferiti & Motore Consigli Personalizzati (Cittadino)** (in corso)
+- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17), Sprint 2 (21/21), Sprint 3 (18/18), Sprint 3.5 (10/10), Sprint 4 (23/23) + Epiche 5.1-5.2 (8/8) completati (`112/116` commit)** -> **Sprint 5 — Epica 5.3: Recensioni Reciproche & Ricevuta Fiscale 730 (PDF)** (prossimo step)
 
 **Nota di perimetro:** RF-07 (Gamification / check-in QR / badge) resta escluso come da `AGENTS.md`; di conseguenza `RF-12` esclude `AC-US06-02` (heatmap check-in) e metriche di afflusso gamification. `RF-11` (`UC-08`) è incluso come ricevuta/resoconto fiscale annuale scaricabile dal Proprietario per il commercialista (Modello 730 / sgravi comunali TARI-IMU).
 
@@ -22,7 +22,7 @@
 | **Sprint 2** | Autenticazione, RBAC, profili utente e conformità GDPR | RF-01, RF-02, RNF-05 | 4 | 21 (`21/21`) |
 | **Sprint 3** | Gestione locali (Proprietario), notifiche e validazione (Amministratore) | RF-03, UC-03, UC-04, US-02, US-05 | 3 | 18 (`18/18`) |
 | **Sprint 4** | Affitti flash (1–30 gg), prevenzione double-booking, split-fee e contratto simulato | RF-05, RF-09, RF-10, UC-05, US-03, RNF-04, RNF-07 | 4 | 23 (`23/23`) |
-| **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 22 (`4/22`) |
+| **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 22 (`8/22`) |
 
 ---
 
@@ -231,7 +231,7 @@
 
 ### Epica 5.2 — Preferiti & Motore Consigli Personalizzati (Cittadino)
 *Riferimento: RF-06, UC-02 (Estensioni 1 e 2), US-01 (AC-US01-04)*
-- [ ] `docs(epic-5.2): redige spec.md e oas3.yaml per salvataggio preferiti e suggerimenti eventi`
+- [x] `docs(epic-5.2): redige spec.md e oas3.yaml per salvataggio preferiti e suggerimenti eventi`
 - [ ] `test(citizen-events): scrive test (red) per salvataggio, consultazione e rimozione preferiti, isolamento per utente e ranking raccomandazioni per categoria/preferenze`
 - [ ] `feat(citizen-events): implementa persistenza preferiti univoci per utente/evento e POST/DELETE /api/v1/users/me/favorites/:eventId e GET /api/v1/users/me/favorites`
 - [ ] `feat(recommendations): implementa RecommendationService basato su categorie preferite e interazioni salvate`

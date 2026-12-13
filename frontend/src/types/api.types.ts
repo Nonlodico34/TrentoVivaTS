@@ -259,6 +259,7 @@ export interface AuthenticatedUserSummary {
   organizationName?: string;
   vatOrTaxCode?: string;
   preferredCategories: string[];
+  favoriteEventIds?: string[];
   createdAt: string;
 }
 
@@ -383,4 +384,18 @@ export interface PaymentTransactionDetail {
 export interface PaymentCheckoutResponse {
   booking: BookingDetail;
   transaction: PaymentTransactionDetail;
+}
+
+export interface FavoriteEventsResponse {
+  data: EventSummary[];
+  favoriteEventIds: string[];
+}
+
+export interface RecommendedEventsResponse {
+  data: EventSummary[];
+  meta: {
+    totalItems: number;
+    personalized: boolean;
+    matchedCategories: string[];
+  };
 }

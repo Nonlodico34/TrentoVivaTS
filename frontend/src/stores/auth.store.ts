@@ -52,6 +52,29 @@ export const useAuthStore = defineStore("auth", () => {
 
   const canExploreSpaces = computed<boolean>(() => activeRoles.value.includes("CREATOR"));
 
+  const favoriteEventIds = computed<string[]>(() => {
+    if (!user.value || !Array.isArray(user.value.favoriteEventIds)) return [];
+    return user.value.favoriteEventIds;
+  });
+
+  function isFavoriteEvent(eventId: string): boolean {
+    return favoriteEventIds.value.includes(eventId);
+  }
+
+  async function toggleFavoriteEvent(eventId: string): Promise<boolean> {
+    if (!user.value || !accessToken.value) return false;
+    const alreadyFav = isFavoriteEvent(eventId);
+    const endpoint = "/api/v1/users/me/favorites/" + eventId;
+    const response = alreadyFav
+      ? await httpClient.delete<{ favoriteEventIds: string[] }>(endpoint)
+      : await httpClient.post<{ favoriteEventIds: string[] }>(endpoint, {});
+    persistUser({
+      ...user.value,
+      favoriteEventIds: response.favoriteEventIds
+    });
+    return !alreadyFav;
+  }
+
   function hasRole(role: UserRole): boolean {
     return activeRoles.value.includes(role);
   }
@@ -275,6 +298,9 @@ export const useAuthStore = defineStore("auth", () => {
     isAuthenticated,
     activeRoles,
     canExploreSpaces,
+    favoriteEventIds,
+    isFavoriteEvent,
+    toggleFavoriteEvent,
     hasRole,
     hasAnyRole,
     login,

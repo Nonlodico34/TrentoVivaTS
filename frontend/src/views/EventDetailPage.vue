@@ -3,13 +3,21 @@ import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import TrentoMap from "@/components/map/TrentoMap.vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
+import { useAuthStore } from "@/stores/auth.store";
 import type { EventDetail, MapPinItem } from "@/types/api.types";
 
 const route = useRoute();
+const authStore = useAuthStore();
 
 const eventItem = ref<EventDetail | null>(null);
 const loading = ref<boolean>(true);
+const togglingFavorite = ref<boolean>(false);
 const errorMessage = ref<string | null>(null);
+
+const isFavorite = computed<boolean>(() => {
+  if (!eventItem.value) return false;
+  return authStore.isFavoriteEvent(eventItem.value.id);
+});
 
 const singlePin = computed<MapPinItem[]>(() => {
   if (!eventItem.value) return [];
@@ -34,6 +42,16 @@ const singlePin = computed<MapPinItem[]>(() => {
   ];
 });
 
+async function handleToggleFavorite(): Promise<void> {
+  if (!eventItem.value || !authStore.isAuthenticated || togglingFavorite.value) return;
+  togglingFavorite.value = true;
+  try {
+    await authStore.toggleFavoriteEvent(eventItem.value.id);
+  } finally {
+    togglingFavorite.value = false;
+  }
+}
+
 async function loadEventDetail(): Promise<void> {
   const eventId = String(route.params.id ?? "");
   loading.value = true;
@@ -46,7 +64,7 @@ async function loadEventDetail(): Promise<void> {
     if (err instanceof HttpClientError) {
       errorMessage.value = err.message;
     } else {
-      errorMessage.value = "Errore durante il caricamento della scheda dell'evento.";
+      errorMessage.value = "Errore durante il caricamento della scheda dell\x27evento.";
     }
   } finally {
     loading.value = false;
@@ -117,13 +135,35 @@ watch(
           </p>
         </div>
 
-        <div class="bg-primary-subtle border border-primary-subtle rounded-3 px-4 py-3 text-end">
-          <div class="small text-uppercase fw-semibold text-primary">Orari di apertura</div>
-          <div class="fs-5 fw-bold text-dark" data-testid="event-opening-hours">
-            {{ eventItem.openingHours }}
-          </div>
-          <div class="small text-secondary">
-            {{ eventItem.startDate }} → {{ eventItem.endDate }}
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <button
+            v-if="authStore.isAuthenticated"
+            type="button"
+            class="btn rounded-pill px-3 fw-semibold"
+            :class="isFavorite ? 'btn-danger' : 'btn-outline-danger'"
+            :disabled="togglingFavorite"
+            data-testid="toggle-favorite-btn"
+            @click="handleToggleFavorite"
+          >
+            <i class="bi me-1" :class="isFavorite ? 'bi-heart-fill' : 'bi-heart'" aria-hidden="true" />
+            {{ isFavorite ? "Nei preferiti" : "Salva nei preferiti" }}
+          </button>
+          <RouterLink
+            v-else
+            to="/login"
+            class="btn btn-outline-secondary rounded-pill px-3 small"
+          >
+            <i class="bi bi-heart me-1" aria-hidden="true" /> Accedi per salvare
+          </RouterLink>
+
+          <div class="bg-primary-subtle border border-primary-subtle rounded-3 px-4 py-3 text-end">
+            <div class="small text-uppercase fw-semibold text-primary">Orari di apertura</div>
+            <div class="fs-5 fw-bold text-dark" data-testid="event-opening-hours">
+              {{ eventItem.openingHours }}
+            </div>
+            <div class="small text-secondary">
+              {{ eventItem.startDate }} → {{ eventItem.endDate }}
+            </div>
           </div>
         </div>
       </header>
@@ -139,7 +179,7 @@ watch(
 
       <div class="row g-4 mt-2">
         <section class="col-12 col-lg-7">
-          <h2 class="h5 fw-bold">Informazioni sull'iniziativa</h2>
+          <h2 class="h5 fw-bold">Informazioni sull\x27iniziativa</h2>
           <p class="text-secondary lh-lg">{{ eventItem.description }}</p>
 
           <h3 class="h6 fw-bold mt-4">Dove trovarci</h3>
