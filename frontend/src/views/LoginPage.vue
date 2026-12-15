@@ -1,9 +1,38 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { onBeforeUnmount, onMounted, ref } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import LogoTrentoViva from "@/components/common/LogoTrentoViva.vue";
 import { useAuthStore } from "@/stores/auth.store";
 import { useExploreStore } from "@/stores/explore.store";
+
+interface GoogleCredentialResponse {
+  credential?: string;
+}
+
+interface GoogleAccountsIdApi {
+  initialize: (config: {
+    client_id: string;
+    callback: (response: GoogleCredentialResponse) => void;
+  }) => void;
+  renderButton: (
+    parent: HTMLElement,
+    options: {
+      theme?: string;
+      size?: string;
+      width?: number;
+      text?: string;
+      locale?: string;
+    }
+  ) => void;
+}
+
+interface WindowWithGoogle extends Window {
+  google?: {
+    accounts?: {
+      id?: GoogleAccountsIdApi;
+    };
+  };
+}
 
 const authStore = useAuthStore();
 const exploreStore = useExploreStore();
@@ -12,8 +41,10 @@ const route = useRoute();
 
 const email = ref<string>("");
 const password = ref<string>("");
-const googleTokenInput = ref<string>("");
-const showGoogleMockPanel = ref<boolean>(false);
+const googleButtonContainer = ref<HTMLElement | null>(null);
+const googleLoadError = ref<string | null>(null);
+const googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() ?? "";
+let gsiPollTimer: number | null = null;
 
 function getRedirectTarget(): string {
   const redirect = route.query.redirect;
@@ -26,29 +57,72 @@ async function handleLogin(): Promise<void> {
   await router.push(getRedirectTarget());
 }
 
-async function handleGoogleSignIn(): Promise<void> {
-  if (googleTokenInput.value.trim()) {
-    await authStore.loginWithGoogle(googleTokenInput.value.trim());
-    await exploreStore.fetchExploreData();
-    await router.push(getRedirectTarget());
-    return;
-  }
-
-  const demoEmail = email.value.trim() || "utente.google@trentoviva.it";
-  const payload = {
-    sub: `google-${demoEmail}`,
-    email: demoEmail,
-    email_verified: true,
-    name: demoEmail.split("@")[0]
-  };
-  const encoded = btoa(JSON.stringify(payload))
-    .replace(/=/g, "")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_");
-  await authStore.loginWithGoogle(`google-mock:${encoded}`);
+async function handleGoogleCredential(idToken: string): Promise<void> {
+  await authStore.loginWithGoogle(idToken);
   await exploreStore.fetchExploreData();
   await router.push(getRedirectTarget());
 }
+
+function initGoogleSignIn(): boolean {
+  const gWindow = window as WindowWithGoogle;
+  const googleId = gWindow.google?.accounts?.id;
+  if (!googleId || !googleButtonContainer.value || !googleClientId) {
+    return false;
+  }
+
+  googleButtonContainer.value.innerHTML = "";
+  googleId.initialize({
+    client_id: googleClientId,
+    callback: (response: GoogleCredentialResponse) => {
+      if (response.credential) {
+        void handleGoogleCredential(response.credential);
+      }
+    }
+  });
+
+  googleId.renderButton(googleButtonContainer.value, {
+    theme: "outline",
+    size: "large",
+    width: 350,
+    text: "continue_with",
+    locale: "it"
+  });
+  return true;
+}
+
+onMounted(() => {
+  if (!googleClientId) {
+    return;
+  }
+  if (initGoogleSignIn()) {
+    return;
+  }
+  let attempts = 0;
+  gsiPollTimer = window.setInterval(() => {
+    attempts += 1;
+    if (initGoogleSignIn()) {
+      if (gsiPollTimer !== null) {
+        window.clearInterval(gsiPollTimer);
+        gsiPollTimer = null;
+      }
+      return;
+    }
+    if (attempts >= 25) {
+      if (gsiPollTimer !== null) {
+        window.clearInterval(gsiPollTimer);
+        gsiPollTimer = null;
+      }
+      googleLoadError.value = "Impossibile caricare Google Identity Services. Verifica la connessione.";
+    }
+  }, 200);
+});
+
+onBeforeUnmount(() => {
+  if (gsiPollTimer !== null) {
+    window.clearInterval(gsiPollTimer);
+    gsiPollTimer = null;
+  }
+});
 </script>
 
 <template>
@@ -111,33 +185,14 @@ async function handleGoogleSignIn(): Promise<void> {
 
       <div class="text-center text-secondary small my-3">oppure</div>
 
-      <button
-        type="button"
-        class="btn btn-outline-secondary w-100 fw-semibold d-flex align-items-center justify-content-center gap-2 py-2"
-        data-testid="google-login-btn"
-        :disabled="authStore.loading"
-        @click="handleGoogleSignIn"
-      >
-        <i class="bi bi-google" aria-hidden="true" />
-        <span>Continua con Google</span>
-      </button>
-
-      <div class="mt-2 text-center">
-        <button
-          type="button"
-          class="btn btn-link btn-sm text-secondary text-decoration-none"
-          @click="showGoogleMockPanel = !showGoogleMockPanel"
-        >
-          {{ showGoogleMockPanel ? "Nascondi token Google" : "Inserisci ID Token Google" }}
-        </button>
-        <div v-if="showGoogleMockPanel" class="mt-2">
-          <input
-            v-model="googleTokenInput"
-            type="text"
-            class="form-control form-control-sm"
-            placeholder="Incolla Google ID Token (opzionale)"
-          />
+      <div v-if="googleClientId" class="d-flex flex-column align-items-center" data-testid="google-login-btn">
+        <div ref="googleButtonContainer" class="d-flex justify-content-center w-100" />
+        <div v-if="googleLoadError" class="text-danger small mt-2 text-center">
+          {{ googleLoadError }}
         </div>
+      </div>
+      <div v-else class="alert alert-light border small text-secondary text-center py-2 mb-0">
+        Accesso con Google non configurato (imposta <code>VITE_GOOGLE_CLIENT_ID</code> in <code>frontend/.env</code>).
       </div>
 
       <p class="text-center small text-secondary mt-4 mb-0">
