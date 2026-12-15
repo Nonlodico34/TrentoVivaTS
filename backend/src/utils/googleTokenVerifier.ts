@@ -1,5 +1,6 @@
 import { env } from "../config/env";
 import { ApiError } from "../errors/ApiError";
+import { ErrorCode } from "../errors/errorCodes";
 
 export interface VerifiedGoogleIdentity {
   googleSub: string;
@@ -16,23 +17,16 @@ interface GoogleTokenInfoResponse {
   name?: string;
   picture?: string;
   aud?: string;
+  iss?: string;
+  exp?: string | number;
 }
 
 export type GoogleTokenVerifierFn = (idToken: string) => Promise<VerifiedGoogleIdentity>;
 
-function decodeBase64UrlJson(segment: string): Record<string, unknown> | null {
-  try {
-    const padded = segment.replace(/-/g, "+").replace(/_/g, "/");
-    const padLen = (4 - (padded.length % 4)) % 4;
-    const raw = Buffer.from(padded + "=".repeat(padLen), "base64").toString("utf8");
-    const parsed = JSON.parse(raw) as unknown;
-    return typeof parsed === "object" && parsed !== null
-      ? (parsed as Record<string, unknown>)
-      : null;
-  } catch {
-    return null;
-  }
-}
+const VALID_GOOGLE_ISSUERS = new Set([
+  "accounts.google.com",
+  "https://accounts.google.com"
+]);
 
 export async function defaultVerifyGoogleIdToken(
   idToken: string
@@ -42,27 +36,13 @@ export async function defaultVerifyGoogleIdToken(
     throw ApiError.unauthorized("ID token Google mancante");
   }
 
-  // Supporto deterministico per ambienti non-production (es. token mock "google-mock:<base64url-json>")
-  if (env.nodeEnv !== "production" && trimmed.startsWith("google-mock:")) {
-    const encodedPayload = trimmed.slice("google-mock:".length);
-    const payload = decodeBase64UrlJson(encodedPayload);
-    if (!payload || typeof payload.sub !== "string" || typeof payload.email !== "string") {
-      throw ApiError.unauthorized("ID token Google di test non valido");
-    }
-    const emailVerified = payload.email_verified !== false;
-    if (!emailVerified) {
-      throw ApiError.unauthorized("Email Google non verificata");
-    }
-    return {
-      googleSub: payload.sub,
-      email: payload.email.trim().toLowerCase(),
-      emailVerified: true,
-      fullName:
-        typeof payload.name === "string" && payload.name.trim().length >= 2
-          ? payload.name.trim()
-          : payload.email.split("@")[0],
-      avatarUrl: typeof payload.picture === "string" ? payload.picture : undefined
-    };
+  const configuredClientId = (process.env.GOOGLE_CLIENT_ID ?? env.googleClientId ?? "").trim();
+  if (!configuredClientId) {
+    throw new ApiError(
+      503,
+      ErrorCode.INTERNAL_SERVER_ERROR,
+      "Google OAuth non configurato sul server (GOOGLE_CLIENT_ID mancante)"
+    );
   }
 
   let response: Response;
@@ -85,8 +65,19 @@ export async function defaultVerifyGoogleIdToken(
     throw ApiError.unauthorized("Profilo Google incompleto o email non verificata");
   }
 
-  if (env.googleClientId && data.aud && data.aud !== env.googleClientId) {
+  if (!data.aud || data.aud !== configuredClientId) {
     throw ApiError.unauthorized("Audience del token Google non corrispondente");
+  }
+
+  if (data.iss && !VALID_GOOGLE_ISSUERS.has(data.iss)) {
+    throw ApiError.unauthorized("Issuer del token Google non valido");
+  }
+
+  if (data.exp !== undefined) {
+    const expSeconds = Number(data.exp);
+    if (Number.isFinite(expSeconds) && expSeconds * 1000 <= Date.now()) {
+      throw ApiError.unauthorized("ID token Google scaduto");
+    }
   }
 
   return {
