@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0 (15/15), Sprint 1 (17/17), Sprint 2 (21/21), Sprint 3 (18/18), Sprint 3.5 (10/10), Sprint 4 (23/23) + Sprint 5 (16/16) completati — Tutte le epiche in perimetro implementate (RF-07 escluso)**
+- **Stato Avanzamento:** **Sprint 0–5 completati — Sprint 6 (Integrazioni Reali & Estensioni Post-MVP) Epica 6.1 completata (4/4)**
 
 **Nota di perimetro:** RF-07 (Gamification / check-in QR / badge) resta escluso come da `AGENTS.md`; di conseguenza `RF-12` esclude `AC-US06-02` (heatmap check-in) e metriche di afflusso gamification. `RF-11` (`UC-08`) è incluso come ricevuta/resoconto fiscale annuale scaricabile dal Proprietario per il commercialista (Modello 730 / sgravi comunali TARI-IMU).
 
@@ -23,6 +23,7 @@
 | **Sprint 3** | Gestione locali (Proprietario), notifiche e validazione (Amministratore) | RF-03, UC-03, UC-04, US-02, US-05 | 3 | 18 (`18/18`) |
 | **Sprint 4** | Affitti flash (1–30 gg), prevenzione double-booking, split-fee e contratto simulato | RF-05, RF-09, RF-10, UC-05, US-03, RNF-04, RNF-07 | 4 | 23 (`23/23`) |
 | **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 16 (`16/16`) |
+| **Sprint 6** | Integrazioni reali (Google OAuth2 senza mock) e estensioni post-MVP | RF-01, RNF-05 | 1+ | 4 (`4/4`) |
 
 ---
 
@@ -255,3 +256,15 @@
 - [x] `feat(ui-municipality): implementa MunicipalityDashboardPage con grafici KPI e andamento temporale, mappa densità pop-up (non heatmap check-in) ed export dati aggregati, con filtro periodo`
 - [x] `test(e2e-full): esegue regression test sui requisiti in perimetro (RF-01..RF-06, RF-08..RF-12 parziale); verifica filtri, export e accesso esclusivo Ente Pubblico`
 - [x] `docs(release): compila matrice finale di tracciabilità D1 V1.6 <-> Spec <-> Test <-> Codice e chiude DoD Sprint 5`
+
+---
+
+## Sprint 6 — Integrazioni Reali & Estensioni Post-MVP
+**Sprint Goal:** Sostituire i meccanismi mock residui con integrazioni reali pronte per la demo/produzione (a partire da Google OAuth2 via Google Identity Services + verifica reale lato server) e raccogliere le estensioni post-MVP concordate dal team.
+
+### Epica 6.1 — Google OAuth2 Reale (GIS Frontend + Verifica Server senza Mock)
+*Riferimento: RF-01, UC-01, RNF-05*
+- [x] `feat(auth): rimuove supporto google-mock dal backend e rende obbligatoria la verifica reale dell'ID token Google con controllo audience (GOOGLE_CLIENT_ID)`
+- [x] `feat(ui-auth): integra Google Identity Services (GIS) in LoginPage con pulsante ufficiale Google e rimuove il pannello/fallback mock`
+- [x] `test(auth): aggiorna i test Jest su Google OAuth2 con mock di fetch/verifier iniettato nei test senza backdoor google-mock in produzione/dev`
+- [x] `docs(sprint-6): aggiorna .env.example (VITE_GOOGLE_CLIENT_ID / GOOGLE_CLIENT_ID) e documenta la configurazione Google Cloud OAuth`
