@@ -12,43 +12,56 @@ import {
   stopInMemoryReplicaSet
 } from "./helpers/dbTestHelper";
 
-function encodeMockGoogleToken(payload: Record<string, unknown>): string {
-  const b64 = Buffer.from(JSON.stringify(payload), "utf8")
-    .toString("base64")
-    .replace(/=/g, "")
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_");
-  return `google-mock:${b64}`;
+const TEST_GOOGLE_CLIENT_ID = "1234567890-testclient.apps.googleusercontent.com";
+
+function mockGoogleTokenInfoResponse(payload: Record<string, unknown>, ok = true): void {
+  jest.spyOn(global, "fetch").mockResolvedValueOnce({
+    ok,
+    status: ok ? 200 : 400,
+    json: async () => payload
+  } as unknown as Response);
 }
 
-describe("Epica 2.2 — Social Login Google OAuth2 & Middleware RBAC", () => {
+describe("Epica 2.2 / 6.1 — Social Login Google OAuth2 Reale & Middleware RBAC", () => {
   const app = createApp();
+  const originalGoogleClientId = process.env.GOOGLE_CLIENT_ID;
 
   beforeAll(async () => {
     await startInMemoryReplicaSet();
   });
 
   beforeEach(async () => {
+    process.env.GOOGLE_CLIENT_ID = TEST_GOOGLE_CLIENT_ID;
+    jest.restoreAllMocks();
     await clearInMemoryDatabase();
     await runDeterministicSeed();
   });
 
   afterAll(async () => {
+    jest.restoreAllMocks();
+    if (originalGoogleClientId === undefined) {
+      delete process.env.GOOGLE_CLIENT_ID;
+    } else {
+      process.env.GOOGLE_CLIENT_ID = originalGoogleClientId;
+    }
     await stopInMemoryReplicaSet();
   });
 
   it("esegue provisioning sicuro di un nuovo account tramite Google OAuth2 con ruolo base CITIZEN", async () => {
-    const idToken = encodeMockGoogleToken({
+    mockGoogleTokenInfoResponse({
       sub: "google-sub-999001",
       email: "luca.google@trentoviva.it",
-      email_verified: true,
+      email_verified: "true",
       name: "Luca Trentini",
-      picture: "https://example.com/avatar.png"
+      picture: "https://example.com/avatar.png",
+      aud: TEST_GOOGLE_CLIENT_ID,
+      iss: "https://accounts.google.com",
+      exp: Math.floor(Date.now() / 1000) + 3600
     });
 
     const res = await request(app)
       .post("/api/v1/auth/google")
-      .send({ idToken });
+      .send({ idToken: "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.valid.token" });
 
     expect(res.status).toBe(200);
     expect(res.body.accessToken).toEqual(expect.any(String));
@@ -60,24 +73,37 @@ describe("Epica 2.2 — Social Login Google OAuth2 & Middleware RBAC", () => {
     });
   });
 
-  it("impedisce l'autoassegnazione di ruoli istituzionali (ADMIN / PUBLIC_ENTITY) anche tramite Google OAuth2", async () => {
-    const idToken = encodeMockGoogleToken({
-      sub: "google-sub-999002",
-      email: "intruso@trentoviva.it",
+  it("rifiuta token con audience non corrispondente e non accetta più token google-mock", async () => {
+    mockGoogleTokenInfoResponse({
+      sub: "google-sub-wrong-aud",
+      email: "wrong.aud@trentoviva.it",
       email_verified: true,
-      name: "Intruso"
+      aud: "altro-client-id.apps.googleusercontent.com",
+      iss: "https://accounts.google.com"
     });
 
+    const wrongAudRes = await request(app)
+      .post("/api/v1/auth/google")
+      .send({ idToken: "eyJhbGciOiJSUzI1NiJ9.wrong.aud" });
+    expect(wrongAudRes.status).toBe(401);
+
+    mockGoogleTokenInfoResponse({ error_description: "Invalid Value" }, false);
+    const mockTokenRes = await request(app)
+      .post("/api/v1/auth/google")
+      .send({ idToken: "google-mock:eyJzdWIiOiIxMjMiLCJlbWFpbCI6ImFAYi5pdCJ9" });
+    expect(mockTokenRes.status).toBe(401);
+  });
+
+  it("impedisce l'autoassegnazione di ruoli istituzionali (ADMIN / PUBLIC_ENTITY) anche tramite Google OAuth2", async () => {
     const res = await request(app)
       .post("/api/v1/auth/google")
-      .send({ idToken, role: UserRole.ADMIN });
+      .send({ idToken: "eyJhbGciOiJSUzI1NiJ9.any.token", role: UserRole.ADMIN });
 
     expect(res.status).toBe(403);
     expect(res.body.code).toBe("FORBIDDEN");
   });
 
   it("protegge /api/v1/spaces con JWT reale: consente CREATOR (anche cumulabile) e nega CITIZEN/LANDLORD con 403", async () => {
-    // Login reale come Creatore seed
     const creatorLogin = await request(app)
       .post("/api/v1/auth/login")
       .send({
@@ -92,7 +118,6 @@ describe("Epica 2.2 — Social Login Google OAuth2 & Middleware RBAC", () => {
     expect(creatorSpaces.status).toBe(200);
     expect(Array.isArray(creatorSpaces.body.data)).toBe(true);
 
-    // Registrazione con ruoli cumulabili CREATOR + LANDLORD -> accesso consentito ai locali
     const hybridReg = await request(app)
       .post("/api/v1/auth/register")
       .send({
@@ -108,7 +133,6 @@ describe("Epica 2.2 — Social Login Google OAuth2 & Middleware RBAC", () => {
       .set("Authorization", `Bearer ${hybridReg.body.accessToken}`);
     expect(hybridSpaces.status).toBe(200);
 
-    // Login come solo LANDLORD -> 403 FORBIDDEN sul catalogo ricerca locali per Creatori
     const landlordLogin = await request(app)
       .post("/api/v1/auth/login")
       .send({
@@ -148,11 +172,9 @@ describe("Epica 2.2 — Social Login Google OAuth2 & Middleware RBAC", () => {
     );
     testApp.use(globalErrorHandler);
 
-    // Senza token -> 401 UNAUTHORIZED
     const unauth = await request(testApp).get("/admin-only");
     expect(unauth.status).toBe(401);
 
-    // Login ADMIN -> accede a /admin-only ma non a /municipality-only (403)
     const adminLogin = await request(app)
       .post("/api/v1/auth/login")
       .send({ email: "admin@trentoviva.it", password: "TrentoViva2026!" });
@@ -169,7 +191,6 @@ describe("Epica 2.2 — Social Login Google OAuth2 & Middleware RBAC", () => {
       ).status
     ).toBe(403);
 
-    // Login PUBLIC_ENTITY -> accede a /municipality-only ma non a /admin-only (403)
     const muniLogin = await request(app)
       .post("/api/v1/auth/login")
       .send({ email: "comune@comune.trento.it", password: "TrentoViva2026!" });
@@ -186,7 +207,6 @@ describe("Epica 2.2 — Social Login Google OAuth2 & Middleware RBAC", () => {
       (await request(testApp).get("/admin-only").set("Authorization", `Bearer ${muniToken}`)).status
     ).toBe(403);
 
-    // Login CITIZEN -> 403 su /landlord-or-creator
     const citizenLogin = await request(app)
       .post("/api/v1/auth/login")
       .send({ email: "cittadino.demo@trentoviva.it", password: "TrentoViva2026!" });
