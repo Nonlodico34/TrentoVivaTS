@@ -135,7 +135,7 @@ export const useAuthStore = defineStore("auth", () => {
   async function loginWithGoogle(
     idToken: string,
     roles?: UserRole[]
-  ): Promise<void> {
+  ): Promise<AuthSessionResponse> {
     loading.value = true;
     errorMessage.value = null;
     try {
@@ -145,6 +145,7 @@ export const useAuthStore = defineStore("auth", () => {
         { token: null, skipAuthRefresh: true }
       );
       persistSession(session);
+      return session;
     } catch (err) {
       errorMessage.value =
         err instanceof HttpClientError ? err.message : "Errore durante l'accesso Google.";

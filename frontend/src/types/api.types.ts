@@ -268,6 +268,7 @@ export interface AuthSessionResponse {
   accessToken: string;
   refreshToken: string;
   expiresIn: string;
+  isNewUser?: boolean;
 }
 
 export interface RegisterPayload {
@@ -462,3 +463,4 @@ export interface MunicipalityDashboardResponse {
   timeline: TimelineAnalyticsItem[];
   popupDensityPoints: PopupDensityPoint[];
 }
+
