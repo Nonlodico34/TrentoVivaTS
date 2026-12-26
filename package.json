@@ -1,0 +1,22 @@
+{
+  "name": "trentoviva",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monorepo Trento Viva (Backend Express/TS + Frontend Vue 3/TS)",
+  "scripts": {
+    "help": "node scripts/help.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:seed": "node scripts/dev.mjs --seed",
+    "dev:stop-db": "node scripts/dev.mjs --stop-docker",
+    "dev:backend": "node scripts/dev-backend.mjs",
+    "dev:backend:seed": "node scripts/dev-backend.mjs --seed",
+    "dev:frontend": "node scripts/dev-frontend.mjs",
+    "seed": "npm --prefix backend run seed",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "lint": "npm --prefix backend run lint",
+    "typecheck": "npm --prefix frontend run typecheck",
+    "test": "npm --prefix backend test"
+  }
+}
