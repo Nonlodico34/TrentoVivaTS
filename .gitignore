@@ -1,5 +1,6 @@
 /docs/slides/
 *.go
+ignored/
 
 # Node & TypeScript
 node_modules/
@@ -28,3 +29,4 @@ backend/uploads/
 
 # Local PowerShell dev & deploy scripts
 *.ps1
+.env.deploy.local

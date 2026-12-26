@@ -3,6 +3,7 @@ import express, { Request, Response } from "express";
 import helmet from "helmet";
 import path from "node:path";
 import { getDatabaseStatus } from "./config/database";
+import { env } from "./config/env";
 import { mountSwaggerDocs } from "./config/swagger";
 import { globalErrorHandler, notFoundHandler } from "./middlewares/globalErrorHandler";
 import { createAdminSpaceRouter } from "./routes/adminSpace.routes";
@@ -21,7 +22,11 @@ export function createApp() {
   const app = express();
 
   app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
-  app.use(cors());
+  const allowedOrigins = env.corsOrigin
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+  app.use(cors(allowedOrigins.length > 0 ? { origin: allowedOrigins } : undefined));
   app.use(express.json({ limit: "2mb" }));
 
   // Espone pubblicamente solo le immagini caricate; i PDF tecnici restano accessibili solo tramite endpoint autenticato

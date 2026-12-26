@@ -10,6 +10,7 @@ export interface AppEnv {
   jwtSecret: string;
   jwtExpiresIn: string;
   googleClientId: string;
+  corsOrigin: string;
 }
 
 export const env: AppEnv = {
@@ -19,5 +20,6 @@ export const env: AppEnv = {
     process.env.MONGODB_URI ?? "mongodb://127.0.0.1:27017/trentoviva?replicaSet=rs0",
   jwtSecret: process.env.JWT_SECRET ?? "change_me_in_development_min_32_chars",
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "1d",
-  googleClientId: process.env.GOOGLE_CLIENT_ID ?? ""
+  googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
+  corsOrigin: process.env.CORS_ORIGIN ?? ""
 };
