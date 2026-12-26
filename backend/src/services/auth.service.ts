@@ -49,6 +49,7 @@ export interface AuthSessionResponse {
   accessToken: string;
   refreshToken: string;
   expiresIn: string;
+  isNewUser?: boolean;
 }
 
 export interface ForgotPasswordResponse {
@@ -169,7 +170,7 @@ export class AuthService {
       preferredCategories: input.preferredCategories ?? []
     });
 
-    return this.buildSession(created);
+    return { ...this.buildSession(created), isNewUser: true };
   }
 
   async login(input: LoginBodyInput): Promise<AuthSessionResponse> {
@@ -209,7 +210,7 @@ export class AuthService {
           user = linked;
         }
       }
-      return this.buildSession(user);
+      return { ...this.buildSession(user), isNewUser: false };
     }
 
     const created = await this.userRepository.createUser({
@@ -221,7 +222,7 @@ export class AuthService {
       roles
     });
 
-    return this.buildSession(created);
+    return { ...this.buildSession(created), isNewUser: true };
   }
 
   async refresh(input: RefreshBodyInput): Promise<AuthSessionResponse> {
