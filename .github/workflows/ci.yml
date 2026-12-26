@@ -1,10 +1,14 @@
-name: Trento Viva CI
+name: Trento Viva CI/CD
 
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   backend-verify:
@@ -32,6 +36,12 @@ jobs:
 
       - name: ESLint check
         run: npm run lint
+
+      - name: Build frontend dist (required by E2E tests)
+        working-directory: ./frontend
+        run: |
+          npm ci
+          npm run build
 
       - name: Run Jest test suite (Replica Set in-memory)
         run: npm test
@@ -61,3 +71,31 @@ jobs:
 
       - name: Production bundle build
         run: npm run build
+
+  deploy:
+    name: Deploy to Render (main only)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [backend-verify, frontend-verify]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Backend Deploy Hook
+        env:
+          HOOK_URL: ${{ secrets.RENDER_BACKEND_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$HOOK_URL" ]; then
+            curl -fsSL -X POST "$HOOK_URL"
+            echo "Backend deploy triggered."
+          else
+            echo "RENDER_BACKEND_DEPLOY_HOOK non configurato, skip."
+          fi
+
+      - name: Trigger Frontend Deploy Hook
+        env:
+          HOOK_URL: ${{ secrets.RENDER_FRONTEND_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$HOOK_URL" ]; then
+            curl -fsSL -X POST "$HOOK_URL"
+            echo "Frontend deploy triggered."
+          else
+            echo "RENDER_FRONTEND_DEPLOY_HOOK non configurato, skip."
+          fi
