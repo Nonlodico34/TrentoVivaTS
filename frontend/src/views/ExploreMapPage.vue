@@ -219,14 +219,16 @@ async function handleToggleFavorite(event: MouseEvent, pin: MapPinItem): Promise
             </button>
           </div>
 
-          <article
+          <RouterLink
             v-for="pin in visiblePins"
             :key="`${pin.kind}-${pin.id}`"
-            class="tv-explore-card p-2 rounded-4 border"
+            :to="pin.detailRoute"
+            class="tv-explore-card p-2 rounded-4 border text-decoration-none text-reset d-block overflow-hidden flex-shrink-0"
             :class="{ 'tv-explore-card-selected': store.selectedPin?.id === pin.id && store.selectedPin?.kind === pin.kind }"
-            @click="handleSelectPin(pin)"
+            @mouseenter="handleSelectPin(pin)"
+            @focus="handleSelectPin(pin)"
           >
-            <div class="d-flex gap-3 align-items-stretch">
+            <div class="d-flex gap-3 align-items-center min-w-0">
               <div class="tv-explore-card-thumb rounded-3 bg-light flex-shrink-0 position-relative overflow-hidden">
                 <img
                   v-if="pin.coverImageUrl"
@@ -248,7 +250,7 @@ async function handleToggleFavorite(event: MouseEvent, pin: MapPinItem): Promise
                   type="button"
                   class="tv-fav-btn"
                   :aria-label="authStore.isFavoriteEvent(pin.id) ? 'Rimuovi dai preferiti' : 'Salva nei preferiti'"
-                  @click="handleToggleFavorite($event, pin)"
+                  @click.prevent="handleToggleFavorite($event, pin)"
                 >
                   <i
                     class="bi"
@@ -258,45 +260,32 @@ async function handleToggleFavorite(event: MouseEvent, pin: MapPinItem): Promise
                 </button>
               </div>
 
-              <div class="flex-grow-1 min-w-0 d-flex flex-column justify-content-between py-1">
-                <div>
-                  <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
-                    <span
-                      class="badge text-uppercase"
-                      :class="
-                        pin.kind === 'EVENT'
-                          ? 'bg-primary-subtle text-primary'
-                          : 'bg-success-subtle text-success'
-                      "
-                      style="font-size: 0.65rem"
-                    >
-                      {{ pin.kind === "EVENT" ? pin.category : "Locale sfitto" }}
-                    </span>
-                    <span class="small text-secondary text-truncate" style="font-size: 0.75rem">
-                      {{ pin.district }}
-                    </span>
-                  </div>
-
-                  <h3 class="h6 fw-bold mb-1 text-truncate">{{ pin.title }}</h3>
-                  <p class="text-secondary small mb-1 text-truncate">{{ pin.address }}</p>
-                </div>
-
-                <div class="d-flex align-items-center justify-content-between gap-2 mt-1">
-                  <span class="small fw-semibold text-dark text-truncate">
-                    {{ pin.metaPrimary }}
-                  </span>
-                  <RouterLink
-                    :to="pin.detailRoute"
-                    class="btn btn-outline-primary btn-sm rounded-pill px-2 py-0 flex-shrink-0"
-                    style="font-size: 0.78rem"
-                    @click.stop
+              <div class="flex-grow-1 min-w-0 overflow-hidden d-flex flex-column gap-1">
+                <div class="d-flex align-items-center justify-content-between gap-2 min-w-0">
+                  <span
+                    class="badge text-uppercase text-truncate"
+                    :class="
+                      pin.kind === 'EVENT'
+                        ? 'bg-primary-subtle text-primary'
+                        : 'bg-success-subtle text-success'
+                    "
+                    style="font-size: 0.65rem; max-width: 65%"
                   >
-                    Dettagli
-                  </RouterLink>
+                    {{ pin.kind === "EVENT" ? pin.category : "Locale sfitto" }}
+                  </span>
+                  <span class="small text-secondary text-truncate flex-shrink-1" style="font-size: 0.72rem">
+                    {{ pin.district }}
+                  </span>
                 </div>
+
+                <h3 class="h6 fw-bold mb-0 text-truncate" :title="pin.title">{{ pin.title }}</h3>
+                <p class="text-secondary small mb-0 text-truncate" :title="pin.address">{{ pin.address }}</p>
+                <span class="small fw-semibold text-dark text-truncate">
+                  {{ pin.metaPrimary }}
+                </span>
               </div>
             </div>
-          </article>
+          </RouterLink>
         </div>
       </aside>
 
