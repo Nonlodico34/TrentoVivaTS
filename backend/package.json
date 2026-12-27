@@ -10,7 +10,8 @@
     "start": "node dist/server.js",
     "lint": "eslint src tests",
     "test": "jest --runInBand",
-    "seed": "tsx src/scripts/seed.ts"
+    "seed": "tsx src/scripts/seed.ts",
+    "seed:demo": "tsx src/scripts/seedDemoData.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",
