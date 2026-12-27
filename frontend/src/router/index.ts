@@ -8,6 +8,7 @@ import EditSpacePage from "@/views/EditSpacePage.vue";
 import EventDetailPage from "@/views/EventDetailPage.vue";
 import ExploreListPage from "@/views/ExploreListPage.vue";
 import ExploreMapPage from "@/views/ExploreMapPage.vue";
+import FavoritesPage from "@/views/FavoritesPage.vue";
 import ForgotPasswordPage from "@/views/ForgotPasswordPage.vue";
 import LandlordDashboardPage from "@/views/LandlordDashboardPage.vue";
 import LandlordSpacesPage from "@/views/LandlordSpacesPage.vue";
@@ -88,6 +89,13 @@ const router = createRouter({
       alias: ["/users/:id"],
       name: "public-profile",
       component: PublicProfilePage
+    },
+
+    {
+      path: "/favorites",
+      name: "favorites",
+      component: FavoritesPage,
+      meta: { requiresAuth: true }
     },
 
     // Authenticated account & multi-role settings

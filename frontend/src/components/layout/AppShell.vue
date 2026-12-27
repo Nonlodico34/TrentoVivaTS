@@ -181,6 +181,30 @@ async function handleLogout(): Promise<void> {
             <span>{{ modeSwitchAction.label }}</span>
           </RouterLink>
 
+          <RouterLink
+            v-if="authStore.isAuthenticated && authStore.user"
+            to="/favorites"
+            class="btn btn-sm position-relative d-none d-lg-inline-flex align-items-center justify-content-center"
+            :class="route.path === '/favorites' ? 'btn-primary' : 'btn-light border'"
+            aria-label="I miei preferiti"
+            title="I miei preferiti"
+            data-testid="nav-favorites-btn"
+          >
+            <i
+              class="bi fs-6"
+              :class="route.path === '/favorites' ? 'bi-heart-fill text-white' : 'bi-heart text-primary'"
+              aria-hidden="true"
+            />
+            <span
+              v-if="authStore.favoriteEventIds.length > 0"
+              class="position-absolute top-0 start-100 translate-middle badge rounded-pill"
+              :class="route.path === '/favorites' ? 'bg-dark text-white' : 'bg-primary text-white'"
+              style="font-size: 0.65rem"
+            >
+              {{ authStore.favoriteEventIds.length }}
+            </span>
+          </RouterLink>
+
           <NotificationCenter v-if="authStore.isAuthenticated && authStore.user" />
 
           <!-- User Pill Menu -->
@@ -245,6 +269,23 @@ async function handleLogout(): Promise<void> {
                 >
                   <i class="bi bi-grid text-primary" aria-hidden="true" />
                   <span>Vista Griglia{{ exploreStore.canViewSpaces ? " & Locali" : "" }}</span>
+                </RouterLink>
+
+                <RouterLink
+                  class="dropdown-item px-3 py-2 d-flex align-items-center justify-content-between gap-2"
+                  to="/favorites"
+                  data-testid="nav-favorites-link"
+                >
+                  <span class="d-inline-flex align-items-center gap-2">
+                    <i class="bi bi-heart text-primary" aria-hidden="true" />
+                    <span>Preferiti</span>
+                  </span>
+                  <span
+                    v-if="authStore.favoriteEventIds.length > 0"
+                    class="small fw-semibold text-secondary"
+                  >
+                    {{ authStore.favoriteEventIds.length }}
+                  </span>
                 </RouterLink>
 
                 <RouterLink

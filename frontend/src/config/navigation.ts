@@ -51,6 +51,15 @@ export function getNavigationSections(
     return sections;
   }
 
+  sections.push({
+    id: "favorites",
+    label: "Preferiti",
+    icon: "bi-heart",
+    to: "/favorites",
+    matchPrefixes: ["/favorites"],
+    items: []
+  });
+
   if (hasRole("CREATOR")) {
     sections.push({
       id: "creator",
@@ -159,6 +168,13 @@ export function getMobileTabItems(
       icon: "bi-compass",
       to: "/",
       matchPrefixes: ["/", "/explore", "/events", "/spaces"]
+    },
+    {
+      id: "favorites",
+      label: "Preferiti",
+      icon: "bi-heart",
+      to: "/favorites",
+      matchPrefixes: ["/favorites"]
     }
   ];
 

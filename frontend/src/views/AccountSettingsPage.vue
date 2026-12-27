@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { formatDateRange } from "@/utils/dateFormatter";
 import { computed, onMounted, ref, watch } from "vue";
-import { RouterLink, useRouter } from "vue-router";
-import { httpClient } from "@/services/httpClient";
+import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth.store";
 import { useExploreStore } from "@/stores/explore.store";
-import type { EventSummary, FavoriteEventsResponse, UserRole } from "@/types/api.types";
+import type { UserRole } from "@/types/api.types";
 
 const authStore = useAuthStore();
 const exploreStore = useExploreStore();
@@ -27,7 +25,6 @@ const bio = ref<string>("");
 const organizationName = ref<string>("");
 const vatOrTaxCode = ref<string>("");
 const selectedCategories = ref<string[]>([]);
-const favoriteEvents = ref<EventSummary[]>([]);
 const addCreator = ref<boolean>(false);
 const addLandlord = ref<boolean>(false);
 
@@ -104,24 +101,11 @@ function toggleCategory(category: string): void {
   }
 }
 
-async function loadFavorites(): Promise<void> {
-  try {
-    const resp = await httpClient.get<FavoriteEventsResponse>("/api/v1/users/me/favorites");
-    favoriteEvents.value = resp.data;
-  } catch {
-    favoriteEvents.value = [];
-  }
-}
 
-async function handleRemoveFavorite(eventId: string): Promise<void> {
-  await authStore.toggleFavoriteEvent(eventId);
-  await loadFavorites();
-}
 
 onMounted(async () => {
   await authStore.fetchMe();
   syncFormFromUser();
-  await loadFavorites();
 });
 
 async function handleSaveProfile(): Promise<void> {
@@ -439,34 +423,6 @@ async function handleDeleteGdpr(): Promise<void> {
           </button>
         </div>
       </form>
-
-      <hr class="my-4" />
-
-      <section class="mb-4" data-testid="saved-favorites-section">
-        <h2 class="h6 fw-bold mb-2">
-          <i class="bi bi-heart-fill text-danger me-1" aria-hidden="true" />
-          I Miei Pop-Up Store Preferiti ({{ favoriteEvents.length }})
-        </h2>
-        <p v-if="favoriteEvents.length === 0" class="small text-secondary mb-0">
-          Non hai ancora salvato alcun evento. Esplora la mappa o il catalogo per aggiungerli!
-        </p>
-        <div v-else class="d-flex flex-column gap-2">
-          <div
-            v-for="fav in favoriteEvents"
-            :key="fav.id"
-            class="bg-light border rounded-3 p-3 d-flex flex-wrap justify-content-between align-items-center gap-2"
-          >
-            <div>
-              <div class="fw-bold">{{ fav.title }}</div>
-              <div class="small text-secondary">{{ fav.category }} • {{ fav.address }} ({{ formatDateRange(fav.startDate, fav.endDate) }})</div>
-            </div>
-            <div class="d-flex gap-2">
-              <RouterLink :to="`/events/${fav.id}`" class="btn btn-sm btn-outline-primary">Apri</RouterLink>
-              <button type="button" class="btn btn-sm btn-outline-danger" @click="handleRemoveFavorite(fav.id)">Rimuovi</button>
-            </div>
-          </div>
-        </div>
-      </section>
 
       <hr class="my-4" />
 
