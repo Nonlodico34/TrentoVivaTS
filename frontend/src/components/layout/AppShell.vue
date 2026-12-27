@@ -4,7 +4,9 @@ import { RouterLink, useRoute, useRouter } from "vue-router";
 import LogoTrentoViva from "@/components/common/LogoTrentoViva.vue";
 import NotificationCenter from "@/components/layout/NotificationCenter.vue";
 import {
+  getMobileTabItems,
   getNavigationSections,
+  isMobileTabActive,
   isSubItemActive,
   resolveActiveSection
 } from "@/config/navigation";
@@ -17,7 +19,6 @@ const exploreStore = useExploreStore();
 const route = useRoute();
 const router = useRouter();
 
-const mobileDrawerOpen = ref<boolean>(false);
 const userMenuOpen = ref<boolean>(false);
 const userMenuRef = ref<HTMLElement | null>(null);
 
@@ -33,27 +34,61 @@ const sections = computed(() =>
   getNavigationSections(authStore.isAuthenticated, (role) => authStore.hasRole(role))
 );
 
+const mobileTabs = computed(() =>
+  getMobileTabItems(authStore.isAuthenticated, (role) => authStore.hasRole(role))
+);
+
 const activeSection = computed(() => resolveActiveSection(sections.value, route.path));
 
-const sidebarItems = computed(() =>
+const workspaceSubItems = computed(() =>
   activeSection.value && activeSection.value.items.length > 1 ? activeSection.value.items : []
 );
 
-const hasSidebar = computed(() => sidebarItems.value.length > 0);
-const isMapRoute = computed(() => route.path === "/");
+const isFullWidthExploreRoute = computed(() => route.path === "/" || route.path === "/explore" || route.path === "/explore/list");
+const isLandlordArea = computed(() => route.path.startsWith("/landlord"));
+const isCreatorArea = computed(() => route.path.startsWith("/creator"));
 
 const activeRoles = computed<UserRole[]>(() => {
   if (authStore.activeRoles.length > 0) return authStore.activeRoles;
   return authStore.user ? [authStore.user.role] : [];
 });
 
+const userInitials = computed<string>(() => {
+  const name = authStore.user?.fullName?.trim();
+  if (!name) return "U";
+  const parts = name.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+});
+
+const modeSwitchAction = computed<{ to: string; label: string; icon: string } | null>(() => {
+  if (!authStore.isAuthenticated) {
+    return { to: "/register", label: "Proponi un locale", icon: "bi-shop" };
+  }
+  if (isLandlordArea.value || isCreatorArea.value) {
+    return { to: "/", label: "Torna a Esplora", icon: "bi-compass" };
+  }
+  if (authStore.hasRole("LANDLORD")) {
+    return { to: "/landlord", label: "Area Proprietario", icon: "bi-shop" };
+  }
+  if (authStore.hasRole("CREATOR")) {
+    return { to: "/creator/bookings", label: "Le mie prenotazioni", icon: "bi-bag-check" };
+  }
+  return { to: "/profile", label: "Diventa Creatore o Host", icon: "bi-plus-circle" };
+});
+
 watch(
   () => route.path,
   () => {
-    mobileDrawerOpen.value = false;
     userMenuOpen.value = false;
   }
 );
+
+function handleSearchSubmit(): void {
+  if (route.path !== "/" && route.path !== "/explore" && route.path !== "/explore/list") {
+    void router.push("/");
+  }
+}
 
 function handleDocumentClick(event: MouseEvent): void {
   if (!userMenuOpen.value || !userMenuRef.value) return;
@@ -72,7 +107,6 @@ onBeforeUnmount(() => {
 });
 
 async function handleLogout(): Promise<void> {
-  mobileDrawerOpen.value = false;
   userMenuOpen.value = false;
   authStore.logout();
   await exploreStore.fetchExploreData().catch(() => undefined);
@@ -82,66 +116,102 @@ async function handleLogout(): Promise<void> {
 
 <template>
   <div class="min-vh-100 d-flex flex-column tv-has-bottom-nav">
-    <!-- Persistent Top Header (58px) -->
-    <header class="navbar bg-white shadow-sm sticky-top px-3 tv-topbar">
-      <div class="container-fluid">
-        <div class="d-flex align-items-center gap-2">
-          <button
-            type="button"
-            class="btn btn-outline-primary btn-sm d-lg-none"
-            aria-label="Apri menu di navigazione"
-            @click="mobileDrawerOpen = true"
-          >
-            <i class="bi bi-list fs-5" aria-hidden="true" />
-          </button>
-          <RouterLink class="navbar-brand mb-0 d-inline-flex align-items-center" to="/">
-            <LogoTrentoViva :size="34" />
-          </RouterLink>
-        </div>
-
-        <!-- Primary Top-Level Macro-Sections (Desktop) -->
-        <nav
-          class="d-none d-lg-flex align-items-center gap-2 mx-auto"
-          aria-label="Sezioni principali"
+    <!-- Minimal 3-Zone Sticky Header (Airbnb / Maps style) -->
+    <header class="tv-topbar bg-white border-bottom sticky-top">
+      <div class="container-fluid px-2 px-sm-3 px-lg-4 h-100 d-flex align-items-center justify-content-between gap-2 gap-lg-3">
+        <!-- Left: Brand (icon-only on mobile for spacious search pill) -->
+        <RouterLink
+          class="navbar-brand mb-0 d-inline-flex align-items-center flex-shrink-0"
+          to="/"
+          @click="exploreStore.selectPin(null)"
         >
-          <RouterLink
-            v-for="sec in sections"
-            :key="sec.id"
-            :to="sec.to"
-            class="btn btn-sm d-inline-flex align-items-center gap-1 px-3"
-            :class="activeSection?.id === sec.id ? 'btn-primary fw-semibold' : 'btn-outline-primary'"
-            :data-testid="`nav-section-${sec.id}`"
+          <LogoTrentoViva :size="32" hide-text-on-mobile />
+        </RouterLink>
+
+        <!-- Center: Global Search Pill -->
+        <form
+          class="tv-search-pill flex-grow-1 mx-lg-auto"
+          role="search"
+          @submit.prevent="handleSearchSubmit"
+        >
+          <i class="bi bi-search text-secondary ms-2 ms-sm-3 flex-shrink-0 d-none d-sm-inline" aria-hidden="true" />
+          <input
+            v-model="exploreStore.searchQuery"
+            type="search"
+            class="tv-search-pill-input"
+            :placeholder="
+              exploreStore.canViewSpaces
+                ? 'Cerca eventi, pop-up, locali...'
+                : 'Cerca eventi, pop-up, vie...'
+            "
+            aria-label="Cerca sulla mappa di Trento"
+          />
+          <button
+            v-if="exploreStore.searchQuery"
+            type="button"
+            class="btn btn-link btn-sm text-secondary text-decoration-none px-1 px-sm-2"
+            aria-label="Cancella ricerca"
+            @click="exploreStore.searchQuery = ''"
           >
-            <i class="bi" :class="sec.icon" aria-hidden="true" />
-            <span>{{ sec.label }}</span>
+            <i class="bi bi-x-lg" aria-hidden="true" />
+          </button>
+          <button
+            type="submit"
+            class="tv-search-pill-btn me-1 flex-shrink-0"
+            aria-label="Avvia ricerca"
+          >
+            <i class="bi bi-search" aria-hidden="true" />
+          </button>
+        </form>
+
+        <!-- Right: Contextual Mode Switch + Notifications + User Pill -->
+        <div class="d-flex align-items-center gap-1 gap-sm-2 flex-shrink-0">
+          <RouterLink
+            v-if="modeSwitchAction"
+            :to="modeSwitchAction.to"
+            class="btn btn-sm rounded-pill d-none d-xl-inline-flex align-items-center gap-2 tv-mode-switch-btn"
+          >
+            <i class="bi" :class="modeSwitchAction.icon" aria-hidden="true" />
+            <span>{{ modeSwitchAction.label }}</span>
           </RouterLink>
-        </nav>
 
-        <!-- Right Controls: NotificationCenter + User Dropdown -->
-        <div class="d-flex align-items-center gap-2">
-          <template v-if="authStore.isAuthenticated && authStore.user">
-            <NotificationCenter />
+          <NotificationCenter v-if="authStore.isAuthenticated && authStore.user" />
 
-            <div ref="userMenuRef" class="position-relative">
-              <button
-                type="button"
-                class="btn btn-light border btn-sm dropdown-toggle d-flex align-items-center gap-2"
-                :aria-expanded="userMenuOpen"
-                data-testid="user-menu-toggle"
-                @click.stop="userMenuOpen = !userMenuOpen"
+          <!-- Airbnb-style User Pill Menu -->
+          <div ref="userMenuRef" class="position-relative">
+            <button
+              type="button"
+              class="tv-user-pill"
+              :aria-expanded="userMenuOpen"
+              aria-label="Apri menu account e navigazione"
+              data-testid="user-menu-toggle"
+              @click.stop="userMenuOpen = !userMenuOpen"
+            >
+              <i class="bi bi-list fs-6 text-dark d-none d-sm-inline" aria-hidden="true" />
+              <span
+                v-if="authStore.isAuthenticated && authStore.user"
+                class="tv-user-avatar"
               >
-                <i class="bi bi-person-circle text-primary" aria-hidden="true" />
-                <span class="d-none d-sm-inline fw-medium">{{ authStore.user.fullName }}</span>
-              </button>
+                {{ userInitials }}
+              </span>
+              <i
+                v-else
+                class="bi bi-person-circle fs-5 text-secondary"
+                aria-hidden="true"
+              />
+            </button>
 
-              <div
-                v-if="userMenuOpen"
-                class="tv-card shadow-lg border position-absolute end-0 mt-2 py-2"
-                style="min-width: 230px; z-index: 1060"
-                data-testid="user-menu-dropdown"
-              >
-                <div class="px-3 py-1">
-                  <div class="small text-secondary mb-1">Ruoli attivi</div>
+            <div
+              v-if="userMenuOpen"
+              class="tv-card shadow-lg border position-absolute end-0 mt-2 py-2"
+              style="min-width: 260px; max-width: calc(100vw - 1rem); z-index: 1060"
+              data-testid="user-menu-dropdown"
+            >
+              <!-- Authenticated Dropdown -->
+              <template v-if="authStore.isAuthenticated && authStore.user">
+                <div class="px-3 py-2">
+                  <div class="fw-semibold text-truncate">{{ authStore.user.fullName }}</div>
+                  <div class="small text-secondary text-truncate mb-2">{{ authStore.user.email }}</div>
                   <div class="d-flex flex-wrap gap-1" data-testid="active-role-badges">
                     <span
                       v-for="r in activeRoles"
@@ -153,14 +223,86 @@ async function handleLogout(): Promise<void> {
                   </div>
                 </div>
 
-                <hr class="my-2 opacity-25" />
+                <hr class="my-1 opacity-25" />
+
+                <RouterLink
+                  class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
+                  to="/"
+                  data-testid="nav-section-explore"
+                >
+                  <i class="bi bi-map text-primary" aria-hidden="true" />
+                  <span>Mappa di Trento</span>
+                </RouterLink>
+
+                <RouterLink
+                  class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
+                  to="/explore"
+                >
+                  <i class="bi bi-grid text-primary" aria-hidden="true" />
+                  <span>Vista Griglia{{ exploreStore.canViewSpaces ? " & Locali" : "" }}</span>
+                </RouterLink>
+
+                <RouterLink
+                  v-if="authStore.hasRole('CREATOR')"
+                  class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
+                  to="/creator/bookings"
+                  data-testid="nav-section-creator"
+                >
+                  <i class="bi bi-bag-check text-primary" aria-hidden="true" />
+                  <span>Le Mie Prenotazioni</span>
+                </RouterLink>
+
+                <template
+                  v-if="
+                    authStore.hasRole('LANDLORD') ||
+                    authStore.hasRole('ADMIN') ||
+                    authStore.hasRole('PUBLIC_ENTITY')
+                  "
+                >
+                  <hr class="my-1 opacity-25" />
+                  <div class="px-3 pt-1 pb-1 small text-uppercase text-secondary fw-semibold" style="font-size: 0.7rem">
+                    Aree operative
+                  </div>
+
+                  <RouterLink
+                    v-if="authStore.hasRole('LANDLORD')"
+                    class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
+                    to="/landlord"
+                    data-testid="nav-section-landlord"
+                  >
+                    <i class="bi bi-shop text-primary" aria-hidden="true" />
+                    <span>Area Proprietario</span>
+                  </RouterLink>
+
+                  <RouterLink
+                    v-if="authStore.hasRole('ADMIN')"
+                    class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
+                    to="/admin/validation"
+                    data-testid="nav-section-admin"
+                  >
+                    <i class="bi bi-shield-check text-primary" aria-hidden="true" />
+                    <span>Validazione Admin</span>
+                  </RouterLink>
+
+                  <RouterLink
+                    v-if="authStore.hasRole('PUBLIC_ENTITY')"
+                    class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
+                    to="/municipality/dashboard"
+                    data-testid="nav-section-municipality"
+                  >
+                    <i class="bi bi-bar-chart-line text-primary" aria-hidden="true" />
+                    <span>Osservatorio Comune</span>
+                  </RouterLink>
+                </template>
+
+                <hr class="my-1 opacity-25" />
 
                 <RouterLink
                   class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
                   to="/profile"
                   data-testid="nav-account-link"
                 >
-                  <i class="bi bi-person-gear text-primary" aria-hidden="true" />
+                  <i class="bi bi-person-gear text-secondary" aria-hidden="true" />
                   <span>Profilo & Ruoli</span>
                 </RouterLink>
 
@@ -169,9 +311,11 @@ async function handleLogout(): Promise<void> {
                   class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
                   :to="`/users/${authStore.user.id}/public`"
                 >
-                  <i class="bi bi-person-badge text-primary" aria-hidden="true" />
+                  <i class="bi bi-person-badge text-secondary" aria-hidden="true" />
                   <span>Profilo Pubblico</span>
                 </RouterLink>
+
+                <hr class="my-1 opacity-25" />
 
                 <button
                   type="button"
@@ -182,135 +326,98 @@ async function handleLogout(): Promise<void> {
                   <i class="bi bi-box-arrow-right" aria-hidden="true" />
                   <span>Esci</span>
                 </button>
-              </div>
-            </div>
-          </template>
+              </template>
 
-          <template v-else>
-            <div class="d-flex gap-2 d-lg-none">
-              <RouterLink to="/login" class="btn btn-outline-primary btn-sm" data-testid="nav-login-mobile">
-                Accedi
-              </RouterLink>
+              <!-- Guest Dropdown -->
+              <template v-else>
+                <RouterLink
+                  class="dropdown-item px-3 py-2 fw-semibold d-flex align-items-center gap-2"
+                  to="/login"
+                  data-testid="nav-login-mobile"
+                >
+                  <i class="bi bi-box-arrow-in-right text-primary" aria-hidden="true" />
+                  <span>Accedi</span>
+                </RouterLink>
+
+                <RouterLink
+                  class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
+                  to="/register"
+                >
+                  <i class="bi bi-person-plus text-primary" aria-hidden="true" />
+                  <span>Registrati</span>
+                </RouterLink>
+
+                <hr class="my-1 opacity-25" />
+
+                <RouterLink
+                  class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
+                  to="/"
+                >
+                  <i class="bi bi-map text-secondary" aria-hidden="true" />
+                  <span>Mappa di Trento</span>
+                </RouterLink>
+
+                <RouterLink
+                  class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
+                  to="/explore"
+                >
+                  <i class="bi bi-grid text-secondary" aria-hidden="true" />
+                  <span>Vista Griglia</span>
+                </RouterLink>
+              </template>
             </div>
-          </template>
+          </div>
         </div>
       </div>
     </header>
 
-    <!-- Main Body: Contextual Desktop Green Sidebar (items > 1) + Content -->
-    <div class="d-flex flex-grow-1">
-      <aside
-        v-if="hasSidebar && activeSection"
-        class="tv-sidebar d-none d-lg-flex flex-column p-4"
-        aria-label="Navigazione contestuale sezione"
-      >
-        <div class="small text-uppercase fw-semibold opacity-75 px-2">
-          {{ activeSection.label }}
-        </div>
-        <ul class="nav flex-column gap-1 mt-3">
-          <li v-for="item in sidebarItems" :key="item.to" class="nav-item">
-            <RouterLink
-              :to="item.to"
-              class="nav-link"
-              :class="{ active: isSubItemActive(item, route.path) }"
-            >
-              <i class="bi" :class="item.icon" aria-hidden="true" />
-              <span>{{ item.label }}</span>
-            </RouterLink>
-          </li>
-        </ul>
-      </aside>
-
-      <main class="flex-grow-1 min-w-0">
-        <slot v-if="isMapRoute" />
-        <div v-else class="container py-4">
-          <slot />
-        </div>
-      </main>
-    </div>
-
-    <!-- Mobile Burger Drawer (< 992px) -->
-    <template v-if="mobileDrawerOpen">
-      <div
-        class="tv-drawer-backdrop d-lg-none"
-        @click="mobileDrawerOpen = false"
-      />
-      <aside class="tv-mobile-drawer d-lg-none d-flex flex-column p-4">
-        <div class="d-flex align-items-center justify-content-between mb-4">
-          <LogoTrentoViva variant="light" :size="34" />
-          <button
-            type="button"
-            class="btn-close btn-close-white"
-            aria-label="Chiudi menu"
-            @click="mobileDrawerOpen = false"
-          />
-        </div>
-
-        <div class="flex-grow-1 overflow-auto d-flex flex-column gap-4">
-          <div v-for="sec in sections" :key="sec.id">
-            <RouterLink
-              :to="sec.to"
-              class="nav-link fw-semibold"
-              :class="{ active: activeSection?.id === sec.id }"
-            >
-              <i class="bi" :class="sec.icon" aria-hidden="true" />
-              <span>{{ sec.label }}</span>
-            </RouterLink>
-
-            <ul
-              v-if="sec.items.length > 1"
-              class="nav flex-column gap-1 ps-3 mt-1 border-start border-white border-opacity-25 ms-2"
-            >
-              <li v-for="sub in sec.items" :key="sub.to">
-                <RouterLink
-                  :to="sub.to"
-                  class="nav-link py-1 small"
-                  :class="{ active: isSubItemActive(sub, route.path) }"
-                >
-                  <i class="bi" :class="sub.icon" aria-hidden="true" />
-                  <span>{{ sub.label }}</span>
-                </RouterLink>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div
-          v-if="authStore.isAuthenticated"
-          class="pt-3 border-top border-white border-opacity-25 d-flex flex-column gap-2"
+    <!-- Contextual Horizontal Workspace Sub-Nav (Airbnb Host style, only when section has sub-items) -->
+    <nav
+      v-if="workspaceSubItems.length > 0 && activeSection"
+      class="tv-workspace-subnav bg-white border-bottom"
+      aria-label="Navigazione area operativa"
+    >
+      <div class="container d-flex align-items-center gap-2 overflow-auto tv-no-scrollbar py-2">
+        <RouterLink
+          v-for="item in workspaceSubItems"
+          :key="item.to"
+          :to="item.to"
+          class="btn btn-sm rounded-pill d-inline-flex align-items-center gap-2 flex-shrink-0"
+          :class="[
+            item.accent ? 'ms-auto btn-primary fw-semibold' : '',
+            !item.accent && isSubItemActive(item, route.path)
+              ? 'btn-dark fw-semibold'
+              : !item.accent
+                ? 'btn-light border text-dark'
+                : ''
+          ]"
         >
-          <RouterLink
-            to="/profile"
-            class="nav-link"
-            :class="{ active: route.path === '/profile' || route.path === '/account' }"
-          >
-            <i class="bi bi-person-gear" aria-hidden="true" />
-            <span>Profilo & Ruoli</span>
-          </RouterLink>
-          <button
-            type="button"
-            class="btn btn-outline-light btn-sm w-100"
-            @click="handleLogout"
-          >
-            <i class="bi bi-box-arrow-right me-2" aria-hidden="true" />
-            <span>Esci dall'account</span>
-          </button>
-        </div>
-      </aside>
-    </template>
+          <i class="bi" :class="item.icon" aria-hidden="true" />
+          <span>{{ item.label }}</span>
+        </RouterLink>
+      </div>
+    </nav>
 
-    <!-- Mobile Bottom Tab Bar (< 992px) -->
+    <!-- Main Content -->
+    <main class="flex-grow-1 min-w-0 d-flex flex-column">
+      <slot v-if="isFullWidthExploreRoute" />
+      <div v-else class="container py-4">
+        <slot />
+      </div>
+    </main>
+
+    <!-- Mobile Bottom Navigation Bar (< 992px) -->
     <nav class="tv-mobile-bottom-nav d-lg-none" aria-label="Navigazione mobile">
       <div class="container d-flex justify-content-around">
         <RouterLink
-          v-for="sec in sections"
-          :key="sec.id"
-          :to="sec.to"
+          v-for="tab in mobileTabs"
+          :key="tab.id"
+          :to="tab.to"
           class="nav-link"
-          :class="{ active: activeSection?.id === sec.id }"
+          :class="{ active: isMobileTabActive(tab, route.path) }"
         >
-          <i class="bi fs-5" :class="sec.icon" aria-hidden="true" />
-          <span>{{ sec.label }}</span>
+          <i class="bi fs-5" :class="tab.icon" aria-hidden="true" />
+          <span>{{ tab.label }}</span>
         </RouterLink>
       </div>
     </nav>

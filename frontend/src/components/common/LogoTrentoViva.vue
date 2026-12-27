@@ -6,12 +6,14 @@ interface Props {
   variant?: "dark" | "light";
   size?: number;
   showText?: boolean;
+  hideTextOnMobile?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   variant: "dark",
   size: 40,
-  showText: true
+  showText: true,
+  hideTextOnMobile: false
 });
 
 const textColor = computed(() => (props.variant === "light" ? "#FFFFFF" : "#3B6666"));
@@ -28,7 +30,8 @@ const textColor = computed(() => (props.variant === "light" ? "#FFFFFF" : "#3B66
     <span
       v-if="props.showText"
       class="fw-bold"
-      :style="{ color: textColor, letterSpacing: '0.04em', fontSize: '1.1rem' }"
+      :class="{ 'd-none d-md-inline': props.hideTextOnMobile }"
+      :style="{ color: textColor, letterSpacing: '0.04em', fontSize: '1.05rem' }"
     >
       TRENTO VIVA
     </span>

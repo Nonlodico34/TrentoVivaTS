@@ -17,6 +17,8 @@ export interface ExploreFilters {
   maxPrice: string;
 }
 
+export type QuickKindFilter = "ALL" | "EVENT" | "SPACE";
+
 export const RNF06_MAP_RESPONSE_TARGET_MS = 250;
 
 export const useExploreStore = defineStore("explore", () => {
@@ -30,6 +32,8 @@ export const useExploreStore = defineStore("explore", () => {
   const errorMessage = ref<string | null>(null);
   const lastFetchDurationMs = ref<number | null>(null);
   const selectedPin = ref<MapPinItem | null>(null);
+  const searchQuery = ref<string>("");
+  const quickKind = ref<QuickKindFilter>("ALL");
   let activeAbortController: AbortController | null = null;
 
   const filters = ref<ExploreFilters>({
@@ -38,6 +42,16 @@ export const useExploreStore = defineStore("explore", () => {
     todayOnly: false,
     minArea: "",
     maxPrice: ""
+  });
+
+  const activeFilterCount = computed<number>(() => {
+    let count = 0;
+    if (filters.value.category) count += 1;
+    if (filters.value.district) count += 1;
+    if (filters.value.todayOnly) count += 1;
+    if (filters.value.minArea) count += 1;
+    if (filters.value.maxPrice) count += 1;
+    return count;
   });
 
   const isWithinRnf06Threshold = computed<boolean>(() => {
@@ -55,6 +69,8 @@ export const useExploreStore = defineStore("explore", () => {
       minArea: "",
       maxPrice: ""
     };
+    searchQuery.value = "";
+    quickKind.value = "ALL";
   }
 
   function selectPin(pin: MapPinItem | null): void {
@@ -101,6 +117,22 @@ export const useExploreStore = defineStore("explore", () => {
     }));
 
     return [...eventPins, ...spacePins];
+  });
+
+  const filteredPins = computed<MapPinItem[]>(() => {
+    const q = searchQuery.value.trim().toLowerCase();
+    return mapPins.value.filter((pin) => {
+      if (quickKind.value !== "ALL" && pin.kind !== quickKind.value) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        pin.title.toLowerCase().includes(q) ||
+        pin.address.toLowerCase().includes(q) ||
+        pin.district.toLowerCase().includes(q) ||
+        pin.category.toLowerCase().includes(q)
+      );
+    });
   });
 
   async function fetchExploreData(): Promise<void> {
@@ -177,8 +209,12 @@ export const useExploreStore = defineStore("explore", () => {
     lastFetchDurationMs,
     isWithinRnf06Threshold,
     selectedPin,
+    searchQuery,
+    quickKind,
     filters,
+    activeFilterCount,
     mapPins,
+    filteredPins,
     resetFilters,
     selectPin,
     fetchExploreData

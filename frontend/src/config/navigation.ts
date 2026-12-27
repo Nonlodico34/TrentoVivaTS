@@ -5,6 +5,7 @@ export interface NavSubItem {
   label: string;
   icon: string;
   matchPrefixes?: string[];
+  accent?: boolean;
 }
 
 export interface NavSection {
@@ -14,6 +15,14 @@ export interface NavSection {
   to: string;
   matchPrefixes: string[];
   items: NavSubItem[];
+}
+
+export interface MobileTabItem {
+  id: string;
+  label: string;
+  icon: string;
+  to: string;
+  matchPrefixes: string[];
 }
 
 function matchesPath(pathname: string, prefixes: string[]): boolean {
@@ -27,65 +36,29 @@ export function getNavigationSections(
   isAuthenticated: boolean,
   hasRole: (role: UserRole) => boolean
 ): NavSection[] {
-  if (!isAuthenticated) {
-    return [
-      { id: "map", label: "Mappa", icon: "bi-map", to: "/", matchPrefixes: ["/"], items: [] },
-      {
-        id: "explore",
-        label: "Elenco",
-        icon: "bi-grid",
-        to: "/explore",
-        matchPrefixes: ["/explore", "/spaces", "/events", "/users"],
-        items: []
-      },
-      {
-        id: "login",
-        label: "Accedi",
-        icon: "bi-box-arrow-in-right",
-        to: "/login",
-        matchPrefixes: ["/login"],
-        items: []
-      },
-      {
-        id: "register",
-        label: "Registrati",
-        icon: "bi-person-plus",
-        to: "/register",
-        matchPrefixes: ["/register"],
-        items: []
-      }
-    ];
-  }
-
   const sections: NavSection[] = [
     {
       id: "explore",
-      label: "Esplora Trento",
+      label: "Esplora",
       icon: "bi-compass",
       to: "/",
       matchPrefixes: ["/", "/explore", "/spaces", "/events", "/users"],
-      items: [
-        { to: "/", label: "Mappa Interattiva", icon: "bi-map" },
-        {
-          to: "/explore",
-          label: "Elenco Eventi e Locali",
-          icon: "bi-grid",
-          matchPrefixes: ["/explore", "/spaces", "/events", "/users"]
-        }
-      ]
+      items: []
     }
   ];
 
-    if (hasRole("CREATOR")) {
+  if (!isAuthenticated) {
+    return sections;
+  }
+
+  if (hasRole("CREATOR")) {
     sections.push({
       id: "creator",
-      label: "Area Creatore",
+      label: "Prenotazioni",
       icon: "bi-bag-check",
       to: "/creator/bookings",
       matchPrefixes: ["/creator"],
-      items: [
-        { to: "/creator/bookings", label: "Le Mie Prenotazioni", icon: "bi-calendar2-check" }
-      ]
+      items: []
     });
   }
 
@@ -97,15 +70,20 @@ export function getNavigationSections(
       to: "/landlord",
       matchPrefixes: ["/landlord"],
       items: [
-        { to: "/landlord", label: "Dashboard Proprietario", icon: "bi-grid-1x2" },
+        { to: "/landlord", label: "Panoramica", icon: "bi-grid-1x2" },
         {
           to: "/landlord/spaces",
           label: "I Miei Locali",
           icon: "bi-building",
           matchPrefixes: ["/landlord/spaces"]
         },
-        { to: "/landlord/spaces/new", label: "Inserisci Locale", icon: "bi-plus-circle" },
-        { to: "/landlord/bookings", label: "Prenotazioni & Incassi", icon: "bi-cash-coin" }
+        { to: "/landlord/bookings", label: "Prenotazioni & Incassi", icon: "bi-cash-coin" },
+        {
+          to: "/landlord/spaces/new",
+          label: "Nuovo Locale",
+          icon: "bi-plus-lg",
+          accent: true
+        }
       ]
     });
   }
@@ -113,7 +91,7 @@ export function getNavigationSections(
   if (hasRole("PUBLIC_ENTITY")) {
     sections.push({
       id: "municipality",
-      label: "Comune di Trento",
+      label: "Comune",
       icon: "bi-bar-chart-line",
       to: "/municipality/dashboard",
       matchPrefixes: ["/municipality"],
@@ -124,7 +102,7 @@ export function getNavigationSections(
   if (hasRole("ADMIN")) {
     sections.push({
       id: "admin",
-      label: "Validazione Admin",
+      label: "Admin",
       icon: "bi-shield-check",
       to: "/admin/validation",
       matchPrefixes: ["/admin"],
@@ -134,14 +112,101 @@ export function getNavigationSections(
 
   sections.push({
     id: "profile",
-    label: "Account & Ruoli",
-    icon: "bi-person-gear",
+    label: "Profilo",
+    icon: "bi-person-circle",
     to: "/profile",
     matchPrefixes: ["/profile", "/account"],
     items: []
   });
 
   return sections;
+}
+
+export function getMobileTabItems(
+  isAuthenticated: boolean,
+  hasRole: (role: UserRole) => boolean
+): MobileTabItem[] {
+  if (!isAuthenticated) {
+    return [
+      {
+        id: "explore",
+        label: "Esplora",
+        icon: "bi-compass",
+        to: "/",
+        matchPrefixes: ["/", "/explore", "/events", "/spaces"]
+      },
+      {
+        id: "login",
+        label: "Accedi",
+        icon: "bi-box-arrow-in-right",
+        to: "/login",
+        matchPrefixes: ["/login"]
+      },
+      {
+        id: "register",
+        label: "Registrati",
+        icon: "bi-person-plus",
+        to: "/register",
+        matchPrefixes: ["/register"]
+      }
+    ];
+  }
+
+  const tabs: MobileTabItem[] = [
+    {
+      id: "explore",
+      label: "Esplora",
+      icon: "bi-compass",
+      to: "/",
+      matchPrefixes: ["/", "/explore", "/events", "/spaces"]
+    }
+  ];
+
+  if (hasRole("CREATOR")) {
+    tabs.push({
+      id: "creator",
+      label: "Prenotazioni",
+      icon: "bi-bag-check",
+      to: "/creator/bookings",
+      matchPrefixes: ["/creator"]
+    });
+  }
+
+  if (hasRole("LANDLORD")) {
+    tabs.push({
+      id: "landlord",
+      label: "Host",
+      icon: "bi-shop",
+      to: "/landlord",
+      matchPrefixes: ["/landlord"]
+    });
+  } else if (hasRole("ADMIN")) {
+    tabs.push({
+      id: "admin",
+      label: "Admin",
+      icon: "bi-shield-check",
+      to: "/admin/validation",
+      matchPrefixes: ["/admin"]
+    });
+  } else if (hasRole("PUBLIC_ENTITY")) {
+    tabs.push({
+      id: "municipality",
+      label: "Comune",
+      icon: "bi-bar-chart-line",
+      to: "/municipality/dashboard",
+      matchPrefixes: ["/municipality"]
+    });
+  }
+
+  tabs.push({
+    id: "profile",
+    label: "Profilo",
+    icon: "bi-person-circle",
+    to: "/profile",
+    matchPrefixes: ["/profile", "/account"]
+  });
+
+  return tabs;
 }
 
 export function resolveActiveSection(
@@ -163,4 +228,8 @@ export function isSubItemActive(item: NavSubItem, pathname: string): boolean {
     return matchesPath(pathname, item.matchPrefixes);
   }
   return pathname === item.to;
+}
+
+export function isMobileTabActive(tab: MobileTabItem, pathname: string): boolean {
+  return matchesPath(pathname, tab.matchPrefixes);
 }

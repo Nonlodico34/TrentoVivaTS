@@ -1,73 +1,205 @@
 .tv-topbar {
-  min-height: 58px;
+  height: 64px;
   z-index: 1030;
 }
 
-.tv-sidebar {
-  width: 260px;
-  position: sticky;
-  top: 58px;
-  height: calc(100vh - 58px);
-  overflow-y: auto;
-  background-color: $primary;
+.tv-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.tv-search-pill {
+  max-width: 520px;
+  height: 42px;
+  background: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+
+  &:focus-within {
+    background: #ffffff;
+    border-color: $primary;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+  }
+}
+
+.tv-search-pill-input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0 0.65rem;
+  font-size: 0.9rem;
+  outline: none;
+}
+
+.tv-search-pill-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 0;
+  background: $primary;
   color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.82rem;
+  transition: opacity 0.15s ease;
+
+  &:hover {
+    opacity: 0.92;
+  }
+}
+
+.tv-mode-switch-btn {
+  color: #212529;
+  font-weight: 500;
+  padding: 0.45rem 0.9rem;
+
+  &:hover {
+    background: #f1f3f5;
+    color: #111827;
+  }
+}
+
+.tv-user-pill {
+  height: 40px;
+  padding: 0.2rem 0.45rem 0.2rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid #dee2e6;
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: box-shadow 0.15s ease;
+
+  &:hover {
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+  }
+}
+
+.tv-user-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: $primary;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tv-workspace-subnav {
+  z-index: 1020;
+}
+
+// Explore Split-View & Unified Strip
+.tv-explore-layout {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 64px);
+  overflow: hidden;
+}
+
+.tv-explore-chips {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   flex-shrink: 0;
+  z-index: 1010;
+}
 
-  .nav-link {
-    color: rgba(255, 255, 255, 0.85);
-    border-radius: 0.75rem;
-    padding: 0.65rem 1rem;
-    font-weight: 500;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    transition: background-color 0.15s ease, color 0.15s ease;
+.tv-explore-chips-sticky {
+  position: sticky;
+  top: 64px;
+}
 
-    &:hover {
-      background-color: rgba(255, 255, 255, 0.12);
-      color: #ffffff;
-    }
+.tv-chip-seg {
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
 
-    &.active {
-      background-color: rgba(255, 255, 255, 0.22);
-      color: #ffffff;
-      font-weight: 600;
-    }
+.tv-filters-collapse {
+  max-height: 45vh;
+  overflow-y: auto;
+  flex-shrink: 0;
+}
+
+.tv-explore-split {
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tv-explore-list-pane {
+  width: 440px;
+  max-width: 44vw;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex-shrink: 0;
+}
+
+.tv-explore-map-pane {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.tv-explore-card {
+  cursor: pointer;
+  background: #ffffff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+
+  &:hover {
+    border-color: rgba($primary, 0.45) !important;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    transform: translateY(-1px);
   }
 }
 
-.tv-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.45);
-  z-index: 1040;
+.tv-explore-card-selected {
+  border-color: $primary !important;
+  box-shadow: 0 0 0 2px rgba($primary, 0.18);
 }
 
-.tv-mobile-drawer {
+.tv-explore-card-thumb {
+  width: 104px;
+  height: 104px;
+}
+
+.tv-fav-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.92);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.88rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.tv-floating-view-toggle {
   position: fixed;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: min(300px, 84vw);
-  background-color: $primary;
-  color: #ffffff;
-  z-index: 1050;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
-
-  .nav-link {
-    color: rgba(255, 255, 255, 0.85);
-    border-radius: 0.65rem;
-    padding: 0.55rem 0.85rem;
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-
-    &:hover,
-    &.active {
-      background-color: rgba(255, 255, 255, 0.2);
-      color: #ffffff;
-    }
-  }
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1025;
+  font-size: 0.88rem;
+  font-weight: 600;
 }
 
 .tv-mobile-bottom-nav {
@@ -75,18 +207,22 @@
   bottom: 0;
   left: 0;
   right: 0;
+  height: 60px;
   z-index: 1030;
   background: #ffffff;
   border-top: 1px solid #dee2e6;
-  padding: 0.4rem 0;
+  padding: 0.35rem 0;
+  padding-bottom: env(safe-area-inset-bottom, 0.35rem);
 
   .nav-link {
     color: $secondary;
-    font-size: 0.75rem;
+    font-size: 0.72rem;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 0.15rem;
+    justify-content: center;
+    gap: 0.1rem;
+    min-width: 64px;
 
     &.active {
       color: $primary;
@@ -96,12 +232,50 @@
 }
 
 @media (max-width: 991.98px) {
+  .tv-topbar {
+    height: 58px;
+  }
+
+  .tv-search-pill {
+    height: 38px;
+  }
+
+  .tv-search-pill-input {
+    padding: 0 0.45rem 0 0.75rem;
+    font-size: 0.85rem;
+  }
+
+  .tv-search-pill-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .tv-user-pill {
+    height: 38px;
+    padding: 0.2rem;
+    border-radius: 50%;
+    width: 38px;
+    justify-content: center;
+  }
+
   .tv-has-bottom-nav {
-    padding-bottom: 4.5rem;
+    padding-bottom: 60px;
+  }
+
+  .tv-explore-layout {
+    height: calc(100dvh - 58px - 60px);
+  }
+
+  .tv-explore-chips-sticky {
+    top: 58px;
+  }
+
+  .tv-floating-view-toggle {
+    bottom: 74px;
   }
 }
 
-// Retrocompatibilità classi shell precedenti durante il refactoring delle viste
+// Retrocompatibilità classi shell precedenti
 .app-shell {
   min-height: 100vh;
   display: flex;
