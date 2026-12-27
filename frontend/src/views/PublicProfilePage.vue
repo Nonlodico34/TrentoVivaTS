@@ -69,7 +69,7 @@ watch(
             <span
               v-for="r in profile.roles"
               :key="r"
-              class="badge bg-primary-subtle text-primary"
+              class="tv-meta-tag tv-meta-tag--primary"
             >
               {{ r }}
             </span>

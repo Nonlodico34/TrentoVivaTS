@@ -91,7 +91,7 @@ onMounted(() => {
   <div data-testid="municipality-dashboard-page">
     <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
       <div>
-        <span class="badge bg-primary-subtle text-primary mb-2">
+        <span class="tv-eyebrow d-inline-block mb-1">
           Osservatorio Urbano • Sola Lettura (GDPR Anonimizzato)
         </span>
         <h1 class="h2 fw-bold mb-1">Cruscotto Analitico — Comune di Trento</h1>
@@ -241,7 +241,7 @@ onMounted(() => {
                     {{ item.bookingsCount }} affitti • {{ item.popupsCount }} pop-up
                   </div>
                 </div>
-                <span class="badge bg-primary-subtle text-primary fs-6">
+                <span class="tv-meta-tag tv-meta-tag--primary fs-6 fw-bold">
                   {{ item.bookedDays }} gg
                 </span>
               </div>

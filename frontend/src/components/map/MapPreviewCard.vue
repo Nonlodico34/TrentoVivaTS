@@ -46,12 +46,8 @@ const emit = defineEmits<{
         <div class="flex-grow-1 min-w-0 overflow-hidden d-flex flex-column gap-1 pe-1">
           <div class="d-flex align-items-center min-w-0">
             <span
-              class="badge text-uppercase text-truncate"
-              :class="
-                pin.kind === 'EVENT'
-                  ? 'bg-primary text-white'
-                  : 'bg-success-subtle text-success'
-              "
+              class="tv-meta-tag text-uppercase text-truncate d-inline-block"
+              :class="pin.kind === 'EVENT' ? 'tv-meta-tag--primary' : 'tv-meta-tag--success'"
               style="font-size: 0.65rem; max-width: 100%"
             >
               {{ pin.kind === "EVENT" ? `${pin.category} · ${pin.badgeText}` : `LOCALE SFITTO · ${pin.metaSecondary}` }}

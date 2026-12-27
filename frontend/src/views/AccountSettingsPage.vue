@@ -276,11 +276,17 @@ async function handleDeleteGdpr(): Promise<void> {
               v-for="cat in availableCategories"
               :key="cat"
               type="button"
-              class="btn btn-sm rounded-pill"
-              :class="selectedCategories.includes(cat) ? 'btn-primary' : 'btn-outline-secondary'"
+              class="tv-check-chip"
+              :class="{ 'tv-check-chip--checked': selectedCategories.includes(cat) }"
+              :aria-pressed="selectedCategories.includes(cat)"
               @click="toggleCategory(cat)"
             >
-              {{ selectedCategories.includes(cat) ? "✓ " : "+ " }}{{ cat }}
+              <i
+                class="bi"
+                :class="selectedCategories.includes(cat) ? 'bi-check-square-fill text-primary' : 'bi-square text-secondary'"
+                aria-hidden="true"
+              />
+              <span>{{ cat }}</span>
             </button>
           </div>
         </div>

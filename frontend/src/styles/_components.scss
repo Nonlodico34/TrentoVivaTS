@@ -101,3 +101,178 @@
     background-color: #37474F;
   }
 }
+/* === Trento Viva Design System Grammar === */
+
+// 1. Segmented Control (Tab / Switch esclusivi)
+.tv-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  max-width: 100%;
+  overflow-x: auto;
+  background-color: #e9eeee;
+  border: 1px solid #d5dddd;
+  border-radius: 10px;
+}
+
+.tv-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: $secondary;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    color: $body-color;
+  }
+}
+
+.tv-seg-active {
+  background-color: #ffffff;
+  color: $body-color;
+  font-weight: 600;
+  border-color: rgba($body-color, 0.08);
+  box-shadow: 0 1px 2px rgba($body-color, 0.08);
+}
+
+.tv-seg-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: $secondary;
+}
+
+.tv-seg-active .tv-seg-count {
+  color: $primary;
+}
+
+// 2. Tab di navigazione workspace (sottolineatura ottanio, mai pillole)
+.tv-subnav-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.68rem 0.85rem;
+  border-bottom: 2px solid transparent;
+  color: $secondary;
+  font-size: 0.86rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+
+  &:hover {
+    color: $body-color;
+    background-color: rgba($primary, 0.04);
+  }
+
+  &--active {
+    color: $primary-dark;
+    font-weight: 600;
+    border-bottom-color: $primary;
+  }
+}
+
+// 3. Checkbox / Multi-selezione (squadrata, mai pillola)
+.tv-check-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #cdd6d6;
+  background-color: #ffffff;
+  color: $body-color;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.25;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    border-color: rgba($primary, 0.55);
+    background-color: rgba($primary, 0.04);
+  }
+
+  &--checked,
+  &:has(input:checked) {
+    border-color: $primary;
+    background-color: rgba($primary, 0.1);
+    color: $primary-dark;
+    font-weight: 600;
+  }
+}
+
+// 4. Meta / Category tag (non cliccabile, piatto, palette ottanio/salvia)
+.tv-meta-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background-color: #eef2f2;
+  color: $primary-dark;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+
+  &--primary {
+    background-color: rgba($primary, 0.12);
+    color: $primary-dark;
+  }
+
+  &--success {
+    background-color: rgba($success, 0.12);
+    color: $success;
+  }
+
+  &--warning {
+    background-color: rgba($warning, 0.12);
+    color: $warning;
+  }
+
+  &--danger {
+    background-color: rgba($danger, 0.1);
+    color: $danger;
+  }
+
+  &--neutral {
+    background-color: #e9eeee;
+    color: #435050;
+  }
+}
+
+// 5. Eyebrow / kicker tipografico sopra i titoli (sostituisce badge finti)
+.tv-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: $primary;
+}
+
+// 6. Floating action button coordinato alla palette
+.btn-tv-dark {
+  background-color: $primary-dark;
+  border-color: $primary-dark;
+  color: #ffffff;
+
+  &:hover,
+  &:focus-visible {
+    background-color: $primary;
+    border-color: $primary;
+    color: #ffffff;
+  }
+}

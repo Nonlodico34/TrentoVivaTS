@@ -206,7 +206,7 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
   <section class="mx-auto d-flex flex-column gap-4" style="max-width: 980px" data-testid="edit-space-page">
     <header class="tv-card p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
       <div>
-        <span class="badge bg-primary-subtle text-primary text-uppercase fw-bold mb-2">
+        <span class="tv-eyebrow d-inline-block mb-1">
           Gestione Locale
         </span>
         <h1 class="h3 fw-bold mb-2">{{ space?.title || "Modifica Locale" }}</h1>

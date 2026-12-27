@@ -172,7 +172,7 @@ async function handleSubmit(): Promise<void> {
   <section class="mx-auto d-flex flex-column gap-4" style="max-width: 980px" data-testid="add-space-page">
     <header class="tv-card p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
       <div>
-        <span class="badge bg-primary-subtle text-primary text-uppercase fw-bold mb-2">
+        <span class="tv-eyebrow d-inline-block mb-1">
           Nuovo Spazio Commerciale
         </span>
         <h1 class="h3 fw-bold mb-1">Inserisci un Locale in Validazione</h1>
@@ -335,13 +335,13 @@ async function handleSubmit(): Promise<void> {
           <label
             v-for="amenity in presetAmenities"
             :key="amenity"
-            class="badge rounded-pill border bg-light text-dark px-3 py-2 d-inline-flex align-items-center gap-2 fw-normal"
-            style="cursor: pointer; font-size: 0.85rem"
+            class="tv-check-chip"
+            :class="{ 'tv-check-chip--checked': selectedAmenities.includes(amenity) }"
           >
             <input
               v-model="selectedAmenities"
               type="checkbox"
-              class="form-check-input mt-0"
+              class="form-check-input m-0 flex-shrink-0"
               :value="amenity"
             />
             <span>{{ amenity }}</span>

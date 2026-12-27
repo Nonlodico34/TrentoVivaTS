@@ -402,8 +402,8 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 2px;
   padding: 3px;
-  background-color: #f1f3f5;
-  border: 1px solid #e2e6ea;
+  background-color: #e9eeee;
+  border: 1px solid #d5dddd;
   border-radius: 10px;
 }
 
@@ -443,7 +443,7 @@ onBeforeUnmount(() => {
 }
 
 .tv-seg-active .tv-seg-count {
-  color: var(--bs-primary, #0d6efd);
+  color: var(--tv-primary, #3B6666);
 }
 
 /* Select inline con icona */
@@ -531,16 +531,16 @@ onBeforeUnmount(() => {
 .tv-field-active .tv-input-addon,
 .tv-field-active .tv-input-unit,
 .tv-switch-wrap.tv-field-active {
-  border-color: var(--bs-primary, #0d6efd);
+  border-color: var(--tv-primary, #3B6666);
 }
 
 .tv-field-active .tv-field-icon,
 .tv-switch-wrap.tv-field-active {
-  color: var(--bs-primary, #0d6efd);
+  color: var(--tv-primary, #3B6666);
 }
 
 .tv-switch-wrap.tv-field-active {
-  background-color: rgba(13, 110, 253, 0.05);
+  background-color: rgba(59, 102, 102, 0.07);
 }
 
 .tv-reset-btn:hover {

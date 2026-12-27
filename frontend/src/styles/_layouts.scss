@@ -117,18 +117,7 @@
   overflow: hidden;
 }
 
-.tv-explore-chips {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-shrink: 0;
-  z-index: 1010;
-}
 
-.tv-chip-seg {
-  font-size: 0.82rem;
-  white-space: nowrap;
-}
 
 .tv-filters-collapse {
   max-height: 45vh;

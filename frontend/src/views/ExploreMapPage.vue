@@ -88,7 +88,7 @@ async function handleToggleFavorite(event: MouseEvent, pin: MapPinItem): Promise
             <p class="text-secondary small mb-3">
               Prova a rimuovere qualche filtro o a cercare un altro quartiere di Trento.
             </p>
-            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" @click="handleResetAll">
+            <button type="button" class="btn btn-outline-primary btn-sm px-3" @click="handleResetAll">
               Mostra tutto
             </button>
           </div>
@@ -137,12 +137,8 @@ async function handleToggleFavorite(event: MouseEvent, pin: MapPinItem): Promise
               <div class="flex-grow-1 min-w-0 overflow-hidden d-flex flex-column gap-1">
                 <div class="d-flex align-items-center justify-content-between gap-2 min-w-0">
                   <span
-                    class="badge text-uppercase text-truncate"
-                    :class="
-                      pin.kind === 'EVENT'
-                        ? 'bg-primary-subtle text-primary'
-                        : 'bg-success-subtle text-success'
-                    "
+                    class="tv-meta-tag text-uppercase text-truncate d-inline-block"
+                    :class="pin.kind === 'EVENT' ? 'tv-meta-tag--primary' : 'tv-meta-tag--success'"
                     style="font-size: 0.65rem; max-width: 65%"
                   >
                     {{ pin.kind === "EVENT" ? pin.category : "Locale sfitto" }}
@@ -196,7 +192,7 @@ async function handleToggleFavorite(event: MouseEvent, pin: MapPinItem): Promise
       <RouterLink
         v-if="!store.selectedPin"
         to="/explore"
-        class="tv-floating-view-toggle d-lg-none btn btn-dark rounded-pill shadow-lg px-4 py-2 d-inline-flex align-items-center gap-2 text-decoration-none"
+        class="tv-floating-view-toggle d-lg-none btn btn-tv-dark rounded-3 shadow-lg px-4 py-2 d-inline-flex align-items-center gap-2 text-decoration-none"
       >
         <i class="bi bi-grid" aria-hidden="true" />
         <span>Elenco ({{ visiblePins.length }})</span>

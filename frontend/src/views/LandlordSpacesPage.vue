@@ -124,46 +124,61 @@ async function executePendingAction(): Promise<void> {
       </div>
     </header>
 
-    <div class="d-flex flex-wrap gap-2" role="tablist" aria-label="Filtra locali per stato">
+    <div class="tv-segmented tv-no-scrollbar" role="tablist" aria-label="Filtra locali per stato">
       <button
         type="button"
-        class="btn btn-sm rounded-pill fw-semibold"
-        :class="selectedStatusFilter === 'ALL' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
+        role="tab"
+        :aria-selected="selectedStatusFilter === 'ALL'"
+        class="tv-seg-btn"
+        :class="{ 'tv-seg-active': selectedStatusFilter === 'ALL' }"
         @click="selectedStatusFilter = 'ALL'"
       >
-        Tutti ({{ landlordStore.spaces.length }})
+        <span>Tutti</span>
+        <span class="tv-seg-count">{{ landlordStore.spaces.length }}</span>
       </button>
       <button
         type="button"
-        class="btn btn-sm rounded-pill fw-semibold"
-        :class="selectedStatusFilter === 'FREE' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
+        role="tab"
+        :aria-selected="selectedStatusFilter === 'FREE'"
+        class="tv-seg-btn"
+        :class="{ 'tv-seg-active': selectedStatusFilter === 'FREE' }"
         @click="selectedStatusFilter = 'FREE'"
       >
-        Pubblicati ({{ landlordStore.stats.free }})
+        <span>Pubblicati</span>
+        <span class="tv-seg-count">{{ landlordStore.stats.free }}</span>
       </button>
       <button
         type="button"
-        class="btn btn-sm rounded-pill fw-semibold"
-        :class="selectedStatusFilter === 'PENDING_VALIDATION' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
+        role="tab"
+        :aria-selected="selectedStatusFilter === 'PENDING_VALIDATION'"
+        class="tv-seg-btn"
+        :class="{ 'tv-seg-active': selectedStatusFilter === 'PENDING_VALIDATION' }"
         @click="selectedStatusFilter = 'PENDING_VALIDATION'"
       >
-        In validazione ({{ landlordStore.stats.pending }})
+        <span>In validazione</span>
+        <span class="tv-seg-count">{{ landlordStore.stats.pending }}</span>
       </button>
       <button
         type="button"
-        class="btn btn-sm rounded-pill fw-semibold"
-        :class="selectedStatusFilter === 'SUSPENDED' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
+        role="tab"
+        :aria-selected="selectedStatusFilter === 'SUSPENDED'"
+        class="tv-seg-btn"
+        :class="{ 'tv-seg-active': selectedStatusFilter === 'SUSPENDED' }"
         @click="selectedStatusFilter = 'SUSPENDED'"
       >
-        Sospesi ({{ landlordStore.stats.suspended }})
+        <span>Sospesi</span>
+        <span class="tv-seg-count">{{ landlordStore.stats.suspended }}</span>
       </button>
       <button
         type="button"
-        class="btn btn-sm rounded-pill fw-semibold"
-        :class="selectedStatusFilter === 'REJECTED' ? 'btn-primary' : 'btn-outline-secondary bg-white'"
+        role="tab"
+        :aria-selected="selectedStatusFilter === 'REJECTED'"
+        class="tv-seg-btn"
+        :class="{ 'tv-seg-active': selectedStatusFilter === 'REJECTED' }"
         @click="selectedStatusFilter = 'REJECTED'"
       >
-        Rifiutati ({{ landlordStore.stats.rejected }})
+        <span>Rifiutati</span>
+        <span class="tv-seg-count">{{ landlordStore.stats.rejected }}</span>
       </button>
     </div>
 
@@ -213,7 +228,7 @@ async function executePendingAction(): Promise<void> {
 
           <div class="col-12 col-md-9 d-flex flex-column gap-2">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-              <span class="badge bg-secondary-subtle text-dark">
+              <span class="tv-meta-tag">
                 {{ space.category }} • {{ space.district }}
               </span>
               <StatusBadge

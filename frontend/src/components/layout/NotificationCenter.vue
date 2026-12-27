@@ -176,7 +176,7 @@ async function handleMarkAllRead(): Promise<void> {
           @click="handleItemClick(item)"
         >
           <div class="d-flex justify-content-between align-items-center mb-1">
-            <span class="badge bg-primary-subtle text-primary" style="font-size: 0.68rem">
+            <span class="tv-meta-tag tv-meta-tag--primary" style="font-size: 0.68rem">
               {{ typeLabels[item.type] ?? item.type }}
             </span>
             <span class="text-secondary" style="font-size: 0.72rem">

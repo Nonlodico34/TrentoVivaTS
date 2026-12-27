@@ -150,7 +150,15 @@ onMounted(() => {
               <h1 class="h3 fw-bold mb-1">{{ existingEvent ? "Aggiorna Scheda Pop-Up Store" : "Pubblica il tuo Pop-Up Store" }}</h1>
               <p class="small text-secondary mb-0">Date vincolate alla prenotazione: <strong>{{ formatDateRange(booking.startDate, booking.endDate) }}</strong> ({{ booking.durationDays }} gg)</p>
             </div>
-            <span class="badge" :class="existingEvent ? 'bg-success' : 'bg-warning text-dark'">
+            <span
+              class="tv-meta-tag"
+              :class="existingEvent ? 'tv-meta-tag--success' : 'tv-meta-tag--warning'"
+            >
+              <span
+                class="rounded-circle d-inline-block"
+                :style="{ width: '6px', height: '6px', backgroundColor: 'currentColor' }"
+                aria-hidden="true"
+              />
               {{ existingEvent ? "Pubblicato" : "Bozza da pubblicare" }}
             </span>
           </div>

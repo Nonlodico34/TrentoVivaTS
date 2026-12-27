@@ -175,7 +175,7 @@ async function handleLogout(): Promise<void> {
           <RouterLink
             v-if="modeSwitchAction"
             :to="modeSwitchAction.to"
-            class="btn btn-sm rounded-pill d-none d-xl-inline-flex align-items-center gap-2 tv-mode-switch-btn"
+            class="btn btn-sm rounded-3 d-none d-xl-inline-flex align-items-center gap-2 tv-mode-switch-btn"
           >
             <i class="bi" :class="modeSwitchAction.icon" aria-hidden="true" />
             <span>{{ modeSwitchAction.label }}</span>
@@ -245,7 +245,7 @@ async function handleLogout(): Promise<void> {
                     <span
                       v-for="r in activeRoles"
                       :key="r"
-                      class="badge bg-primary-subtle text-primary"
+                      class="tv-meta-tag tv-meta-tag--primary"
                     >
                       {{ roleLabels[r] ?? r }}
                     </span>
@@ -422,20 +422,19 @@ async function handleLogout(): Promise<void> {
       class="tv-workspace-subnav bg-white border-bottom"
       aria-label="Navigazione area operativa"
     >
-      <div class="container d-flex align-items-center gap-2 overflow-auto tv-no-scrollbar py-2">
+      <div class="container d-flex align-items-center gap-1 gap-sm-2 overflow-auto tv-no-scrollbar">
         <RouterLink
           v-for="item in workspaceSubItems"
           :key="item.to"
           :to="item.to"
-          class="btn btn-sm rounded-pill d-inline-flex align-items-center gap-2 flex-shrink-0"
-          :class="[
-            item.accent ? 'ms-auto btn-primary fw-semibold' : '',
-            !item.accent && isSubItemActive(item, route.path)
-              ? 'btn-dark fw-semibold'
-              : !item.accent
-                ? 'btn-light border text-dark'
-                : ''
-          ]"
+          :class="
+            item.accent
+              ? 'btn btn-sm btn-primary fw-semibold ms-auto my-1 d-inline-flex align-items-center gap-2 flex-shrink-0'
+              : [
+                  'tv-subnav-tab',
+                  { 'tv-subnav-tab--active': isSubItemActive(item, route.path) }
+                ]
+          "
         >
           <i class="bi" :class="item.icon" aria-hidden="true" />
           <span>{{ item.label }}</span>

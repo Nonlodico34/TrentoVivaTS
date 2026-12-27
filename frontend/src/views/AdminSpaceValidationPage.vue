@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from "@/components/common/StatusBadge.vue";
 import { computed, onMounted, ref } from "vue";
 import { httpClient, resolveApiUrl } from "@/services/httpClient";
 import { useAdminSpacesStore } from "@/stores/adminSpaces.store";
@@ -105,7 +106,7 @@ function formatBytes(bytes: number): string {
   <section class="mx-auto d-flex flex-column gap-4" style="max-width: 1200px" data-testid="admin-validation-page">
     <header class="tv-card p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
       <div>
-        <span class="badge bg-primary-subtle text-primary text-uppercase fw-bold mb-2">
+        <span class="tv-eyebrow d-inline-block mb-1">
           Back-Office Amministratore • Comune di Trento
         </span>
         <h1 class="h3 fw-bold mb-1">Validazione Tecnica Locali Commerciali</h1>
@@ -115,7 +116,7 @@ function formatBytes(bytes: number): string {
         </p>
       </div>
       <div
-        class="bg-warning-subtle border border-warning-subtle text-warning-emphasis rounded-4 px-4 py-2 text-center"
+        class="border rounded-3 px-4 py-2 text-center" style="background-color: rgba(154, 103, 0, 0.1); border-color: rgba(154, 103, 0, 0.25) !important; color: #9A6700"
         data-testid="pending-queue-count"
       >
         <span class="d-block fs-3 fw-bold lh-1">{{ adminStore.pendingSpaces.length }}</span>
@@ -180,9 +181,7 @@ function formatBytes(bytes: number): string {
         >
           <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-3 border-bottom">
             <div>
-              <span class="badge bg-warning-subtle text-warning-emphasis mb-2">
-                PENDING_VALIDATION
-              </span>
+              <StatusBadge :status="current.status" class="mb-2" />
               <h2 class="h4 fw-bold mb-1">{{ current.title }}</h2>
               <p class="small text-secondary mb-0">{{ current.address }} • {{ current.district }}</p>
             </div>
@@ -233,7 +232,7 @@ function formatBytes(bytes: number): string {
               <span
                 v-for="am in current.amenities"
                 :key="am"
-                class="badge bg-primary-subtle text-primary"
+                class="tv-meta-tag tv-meta-tag--neutral"
               >
                 {{ am }}
               </span>

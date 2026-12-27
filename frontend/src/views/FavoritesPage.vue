@@ -213,12 +213,12 @@ onMounted(() => {
 }
 
 .tv-status-live {
-  background-color: rgba(25, 135, 84, 0.92);
+  background-color: rgba(35, 107, 67, 0.92);
   color: #ffffff;
 }
 
 .tv-status-upcoming {
-  background-color: rgba(17, 24, 39, 0.78);
+  background-color: rgba(30, 36, 36, 0.82);
   color: #ffffff;
 }
 

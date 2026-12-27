@@ -22,7 +22,7 @@ onMounted(async () => {
   <section class="mx-auto d-flex flex-column gap-4" style="max-width: 1140px" data-testid="landlord-dashboard-page">
     <header class="tv-card p-4 p-md-5 d-flex flex-wrap justify-content-between align-items-center gap-3">
       <div>
-        <span class="badge bg-primary-subtle text-primary text-uppercase fw-bold mb-2">
+        <span class="tv-eyebrow d-inline-block mb-1">
           Area Proprietario
         </span>
         <h1 class="h3 fw-bold mb-1">Bentornato, {{ authStore.user?.fullName }}</h1>
@@ -126,7 +126,7 @@ onMounted(async () => {
         <div v-for="space in recentSpaces" :key="space.id" class="col-12 col-md-6 col-lg-3">
           <article class="border rounded-4 p-3 h-100 d-flex flex-column gap-2 bg-light-subtle">
             <div class="d-flex justify-content-between align-items-center gap-2">
-              <span class="badge bg-secondary-subtle text-dark text-truncate" style="max-width: 130px">
+              <span class="tv-meta-tag tv-meta-tag--neutral text-truncate d-inline-block" style="max-width: 130px">
                 {{ space.category }}
               </span>
               <StatusBadge :status="space.status" size="sm" />

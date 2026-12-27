@@ -68,7 +68,7 @@ onMounted(async () => {
         <button
           v-if="store.activeFilterCount > 0 || store.searchQuery"
           type="button"
-          class="btn btn-outline-secondary btn-sm rounded-pill px-3"
+          class="btn btn-outline-secondary btn-sm px-3"
           @click="handleResetAll"
         >
           Reset filtri
@@ -90,35 +90,44 @@ onMounted(async () => {
               Basati sui tuoi interessi: <strong>{{ matchedCategories.join(", ") }}</strong>
             </p>
           </div>
-          <RouterLink v-if="authStore.isAuthenticated" to="/profile" class="btn btn-sm btn-outline-primary rounded-pill">
+          <RouterLink v-if="authStore.isAuthenticated" to="/profile" class="btn btn-link btn-sm text-decoration-none fw-semibold px-2 py-1 d-inline-flex align-items-center gap-1">
             Personalizza interessi
           </RouterLink>
         </div>
 
         <div class="row g-3">
           <div v-for="rec in recommendedEvents" :key="rec.id" class="col-12 col-md-4">
-            <div class="bg-white rounded-3 p-3 border h-100 d-flex flex-column justify-content-between">
+            <RouterLink
+              :to="`/events/${rec.id}`"
+              class="tv-explore-card bg-white rounded-3 p-3 border h-100 d-flex flex-column justify-content-between text-decoration-none text-reset"
+            >
               <div>
                 <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                  <span class="badge bg-warning-subtle text-warning-emphasis">{{ rec.category }}</span>
+                  <span class="tv-meta-tag tv-meta-tag--neutral text-uppercase">{{ rec.category }}</span>
                   <button
                     v-if="authStore.isAuthenticated"
                     type="button"
                     class="btn btn-sm btn-link p-0 text-danger"
                     :aria-label="authStore.isFavoriteEvent(rec.id) ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti'"
-                    @click="onToggleFavorite(rec.id)"
+                    @click.prevent.stop="onToggleFavorite(rec.id)"
                   >
                     <i class="bi" :class="authStore.isFavoriteEvent(rec.id) ? 'bi-heart-fill' : 'bi-heart'" />
                   </button>
                 </div>
-                <div class="fw-bold">{{ rec.title }}</div>
-                <div class="small text-secondary">{{ rec.district }} • {{ rec.openingHours }}</div>
+                <div class="fw-bold text-dark text-truncate" :title="rec.title">{{ rec.title }}</div>
+                <div class="small text-secondary text-truncate">{{ rec.district }} • {{ rec.openingHours }}</div>
               </div>
               <div class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center small">
-                <span class="text-success fw-semibold">{{ rec.isActiveToday ? "Attivo oggi" : `Dal ${formatDate(rec.startDate)}` }}</span>
-                <RouterLink :to="`/events/${rec.id}`" class="text-decoration-none fw-semibold">Scopri →</RouterLink>
+                <span class="d-inline-flex align-items-center gap-1 fw-semibold" :class="rec.isActiveToday ? 'text-success' : 'text-secondary'">
+                  <span
+                    class="rounded-circle d-inline-block"
+                    :style="{ width: '6px', height: '6px', backgroundColor: 'currentColor' }"
+                    aria-hidden="true"
+                  />
+                  {{ rec.isActiveToday ? "Attivo oggi" : `Dal ${formatDate(rec.startDate)}` }}
+                </span>
               </div>
-            </div>
+            </RouterLink>
           </div>
         </div>
       </section>
@@ -138,7 +147,7 @@ onMounted(async () => {
         <p class="text-secondary mb-3">
           Prova a modificare o resettare i filtri di ricerca.
         </p>
-        <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" @click="handleResetAll">
+        <button type="button" class="btn btn-outline-primary btn-sm px-3" @click="handleResetAll">
           Mostra tutto
         </button>
       </div>
@@ -149,8 +158,9 @@ onMounted(async () => {
           :key="`${item.kind}-${item.id}`"
           class="col-12 col-sm-6 col-xl-4"
         >
-          <article
-            class="tv-card h-100 d-flex flex-column overflow-hidden"
+          <RouterLink
+            :to="item.detailRoute"
+            class="tv-explore-card tv-card h-100 d-flex flex-column overflow-hidden text-decoration-none text-reset"
             :data-testid="`explore-card-${item.kind.toLowerCase()}`"
           >
             <div
@@ -176,7 +186,7 @@ onMounted(async () => {
                 type="button"
                 class="tv-fav-btn"
                 :aria-label="authStore.isFavoriteEvent(item.id) ? 'Rimuovi dai preferiti' : 'Aggiungi ai preferiti'"
-                @click="onToggleFavorite(item.id)"
+                @click.prevent.stop="onToggleFavorite(item.id)"
               >
                 <i
                   class="bi"
@@ -186,42 +196,42 @@ onMounted(async () => {
               </button>
             </div>
 
-            <div class="p-3 p-md-4 d-flex flex-column flex-grow-1">
+            <div class="p-3 p-md-4 d-flex flex-column flex-grow-1 min-w-0">
               <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
                 <span
-                  class="badge"
-                  :class="
-                    item.kind === 'EVENT'
-                      ? 'bg-primary text-white'
-                      : 'bg-success-subtle text-success'
-                  "
+                  class="tv-meta-tag"
+                  :class="item.kind === 'EVENT' ? 'tv-meta-tag--primary' : 'tv-meta-tag--success'"
                 >
                   {{ item.kind === "EVENT" ? "Pop-Up / Evento" : "Locale Sfitto" }}
                 </span>
-                <span class="small text-secondary fw-semibold text-uppercase">
+                <span class="small text-secondary fw-semibold text-uppercase text-truncate" style="font-size: 0.72rem">
                   {{ item.category }}
                 </span>
               </div>
 
-              <h2 class="h5 fw-bold mb-1">{{ item.title }}</h2>
-              <p class="small text-secondary mb-3">
+              <h2 class="h5 fw-bold mb-1 text-dark text-truncate" :title="item.title">{{ item.title }}</h2>
+              <p class="small text-secondary mb-3 text-truncate" :title="`${item.address} (${item.district})`">
                 <i class="bi bi-geo-alt me-1 text-primary" aria-hidden="true" />
                 {{ item.address }} ({{ item.district }})
               </p>
 
-              <div class="bg-light rounded-3 p-2 px-3 d-flex justify-content-between small mb-3">
-                <span class="fw-semibold text-dark">{{ item.metaPrimary }}</span>
-                <span class="text-secondary">{{ item.metaSecondary }}</span>
+              <div class="bg-light rounded-3 p-2 px-3 d-flex justify-content-between gap-2 small mb-3">
+                <span class="fw-semibold text-dark text-truncate">{{ item.metaPrimary }}</span>
+                <span class="text-secondary text-nowrap">{{ item.metaSecondary }}</span>
               </div>
 
-              <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
-                <span class="small fw-semibold text-success">{{ item.badgeText }}</span>
-                <RouterLink :to="item.detailRoute" class="btn btn-outline-primary btn-sm rounded-pill px-3">
-                  Vedi scheda
-                </RouterLink>
+              <div class="mt-auto pt-2 border-top d-flex align-items-center">
+                <span class="small fw-semibold text-success d-inline-flex align-items-center gap-1">
+                  <span
+                    class="rounded-circle d-inline-block"
+                    :style="{ width: '6px', height: '6px', backgroundColor: 'currentColor' }"
+                    aria-hidden="true"
+                  />
+                  {{ item.badgeText }}
+                </span>
               </div>
             </div>
-          </article>
+          </RouterLink>
         </div>
       </div>
     </div>
@@ -231,7 +241,7 @@ onMounted(async () => {
     <!-- Floating "Mostra mappa" Pill (Airbnb style, Desktop + Mobile) -->
     <RouterLink
       to="/"
-      class="tv-floating-view-toggle btn btn-dark rounded-pill shadow-lg px-4 py-2 d-inline-flex align-items-center gap-2 text-decoration-none"
+      class="tv-floating-view-toggle btn btn-tv-dark rounded-3 shadow-lg px-4 py-2 d-inline-flex align-items-center gap-2 text-decoration-none"
     >
       <i class="bi bi-map" aria-hidden="true" />
       <span>Mostra mappa</span>

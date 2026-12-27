@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StatusBadge from "@/components/common/StatusBadge.vue";
 import { formatDateRange } from "@/utils/dateFormatter";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
@@ -117,9 +118,9 @@ watch(
       <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-4 border-bottom">
         <div>
           <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-            <span class="badge bg-success-subtle text-success">Locale Commerciale Sfitto</span>
-            <span class="badge bg-primary-subtle text-primary">{{ space.status }}</span>
-            <span class="badge bg-light text-dark border">{{ space.category }}</span>
+            <span class="tv-meta-tag tv-meta-tag--success">Locale Commerciale Sfitto</span>
+            <StatusBadge :status="space.status" size="sm" />
+            <span class="tv-meta-tag tv-meta-tag--neutral text-uppercase">{{ space.category }}</span>
             <StarRating :rating="space.averageRating" :count="space.reviewsCount" />
           </div>
           <h1 class="h2 fw-bold mb-1">{{ space.title }}</h1>
@@ -146,7 +147,7 @@ watch(
           />
           <span
             v-if="galleryItems[activeMediaIndex]?.caption"
-            class="badge bg-dark bg-opacity-75 position-absolute bottom-0 start-0 m-3 px-3 py-2"
+            class="rounded-2 bg-dark bg-opacity-75 text-white small position-absolute bottom-0 start-0 m-3 px-3 py-2"
           >
             {{ galleryItems[activeMediaIndex]?.caption }}
           </span>
@@ -207,7 +208,7 @@ watch(
             <span
               v-for="amenity in space.amenities"
               :key="amenity"
-              class="badge bg-light text-dark border px-3 py-2 fw-medium"
+              class="rounded-2 bg-light text-dark border px-2 py-1 small fw-medium d-inline-flex align-items-center gap-1"
             >
               <i class="bi bi-check2-circle text-success me-1" aria-hidden="true" />
               {{ amenity }}

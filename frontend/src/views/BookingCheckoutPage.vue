@@ -221,7 +221,8 @@ watch(
         <section class="tv-card p-4">
           <div class="d-flex justify-content-between align-items-center mb-3">
             <h1 class="h4 fw-bold mb-0">1. Finestra Affitto Flash (1–30 giorni)</h1>
-            <span v-if="bookingsStore.activeBooking" class="badge bg-primary">
+            <span v-if="bookingsStore.activeBooking" class="tv-meta-tag tv-meta-tag--primary">
+              <span class="rounded-circle d-inline-block" style="width: 6px; height: 6px; background-color: currentColor" aria-hidden="true" />
               Stato: {{ bookingsStore.activeBooking.status }}
             </span>
           </div>
@@ -265,7 +266,7 @@ watch(
               <span
                 v-for="(rng, i) in space.bookedRanges"
                 :key="i"
-                class="badge bg-danger-subtle text-danger border border-danger-subtle"
+                class="tv-meta-tag tv-meta-tag--danger border border-danger-subtle"
               >
                 {{ formatDateRange(rng.startDate, rng.endDate) }}
               </span>

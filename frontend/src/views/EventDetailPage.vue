@@ -120,14 +120,19 @@ watch(
       <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-4 border-bottom">
         <div>
           <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-            <span class="badge bg-primary text-white">Pop-Up Store & Evento</span>
+            <span class="tv-meta-tag tv-meta-tag--primary">Pop-Up Store & Evento</span>
             <span
-              class="badge"
-              :class="eventItem.isActiveToday ? 'bg-success-subtle text-success' : 'bg-light text-dark border'"
+              class="tv-meta-tag"
+              :class="eventItem.isActiveToday ? 'tv-meta-tag--success' : 'tv-meta-tag--neutral'"
             >
+              <span
+                class="rounded-circle d-inline-block"
+                :style="{ width: '6px', height: '6px', backgroundColor: 'currentColor' }"
+                aria-hidden="true"
+              />
               {{ eventItem.isActiveToday ? "Attivo oggi" : `Dal ${formatDate(eventItem.startDate)}` }}
             </span>
-            <span class="badge bg-warning-subtle text-warning-emphasis">{{ eventItem.category }}</span>
+            <span class="tv-meta-tag tv-meta-tag--neutral text-uppercase">{{ eventItem.category }}</span>
           </div>
           <h1 class="h2 fw-bold mb-1">{{ eventItem.title }}</h1>
           <p class="text-secondary mb-0">
@@ -140,7 +145,7 @@ watch(
           <button
             v-if="authStore.isAuthenticated"
             type="button"
-            class="btn rounded-pill px-3 fw-semibold"
+            class="btn px-3 fw-semibold"
             :class="isFavorite ? 'btn-danger' : 'btn-outline-danger'"
             :disabled="togglingFavorite"
             data-testid="toggle-favorite-btn"
@@ -152,7 +157,7 @@ watch(
           <RouterLink
             v-else
             to="/login"
-            class="btn btn-outline-secondary rounded-pill px-3 small"
+            class="btn btn-outline-secondary px-3 small"
           >
             <i class="bi bi-heart me-1" aria-hidden="true" /> Accedi per salvare
           </RouterLink>

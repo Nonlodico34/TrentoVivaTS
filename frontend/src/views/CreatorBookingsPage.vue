@@ -65,8 +65,8 @@ async function handleCancel(bookingId: string): Promise<void> {
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
           <div>
             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-              <span class="badge bg-primary-subtle text-primary">{{ booking.status }}</span>
-              <span class="badge bg-light text-dark border">
+              <span class="tv-meta-tag tv-meta-tag--primary"><span class="rounded-circle d-inline-block" style="width: 6px; height: 6px; background-color: currentColor" aria-hidden="true" />{{ booking.status }}</span>
+              <span class="tv-meta-tag tv-meta-tag--neutral">
                 Pagamento: {{ booking.payment.status }}
               </span>
               <span class="small text-secondary">

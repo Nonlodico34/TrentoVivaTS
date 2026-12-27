@@ -50,8 +50,8 @@ const resolvedVariant = computed<string>(() => variantClasses[props.status]);
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  border-radius: 999px;
-  font-weight: 700;
+  border-radius: 6px;
+  font-weight: 600;
   line-height: 1.2;
   white-space: nowrap;
 
@@ -66,28 +66,28 @@ const resolvedVariant = computed<string>(() => variantClasses[props.status]);
   }
 
   &--free {
-    background: #dcfce7;
-    color: #166534;
+    background: rgba(35, 107, 67, 0.12);
+    color: #236B43;
   }
 
   &--pending {
-    background: #fef3c7;
-    color: #92400e;
+    background: rgba(154, 103, 0, 0.12);
+    color: #9A6700;
   }
 
   &--suspended {
-    background: #e2e8f0;
-    color: #334155;
+    background: #e6ecec;
+    color: #435050;
   }
 
   &--rejected {
-    background: #fee2e2;
-    color: #991b1b;
+    background: rgba(180, 35, 24, 0.10);
+    color: #B42318;
   }
 
   &--occupied {
-    background: #dbeafe;
-    color: #1e40af;
+    background: rgba(59, 102, 102, 0.12);
+    color: #2C4E4E;
   }
 }
 
