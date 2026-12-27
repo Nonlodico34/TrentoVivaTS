@@ -18,7 +18,7 @@ export interface ExploreFilters {
   maxPrice: string;
 }
 
-export type QuickKindFilter = "ALL" | "EVENT" | "SPACE";
+export type QuickKindFilter = "EVENT" | "SPACE";
 
 export const RNF06_MAP_RESPONSE_TARGET_MS = 250;
 
@@ -34,7 +34,7 @@ export const useExploreStore = defineStore("explore", () => {
   const lastFetchDurationMs = ref<number | null>(null);
   const selectedPin = ref<MapPinItem | null>(null);
   const searchQuery = ref<string>("");
-  const quickKind = ref<QuickKindFilter>("ALL");
+  const quickKind = ref<QuickKindFilter>("EVENT");
   let activeAbortController: AbortController | null = null;
 
   const filters = ref<ExploreFilters>({
@@ -47,11 +47,14 @@ export const useExploreStore = defineStore("explore", () => {
 
   const activeFilterCount = computed<number>(() => {
     let count = 0;
-    if (filters.value.category) count += 1;
     if (filters.value.district) count += 1;
-    if (filters.value.todayOnly) count += 1;
-    if (filters.value.minArea) count += 1;
-    if (filters.value.maxPrice) count += 1;
+    if (quickKind.value === "EVENT") {
+      if (filters.value.category) count += 1;
+      if (filters.value.todayOnly) count += 1;
+    } else {
+      if (filters.value.minArea) count += 1;
+      if (filters.value.maxPrice) count += 1;
+    }
     return count;
   });
 
@@ -71,7 +74,6 @@ export const useExploreStore = defineStore("explore", () => {
       maxPrice: ""
     };
     searchQuery.value = "";
-    quickKind.value = "ALL";
   }
 
   function selectPin(pin: MapPinItem | null): void {
@@ -123,7 +125,8 @@ export const useExploreStore = defineStore("explore", () => {
   const filteredPins = computed<MapPinItem[]>(() => {
     const q = searchQuery.value.trim().toLowerCase();
     return mapPins.value.filter((pin) => {
-      if (quickKind.value !== "ALL" && pin.kind !== quickKind.value) {
+      const effectiveKind = canViewSpaces.value ? quickKind.value : "EVENT";
+      if (pin.kind !== effectiveKind) {
         return false;
       }
       if (!q) return true;
@@ -164,7 +167,6 @@ export const useExploreStore = defineStore("explore", () => {
           signal: controller.signal,
           query: {
             limit: 50,
-            category: filters.value.category || undefined,
             district: filters.value.district || undefined,
             minArea: filters.value.minArea || undefined,
             maxPrice: filters.value.maxPrice || undefined

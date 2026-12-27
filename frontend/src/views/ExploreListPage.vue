@@ -2,7 +2,7 @@
 import { formatDate } from "@/utils/dateFormatter";
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
-import ExploreFilterBar from "@/components/explore/ExploreFilterBar.vue";
+import ExploreActionBar from "@/components/explore/ExploreActionBar.vue";
 import { httpClient } from "@/services/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
 import { useExploreStore } from "@/stores/explore.store";
@@ -11,19 +11,10 @@ import type { EventSummary, RecommendedEventsResponse } from "@/types/api.types"
 const store = useExploreStore();
 const authStore = useAuthStore();
 
-const showFiltersDrawer = ref<boolean>(false);
 const recommendedEvents = ref<EventSummary[]>([]);
 const isPersonalizedRecs = ref<boolean>(false);
 const matchedCategories = ref<string[]>([]);
 
-const categoryChips = [
-  { value: "", label: "Tutte", icon: "bi-stars" },
-  { value: "ARTIGIANATO", label: "Artigianato", icon: "bi-hammer" },
-  { value: "DESIGN", label: "Design", icon: "bi-palette" },
-  { value: "CULTURA", label: "Cultura", icon: "bi-book" },
-  { value: "FOOD", label: "Food", icon: "bi-cup-hot" },
-  { value: "RETAIL", label: "Retail", icon: "bi-bag" }
-];
 
 const visibleItems = computed(() => store.filteredPins);
 
@@ -46,15 +37,7 @@ async function onToggleFavorite(eventId: string): Promise<void> {
   await loadRecommendations();
 }
 
-function toggleTodayQuick(): void {
-  store.filters.todayOnly = !store.filters.todayOnly;
-  void store.fetchExploreData();
-}
 
-function selectCategoryChip(category: string): void {
-  store.filters.category = store.filters.category === category ? "" : category;
-  void store.fetchExploreData();
-}
 
 function handleResetAll(): void {
   store.resetFilters();
@@ -71,117 +54,19 @@ onMounted(async () => {
 
 <template>
   <div class="tv-explore-layout" data-testid="explore-list-page">
-    <!-- Same Sticky Horizontal Category, Filter & View Switch Strip as Map -->
-    <div class="tv-explore-chips bg-white border-bottom px-2 px-sm-3 px-lg-4 py-2">
-      <div class="d-flex align-items-center gap-2 overflow-auto tv-no-scrollbar flex-grow-1">
-        <div class="d-inline-flex align-items-center bg-light rounded-pill p-1 flex-shrink-0">
-          <button
-            type="button"
-            class="btn btn-sm rounded-pill px-2 px-sm-3 py-1 tv-chip-seg"
-            :class="store.quickKind === 'ALL' ? 'btn-dark fw-semibold' : 'btn-light text-secondary border-0'"
-            @click="store.quickKind = 'ALL'"
-          >
-            Tutti ({{ store.mapPins.length }})
-          </button>
-          <button
-            type="button"
-            class="btn btn-sm rounded-pill px-2 px-sm-3 py-1 tv-chip-seg"
-            :class="store.quickKind === 'EVENT' ? 'btn-dark fw-semibold' : 'btn-light text-secondary border-0'"
-            @click="store.quickKind = 'EVENT'"
-          >
-            Eventi ({{ store.events.length }})
-          </button>
-          <button
-            v-if="store.canViewSpaces"
-            type="button"
-            class="btn btn-sm rounded-pill px-2 px-sm-3 py-1 tv-chip-seg"
-            :class="store.quickKind === 'SPACE' ? 'btn-dark fw-semibold' : 'btn-light text-secondary border-0'"
-            @click="store.quickKind = 'SPACE'"
-          >
-            Locali ({{ store.spaces.length }})
-          </button>
-        </div>
-
-        <div class="vr mx-1 flex-shrink-0 d-none d-sm-block" />
-
-        <button
-          type="button"
-          class="tv-pill-filter btn-sm flex-shrink-0"
-          :class="{ active: store.filters.todayOnly }"
-          data-testid="today-only-checkbox"
-          @click="toggleTodayQuick"
-        >
-          <i class="bi bi-calendar-event me-1" aria-hidden="true" /> Oggi
-        </button>
-
-        <button
-          v-for="chip in categoryChips"
-          :key="chip.value"
-          type="button"
-          class="tv-pill-filter btn-sm flex-shrink-0"
-          :class="{ active: store.filters.category === chip.value }"
-          @click="selectCategoryChip(chip.value)"
-        >
-          <i class="bi me-1" :class="chip.icon" aria-hidden="true" />
-          {{ chip.label }}
-        </button>
-      </div>
-
-      <!-- Right Controls: Filters + Unified Mappa/Griglia Switch (Desktop) -->
-      <div class="d-flex align-items-center gap-2 flex-shrink-0 ms-2 ps-2 border-start">
-        <button
-          type="button"
-          class="btn btn-sm rounded-pill d-inline-flex align-items-center gap-1 px-2 px-sm-3"
-          :class="showFiltersDrawer || store.activeFilterCount > 0 ? 'btn-primary' : 'btn-outline-secondary'"
-          aria-label="Filtri avanzati"
-          @click="showFiltersDrawer = !showFiltersDrawer"
-        >
-          <i class="bi bi-sliders" aria-hidden="true" />
-          <span class="d-none d-sm-inline">Filtri</span>
-          <span
-            v-if="store.activeFilterCount > 0"
-            class="badge rounded-pill bg-white text-primary"
-          >
-            {{ store.activeFilterCount }}
-          </span>
-        </button>
-
-        <div
-          class="d-none d-lg-inline-flex align-items-center bg-light border rounded-pill p-1"
-          role="group"
-          aria-label="Modalità di visualizzazione"
-        >
-          <RouterLink
-            to="/"
-            class="btn btn-sm btn-light border-0 text-secondary rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1"
-          >
-            <i class="bi bi-map" aria-hidden="true" /> Mappa
-          </RouterLink>
-          <span class="btn btn-sm btn-dark rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1">
-            <i class="bi bi-grid" aria-hidden="true" /> Griglia
-          </span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Collapsible Advanced Filter Bar -->
-    <div v-if="showFiltersDrawer" class="bg-light border-bottom px-3 px-lg-4 pt-3 tv-filters-collapse tv-scroll-stable">
-      <div class="container px-0">
-        <ExploreFilterBar />
-      </div>
-    </div>
+    <ExploreActionBar mode="list" />
 
     <div class="flex-grow-1 min-h-0 tv-scroll-stable"><div class="container py-3 py-md-4 pb-5">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-          <h1 class="h4 h3-md fw-bold mb-1">Catalogo Eventi{{ store.canViewSpaces ? " e Locali" : "" }}</h1>
+          <h1 class="h4 h3-md fw-bold mb-1">{{ store.quickKind === "SPACE" && store.canViewSpaces ? "Locali Sfitti disponibili" : "Eventi e Pop-Up" }}</h1>
           <p class="text-secondary small mb-0">
             {{ visibleItems.length }} {{ visibleItems.length === 1 ? "risultato trovato" : "risultati trovati" }} a Trento
           </p>
         </div>
 
         <button
-          v-if="store.activeFilterCount > 0 || store.searchQuery || store.quickKind !== 'ALL'"
+          v-if="store.activeFilterCount > 0 || store.searchQuery"
           type="button"
           class="btn btn-outline-secondary btn-sm rounded-pill px-3"
           @click="handleResetAll"
