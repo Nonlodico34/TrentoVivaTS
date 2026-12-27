@@ -199,7 +199,7 @@ export class UserService {
 
     if (activeCommitments > 0) {
       throw ApiError.conflict(
-        "Impossibile eliminare l\x27account mentre sono presenti prenotazioni confermate attive o future"
+        "Impossibile eliminare l'account mentre sono presenti prenotazioni confermate attive o future"
       );
     }
 

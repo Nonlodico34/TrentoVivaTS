@@ -471,14 +471,14 @@ async function handleDeleteGdpr(): Promise<void> {
 
       <section
         class="bg-danger-subtle border border-danger-subtle rounded-4 p-3 p-md-4"
-        aria-label="Diritto all\x27oblio GDPR"
+        aria-label="Diritto all'oblio GDPR"
       >
         <h2 class="h6 fw-bold text-danger mb-1">
           <i class="bi bi-shield-exclamation me-1" aria-hidden="true" />
-          Diritto all\x27Oblio & Cancellazione Account (GDPR)
+          Diritto all'Oblio & Cancellazione Account (GDPR)
         </h2>
         <p class="small text-danger-emphasis mb-3">
-          L\x27eliminazione rimuove irreversibilmente tutti i tuoi dati personali identificativi
+          L'eliminazione rimuove irreversibilmente tutti i tuoi dati personali identificativi
           (email, nome, telefono, codice fiscale), mantenendo anonimizzati gli eventuali
           contratti storici già conclusi.
         </p>
