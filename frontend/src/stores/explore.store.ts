@@ -1,3 +1,4 @@
+import { formatDate, formatDateRange } from "@/utils/dateFormatter";
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
@@ -88,10 +89,10 @@ export const useExploreStore = defineStore("explore", () => {
       district: ev.district,
       latitude: ev.location.coordinates[1],
       longitude: ev.location.coordinates[0],
-      badgeText: ev.isActiveToday ? "Attivo oggi" : `Dal ${ev.startDate}`,
+      badgeText: ev.isActiveToday ? "Attivo oggi" : `Dal ${formatDate(ev.startDate)}`,
       coverImageUrl: ev.coverImageUrl,
       detailRoute: `/events/${ev.id}`,
-      metaPrimary: `${ev.startDate} -> ${ev.endDate}`,
+      metaPrimary: formatDateRange(ev.startDate, ev.endDate),
       metaSecondary: ev.openingHours
     }));
 

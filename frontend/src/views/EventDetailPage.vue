@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDate, formatDateRange } from "@/utils/dateFormatter";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import TrentoMap from "@/components/map/TrentoMap.vue";
@@ -33,10 +34,10 @@ const singlePin = computed<MapPinItem[]>(() => {
       district: ev.district,
       latitude: ev.location.coordinates[1],
       longitude: ev.location.coordinates[0],
-      badgeText: ev.isActiveToday ? "Attivo oggi" : `Dal ${ev.startDate}`,
+      badgeText: ev.isActiveToday ? "Attivo oggi" : `Dal ${formatDate(ev.startDate)}`,
       coverImageUrl: ev.coverImageUrl,
       detailRoute: `/events/${ev.id}`,
-      metaPrimary: `${ev.startDate} -> ${ev.endDate}`,
+      metaPrimary: formatDateRange(ev.startDate, ev.endDate),
       metaSecondary: ev.openingHours
     }
   ];
@@ -124,7 +125,7 @@ watch(
               class="badge"
               :class="eventItem.isActiveToday ? 'bg-success-subtle text-success' : 'bg-light text-dark border'"
             >
-              {{ eventItem.isActiveToday ? "Attivo oggi" : `Dal ${eventItem.startDate}` }}
+              {{ eventItem.isActiveToday ? "Attivo oggi" : `Dal ${formatDate(eventItem.startDate)}` }}
             </span>
             <span class="badge bg-warning-subtle text-warning-emphasis">{{ eventItem.category }}</span>
           </div>
@@ -162,7 +163,7 @@ watch(
               {{ eventItem.openingHours }}
             </div>
             <div class="small text-secondary">
-              {{ eventItem.startDate }} → {{ eventItem.endDate }}
+              {{ formatDateRange(eventItem.startDate, eventItem.endDate) }}
             </div>
           </div>
         </div>
@@ -212,7 +213,7 @@ watch(
               <dd class="col-8 fw-semibold mb-1">{{ eventItem.openingHours }}</dd>
 
               <dt class="col-4 text-secondary">Periodo</dt>
-              <dd class="col-8 fw-semibold mb-1">{{ eventItem.startDate }} – {{ eventItem.endDate }}</dd>
+              <dd class="col-8 fw-semibold mb-1">{{ formatDateRange(eventItem.startDate, eventItem.endDate, " – ") }}</dd>
 
               <dt class="col-4 text-secondary">Quartiere</dt>
               <dd class="col-8 fw-semibold mb-1">{{ eventItem.district }}</dd>

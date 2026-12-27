@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDate } from "@/utils/dateFormatter";
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import ExploreFilterBar from "@/components/explore/ExploreFilterBar.vue";
@@ -229,7 +230,7 @@ onMounted(async () => {
                 <div class="small text-secondary">{{ rec.district }} • {{ rec.openingHours }}</div>
               </div>
               <div class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center small">
-                <span class="text-success fw-semibold">{{ rec.isActiveToday ? "Attivo oggi" : `Dal ${rec.startDate}` }}</span>
+                <span class="text-success fw-semibold">{{ rec.isActiveToday ? "Attivo oggi" : `Dal ${formatDate(rec.startDate)}` }}</span>
                 <RouterLink :to="`/events/${rec.id}`" class="text-decoration-none fw-semibold">Scopri →</RouterLink>
               </div>
             </div>

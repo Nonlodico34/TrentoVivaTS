@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateRange } from "@/utils/dateFormatter";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { HttpClientError, httpClient } from "@/services/httpClient";
@@ -266,7 +267,7 @@ watch(
                 :key="i"
                 class="badge bg-danger-subtle text-danger border border-danger-subtle"
               >
-                {{ rng.startDate }} → {{ rng.endDate }}
+                {{ formatDateRange(rng.startDate, rng.endDate) }}
               </span>
             </div>
           </div>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateRange } from "@/utils/dateFormatter";
 import { computed, onMounted, ref } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import TrentoMap from "@/components/map/TrentoMap.vue";
@@ -41,7 +42,7 @@ const previewPins = computed<MapPinItem[]>(() => {
   const coords = space.value.location.coordinates;
   const lng = coords[0];
   const lat = coords[1];
-  const rangeText = booking.value ? booking.value.startDate + " -> " + booking.value.endDate : "Pop-Up";
+  const rangeText = booking.value ? formatDateRange(booking.value.startDate, booking.value.endDate) : "Pop-Up";
   const detailPath = existingEvent.value ? "/events/" + existingEvent.value.id : "/explore";
   return [
     {
@@ -147,7 +148,7 @@ onMounted(() => {
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
               <h1 class="h3 fw-bold mb-1">{{ existingEvent ? "Aggiorna Scheda Pop-Up Store" : "Pubblica il tuo Pop-Up Store" }}</h1>
-              <p class="small text-secondary mb-0">Date vincolate alla prenotazione: <strong>{{ booking.startDate }} -> {{ booking.endDate }}</strong> ({{ booking.durationDays }} gg)</p>
+              <p class="small text-secondary mb-0">Date vincolate alla prenotazione: <strong>{{ formatDateRange(booking.startDate, booking.endDate) }}</strong> ({{ booking.durationDays }} gg)</p>
             </div>
             <span class="badge" :class="existingEvent ? 'bg-success' : 'bg-warning text-dark'">
               {{ existingEvent ? "Pubblicato" : "Bozza da pubblicare" }}
@@ -210,7 +211,7 @@ onMounted(() => {
           <div v-if="space" class="mt-3 pt-3 border-top small">
             <div class="fw-bold">{{ title || "Anteprima Pop-Up Store" }}</div>
             <div class="text-secondary">{{ space.address }} - Quartiere {{ space.district }}</div>
-            <div class="text-primary fw-semibold mt-1">Orari: {{ openingHours }} - {{ booking.startDate }} -> {{ booking.endDate }}</div>
+            <div class="text-primary fw-semibold mt-1">Orari: {{ openingHours }} - {{ formatDateRange(booking.startDate, booking.endDate) }}</div>
           </div>
         </div>
       </aside>

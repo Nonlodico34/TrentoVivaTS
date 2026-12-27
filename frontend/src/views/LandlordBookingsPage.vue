@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateRange } from "@/utils/dateFormatter";
 import { computed, onMounted, ref } from "vue";
 import BookingReviewPanel from "@/components/reviews/BookingReviewPanel.vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
@@ -79,7 +80,7 @@ async function handleDownloadTaxReceipt730(bookingId: string): Promise<void> {
             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
               <span class="badge bg-primary-subtle text-primary">{{ booking.status }}</span>
               <span class="small text-secondary">
-                {{ booking.startDate }} → {{ booking.endDate }} ({{ booking.durationDays }} gg)
+                {{ formatDateRange(booking.startDate, booking.endDate) }} ({{ booking.durationDays }} gg)
               </span>
             </div>
             <h2 class="h5 fw-bold mb-1">

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateRange } from "@/utils/dateFormatter";
 import { onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import BookingReviewPanel from "@/components/reviews/BookingReviewPanel.vue";
@@ -69,7 +70,7 @@ async function handleCancel(bookingId: string): Promise<void> {
                 Pagamento: {{ booking.payment.status }}
               </span>
               <span class="small text-secondary">
-                {{ booking.startDate }} → {{ booking.endDate }} ({{ booking.durationDays }} gg)
+                {{ formatDateRange(booking.startDate, booking.endDate) }} ({{ booking.durationDays }} gg)
               </span>
             </div>
             <h2 class="h5 fw-bold mb-1">

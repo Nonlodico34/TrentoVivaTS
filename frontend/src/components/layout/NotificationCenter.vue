@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateTime } from "@/utils/dateFormatter";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth.store";
@@ -104,18 +105,6 @@ async function handleMarkAllRead(): Promise<void> {
   await notificationsStore.markAllAsRead().catch(() => undefined);
 }
 
-function formatTimestamp(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString("it-IT", {
-      day: "2-digit",
-      month: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit"
-    });
-  } catch {
-    return iso;
-  }
-}
 </script>
 
 <template>
@@ -191,7 +180,7 @@ function formatTimestamp(iso: string): string {
               {{ typeLabels[item.type] ?? item.type }}
             </span>
             <span class="text-secondary" style="font-size: 0.72rem">
-              {{ formatTimestamp(item.createdAt) }}
+              {{ formatDateTime(item.createdAt) }}
             </span>
           </div>
           <div class="fw-semibold small text-dark">{{ item.title }}</div>

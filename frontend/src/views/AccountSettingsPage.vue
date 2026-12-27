@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateRange } from "@/utils/dateFormatter";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import { httpClient } from "@/services/httpClient";
@@ -457,7 +458,7 @@ async function handleDeleteGdpr(): Promise<void> {
           >
             <div>
               <div class="fw-bold">{{ fav.title }}</div>
-              <div class="small text-secondary">{{ fav.category }} • {{ fav.address }} ({{ fav.startDate }} -> {{ fav.endDate }})</div>
+              <div class="small text-secondary">{{ fav.category }} • {{ fav.address }} ({{ formatDateRange(fav.startDate, fav.endDate) }})</div>
             </div>
             <div class="d-flex gap-2">
               <RouterLink :to="`/events/${fav.id}`" class="btn btn-sm btn-outline-primary">Apri</RouterLink>

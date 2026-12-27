@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDateRange } from "@/utils/dateFormatter";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import StarRating from "@/components/common/StarRating.vue";
@@ -238,7 +239,7 @@ watch(
                 :key="idx"
                 class="alert alert-danger py-2 px-3 mb-0 d-flex justify-content-between small"
               >
-                <strong>{{ range.startDate }} → {{ range.endDate }}</strong>
+                <strong>{{ formatDateRange(range.startDate, range.endDate) }}</strong>
                 <span>{{ range.source === "BOOKING" ? "Prenotato" : "Blocco proprietario" }}</span>
               </li>
             </ul>

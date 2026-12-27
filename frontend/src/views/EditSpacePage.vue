@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDate } from "@/utils/dateFormatter";
 import { computed, onMounted, ref } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import StatusBadge from "@/components/common/StatusBadge.vue";
@@ -393,7 +394,7 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
             class="list-group-item d-flex justify-content-between align-items-center small"
           >
             <span>
-              Dal <strong>{{ period.startDate }}</strong> al <strong>{{ period.endDate }}</strong>
+              Dal <strong>{{ formatDate(period.startDate) }}</strong> al <strong>{{ formatDate(period.endDate) }}</strong>
               <template v-if="period.reason"> — {{ period.reason }}</template>
             </span>
             <button

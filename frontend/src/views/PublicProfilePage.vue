@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatDate } from "@/utils/dateFormatter";
 import { onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import StarRating from "@/components/common/StarRating.vue";
@@ -75,7 +76,7 @@ watch(
           </div>
           <h1 class="h3 fw-bold mb-1">{{ profile.displayName }}</h1>
           <p class="small text-secondary mb-0">
-            Membro Trento Viva dal {{ new Date(profile.memberSince).toLocaleDateString("it-IT") }}
+            Membro Trento Viva dal {{ formatDate(profile.memberSince) }}
           </p>
         </div>
 
@@ -105,7 +106,7 @@ watch(
             </div>
             <p class="small text-secondary mb-1">{{ rev.comment }}</p>
             <div class="small text-muted" style="font-size: 0.75rem">
-              {{ rev.spaceTitle ? `${rev.spaceTitle} • ` : "" }}{{ new Date(rev.createdAt).toLocaleDateString("it-IT") }}
+              {{ rev.spaceTitle ? `${rev.spaceTitle} • ` : "" }}{{ formatDate(rev.createdAt) }}
             </div>
           </div>
         </div>
