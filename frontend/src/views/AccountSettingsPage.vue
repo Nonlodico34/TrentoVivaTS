@@ -9,6 +9,8 @@ const authStore = useAuthStore();
 const exploreStore = useExploreStore();
 const router = useRouter();
 
+const isInstitutionalAccount = computed<boolean>(() => authStore.hasRole("ADMIN") || authStore.hasRole("PUBLIC_ENTITY"));
+
 const availableCategories = [
   "Design & Artigianato",
   "Moda & Accessori",
@@ -119,11 +121,13 @@ async function handleSaveProfile(): Promise<void> {
   }
 
   const rolesToAdd: UserRole[] = [];
-  if (addCreator.value && !authStore.hasRole("CREATOR")) {
-    rolesToAdd.push("CREATOR");
-  }
-  if (addLandlord.value && !authStore.hasRole("LANDLORD")) {
-    rolesToAdd.push("LANDLORD");
+  if (!isInstitutionalAccount.value) {
+    if (addCreator.value && !authStore.hasRole("CREATOR")) {
+      rolesToAdd.push("CREATOR");
+    }
+    if (addLandlord.value && !authStore.hasRole("LANDLORD")) {
+      rolesToAdd.push("LANDLORD");
+    }
   }
 
   await authStore.updateProfile({
@@ -292,7 +296,20 @@ async function handleDeleteGdpr(): Promise<void> {
         </div>
 
         <div
-          v-if="!authStore.hasRole('CREATOR') || !authStore.hasRole('LANDLORD')"
+          v-if="isInstitutionalAccount"
+          id="roles"
+          class="bg-light border rounded-4 p-3 p-md-4 d-flex align-items-start gap-2"
+          data-testid="institutional-roles-notice"
+        >
+          <i class="bi bi-shield-lock text-primary mt-1 flex-shrink-0" aria-hidden="true" />
+          <div class="small text-secondary">
+            <strong class="text-dark d-block mb-1">Account istituzionale</strong>
+            I profili <strong>Admin</strong> ed <strong>Ente Pubblico</strong> sono assegnati internamente da database e non possono attivare i ruoli Creatore o Proprietario.
+          </div>
+        </div>
+
+        <div
+          v-if="!isInstitutionalAccount && (!authStore.hasRole('CREATOR') || !authStore.hasRole('LANDLORD'))"
           id="roles"
           class="bg-light border rounded-4 p-3 p-md-4 d-flex flex-column gap-3"
         >

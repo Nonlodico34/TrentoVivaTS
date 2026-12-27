@@ -151,4 +151,68 @@ describe("Epica 2.3 — Gestione Profilo Utente, Ruoli Cumulabili & Diritto all'
     });
     expect(historicalBookings).toBeGreaterThanOrEqual(1);
   });
+  it("impedisce la registrazione pubblica e l'attivazione di ruoli operativi per ADMIN e PUBLIC_ENTITY", async () => {
+    // 1. Registrazione pubblica con role/roles istituzionali -> 403
+    const regAdmin = await request(app).post("/api/v1/auth/register").send({
+      email: "fake.admin@trentoviva.it",
+      password: "TrentoViva2026!",
+      fullName: "Tentativo Admin",
+      role: UserRole.ADMIN
+    });
+    expect(regAdmin.status).toBe(403);
+
+    const regPublicEntity = await request(app).post("/api/v1/auth/register").send({
+      email: "fake.ente@trentoviva.it",
+      password: "TrentoViva2026!",
+      fullName: "Tentativo Ente",
+      roles: [UserRole.CITIZEN, UserRole.PUBLIC_ENTITY]
+    });
+    expect(regPublicEntity.status).toBe(403);
+
+    // 2. Account istituzionali già esistenti non possono attivare ruoli operativi -> 403
+    for (const email of ["admin@trentoviva.it", "comune@comune.trento.it"]) {
+      const loginRes = await request(app)
+        .post("/api/v1/auth/login")
+        .send({ email, password: "TrentoViva2026!" });
+      expect(loginRes.status).toBe(200);
+      const token = loginRes.body.accessToken as string;
+
+      const addCreatorRes = await request(app)
+        .patch("/api/v1/users/me")
+        .set("Authorization", `Bearer ${token}`)
+        .send({
+          organizationName: "Org Test",
+          vatOrTaxCode: "01234567890",
+          addRoles: [UserRole.CREATOR]
+        });
+      expect(addCreatorRes.status).toBe(403);
+
+      const addLandlordRes = await request(app)
+        .patch("/api/v1/users/me")
+        .set("Authorization", `Bearer ${token}`)
+        .send({
+          phone: "+39 0461 000000",
+          vatOrTaxCode: "01234567890",
+          addRoles: [UserRole.LANDLORD]
+        });
+      expect(addLandlordRes.status).toBe(403);
+    }
+
+    // 3. Vincolo a livello di schema Mongoose contro ruoli misti istituzionali/operativi
+    const mixedAdmin = new UserModel({
+      email: "mixed.admin@trentoviva.it",
+      fullName: "Admin Misto",
+      role: UserRole.ADMIN,
+      roles: [UserRole.ADMIN, UserRole.CREATOR]
+    });
+    await expect(mixedAdmin.validate()).rejects.toThrow(/istituzionali/i);
+
+    const mixedEntity = new UserModel({
+      email: "mixed.entity@trentoviva.it",
+      fullName: "Ente Misto",
+      role: UserRole.PUBLIC_ENTITY,
+      roles: [UserRole.PUBLIC_ENTITY, UserRole.LANDLORD]
+    });
+    await expect(mixedEntity.validate()).rejects.toThrow(/istituzionali/i);
+  });
 });

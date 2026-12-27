@@ -1,5 +1,5 @@
 import { Types } from "mongoose";
-import { UserRole } from "../constants/roles";
+import { hasRestrictedRole, RESTRICTED_ROLES, UserRole } from "../constants/roles";
 import { BookingStatus } from "../constants/statuses";
 import { ApiError } from "../errors/ApiError";
 import { ErrorCode } from "../errors/errorCodes";
@@ -11,10 +11,6 @@ import { UpdateMyProfileBodyInput } from "../validators/user.validator";
 import { AuthenticatedUserSummary } from "./auth.service";
 import { EventSummaryDto, mapEventRecordToSummaryDto } from "./event.service";
 
-const RESTRICTED_ROLES: ReadonlySet<UserRole> = new Set([
-  UserRole.ADMIN,
-  UserRole.PUBLIC_ENTITY
-]);
 
 export interface PublicUserProfile {
   id: string;
@@ -87,10 +83,16 @@ export class UserService {
     );
 
     if (Array.isArray(input.addRoles)) {
+      const isInstitutional = hasRestrictedRole(currentRoles);
       for (const candidate of input.addRoles) {
         if (RESTRICTED_ROLES.has(candidate)) {
           throw ApiError.forbidden(
             `Il ruolo ${candidate} è istituzionale e non può essere autoassegnato`
+          );
+        }
+        if (isInstitutional) {
+          throw ApiError.forbidden(
+            "Gli account istituzionali (ADMIN / PUBLIC_ENTITY) non possono attivare i ruoli Creatore o Proprietario"
           );
         }
         if (candidate === UserRole.LANDLORD && (!nextPhone || !nextVat)) {

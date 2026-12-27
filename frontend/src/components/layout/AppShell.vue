@@ -50,6 +50,8 @@ const isFullWidthExploreRoute = computed(
 );
 const isLandlordArea = computed(() => route.path.startsWith("/landlord"));
 const isCreatorArea = computed(() => route.path.startsWith("/creator"));
+const isAdminArea = computed(() => route.path.startsWith("/admin"));
+const isMunicipalityArea = computed(() => route.path.startsWith("/municipality"));
 
 const activeRoles = computed<UserRole[]>(() => {
   if (authStore.activeRoles.length > 0) return authStore.activeRoles;
@@ -68,8 +70,14 @@ const modeSwitchAction = computed<{ to: string; label: string; icon: string } | 
   if (!authStore.isAuthenticated) {
     return { to: "/register", label: "Proponi un locale", icon: "bi-shop" };
   }
-  if (isLandlordArea.value || isCreatorArea.value) {
+  if (isLandlordArea.value || isCreatorArea.value || isAdminArea.value || isMunicipalityArea.value) {
     return { to: "/", label: "Torna a Esplora", icon: "bi-compass" };
+  }
+  if (authStore.hasRole("ADMIN")) {
+    return { to: "/admin/validation", label: "Validazione Admin", icon: "bi-shield-check" };
+  }
+  if (authStore.hasRole("PUBLIC_ENTITY")) {
+    return { to: "/municipality/dashboard", label: "Osservatorio Comune", icon: "bi-bar-chart-line" };
   }
   if (authStore.hasRole("LANDLORD")) {
     return { to: "/landlord", label: "Area Proprietario", icon: "bi-shop" };

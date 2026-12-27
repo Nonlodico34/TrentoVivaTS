@@ -1,5 +1,5 @@
 import mongoose, { Document, Schema, Types } from "mongoose";
-import { ALL_USER_ROLES, UserRole } from "../constants/roles";
+import { ALL_USER_ROLES, hasOperationalRole, hasRestrictedRole, UserRole } from "../constants/roles";
 
 export interface IUser extends Document {
   _id: Types.ObjectId;
@@ -56,7 +56,13 @@ const userSchema = new Schema<IUser>(
     roles: {
       type: [String],
       enum: ALL_USER_ROLES,
-      default: [UserRole.CITIZEN]
+      default: [UserRole.CITIZEN],
+      validate: {
+        validator: (value: UserRole[]) =>
+          !(Array.isArray(value) && hasRestrictedRole(value) && hasOperationalRole(value)),
+        message:
+          "Gli account istituzionali (ADMIN, PUBLIC_ENTITY) non possono avere ruoli operativi (CREATOR, LANDLORD)"
+      }
     },
     phone: {
       type: String,

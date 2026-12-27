@@ -1,5 +1,5 @@
 import { env } from "../config/env";
-import { UserRole } from "../constants/roles";
+import { RESTRICTED_ROLES, UserRole } from "../constants/roles";
 import { ApiError } from "../errors/ApiError";
 import { IUser } from "../models/User.model";
 import { UserRepository } from "../repositories/user.repository";
@@ -24,10 +24,6 @@ import {
   ResetPasswordBodyInput
 } from "../validators/auth.validator";
 
-const RESTRICTED_ROLES: ReadonlySet<UserRole> = new Set([
-  UserRole.ADMIN,
-  UserRole.PUBLIC_ENTITY
-]);
 
 export interface AuthenticatedUserSummary {
   id: string;
