@@ -1,15 +1,26 @@
+.tv-app-viewport {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 .tv-topbar {
   height: 64px;
+  flex-shrink: 0;
   z-index: 1030;
 }
 
-.tv-no-scrollbar {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+.tv-workspace-subnav {
+  flex-shrink: 0;
+  z-index: 1020;
+}
 
-  &::-webkit-scrollbar {
-    display: none;
-  }
+.tv-main-viewport {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  position: relative;
 }
 
 .tv-search-pill {
@@ -97,15 +108,12 @@
   justify-content: center;
 }
 
-.tv-workspace-subnav {
-  z-index: 1020;
-}
-
 // Explore Split-View & Unified Strip
 .tv-explore-layout {
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - 64px);
+  height: 100%;
+  min-height: 0;
   overflow: hidden;
 }
 
@@ -117,11 +125,6 @@
   z-index: 1010;
 }
 
-.tv-explore-chips-sticky {
-  position: sticky;
-  top: 64px;
-}
-
 .tv-chip-seg {
   font-size: 0.82rem;
   white-space: nowrap;
@@ -129,7 +132,6 @@
 
 .tv-filters-collapse {
   max-height: 45vh;
-  overflow-y: auto;
   flex-shrink: 0;
 }
 
@@ -232,6 +234,10 @@
 }
 
 @media (max-width: 991.98px) {
+  .tv-app-viewport {
+    height: calc(100dvh - 60px);
+  }
+
   .tv-topbar {
     height: 58px;
   }
@@ -256,18 +262,6 @@
     border-radius: 50%;
     width: 38px;
     justify-content: center;
-  }
-
-  .tv-has-bottom-nav {
-    padding-bottom: 60px;
-  }
-
-  .tv-explore-layout {
-    height: calc(100dvh - 58px - 60px);
-  }
-
-  .tv-explore-chips-sticky {
-    top: 58px;
   }
 
   .tv-floating-view-toggle {

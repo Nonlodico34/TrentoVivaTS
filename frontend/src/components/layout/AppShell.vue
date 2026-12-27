@@ -21,6 +21,7 @@ const router = useRouter();
 
 const userMenuOpen = ref<boolean>(false);
 const userMenuRef = ref<HTMLElement | null>(null);
+const mainViewportRef = ref<HTMLElement | null>(null);
 
 const roleLabels: Record<UserRole, string> = {
   CITIZEN: "Cittadino",
@@ -44,7 +45,9 @@ const workspaceSubItems = computed(() =>
   activeSection.value && activeSection.value.items.length > 1 ? activeSection.value.items : []
 );
 
-const isFullWidthExploreRoute = computed(() => route.path === "/" || route.path === "/explore" || route.path === "/explore/list");
+const isFullWidthExploreRoute = computed(
+  () => route.path === "/" || route.path === "/explore" || route.path === "/explore/list"
+);
 const isLandlordArea = computed(() => route.path.startsWith("/landlord"));
 const isCreatorArea = computed(() => route.path.startsWith("/creator"));
 
@@ -81,6 +84,9 @@ watch(
   () => route.path,
   () => {
     userMenuOpen.value = false;
+    if (mainViewportRef.value) {
+      mainViewportRef.value.scrollTop = 0;
+    }
   }
 );
 
@@ -115,11 +121,11 @@ async function handleLogout(): Promise<void> {
 </script>
 
 <template>
-  <div class="min-vh-100 d-flex flex-column tv-has-bottom-nav">
-    <!-- Minimal 3-Zone Sticky Header (Airbnb / Maps style) -->
-    <header class="tv-topbar bg-white border-bottom sticky-top">
+  <div class="tv-app-viewport">
+    <!-- Full-Width Fixed Header (outside scroll container) -->
+    <header class="tv-topbar bg-white border-bottom">
       <div class="container-fluid px-2 px-sm-3 px-lg-4 h-100 d-flex align-items-center justify-content-between gap-2 gap-lg-3">
-        <!-- Left: Brand (icon-only on mobile for spacious search pill) -->
+        <!-- Left: Brand -->
         <RouterLink
           class="navbar-brand mb-0 d-inline-flex align-items-center flex-shrink-0"
           to="/"
@@ -177,7 +183,7 @@ async function handleLogout(): Promise<void> {
 
           <NotificationCenter v-if="authStore.isAuthenticated && authStore.user" />
 
-          <!-- Airbnb-style User Pill Menu -->
+          <!-- User Pill Menu -->
           <div ref="userMenuRef" class="position-relative">
             <button
               type="button"
@@ -207,7 +213,6 @@ async function handleLogout(): Promise<void> {
               style="min-width: 260px; max-width: calc(100vw - 1rem); z-index: 1060"
               data-testid="user-menu-dropdown"
             >
-              <!-- Authenticated Dropdown -->
               <template v-if="authStore.isAuthenticated && authStore.user">
                 <div class="px-3 py-2">
                   <div class="fw-semibold text-truncate">{{ authStore.user.fullName }}</div>
@@ -328,7 +333,6 @@ async function handleLogout(): Promise<void> {
                 </button>
               </template>
 
-              <!-- Guest Dropdown -->
               <template v-else>
                 <RouterLink
                   class="dropdown-item px-3 py-2 fw-semibold d-flex align-items-center gap-2"
@@ -371,7 +375,7 @@ async function handleLogout(): Promise<void> {
       </div>
     </header>
 
-    <!-- Contextual Horizontal Workspace Sub-Nav (Airbnb Host style, only when section has sub-items) -->
+    <!-- Full-Width Contextual Workspace Sub-Nav (outside scroll container) -->
     <nav
       v-if="workspaceSubItems.length > 0 && activeSection"
       class="tv-workspace-subnav bg-white border-bottom"
@@ -398,8 +402,12 @@ async function handleLogout(): Promise<void> {
       </div>
     </nav>
 
-    <!-- Main Content -->
-    <main class="flex-grow-1 min-w-0 d-flex flex-column">
+    <!-- Main Viewport: scrollbar starts strictly BELOW header & sub-nav -->
+    <main
+      ref="mainViewportRef"
+      class="tv-main-viewport"
+      :class="isFullWidthExploreRoute ? 'overflow-hidden d-flex flex-column' : 'tv-scroll-stable'"
+    >
       <slot v-if="isFullWidthExploreRoute" />
       <div v-else class="container py-4">
         <slot />

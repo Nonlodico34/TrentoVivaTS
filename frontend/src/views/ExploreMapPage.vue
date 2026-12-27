@@ -169,7 +169,7 @@ async function handleToggleFavorite(event: MouseEvent, pin: MapPinItem): Promise
     </div>
 
     <!-- Collapsible Advanced Filter Bar -->
-    <div v-if="showFiltersDrawer" class="bg-light border-bottom px-3 px-lg-4 pt-3 tv-filters-collapse">
+    <div v-if="showFiltersDrawer" class="bg-light border-bottom px-3 px-lg-4 pt-3 tv-filters-collapse tv-scroll-stable">
       <ExploreFilterBar />
     </div>
 
@@ -203,7 +203,7 @@ async function handleToggleFavorite(event: MouseEvent, pin: MapPinItem): Promise
           </button>
         </div>
 
-        <div class="p-3 d-flex flex-column gap-3 overflow-auto flex-grow-1">
+        <div class="p-3 d-flex flex-column gap-3 tv-scroll-stable flex-grow-1">
           <div v-if="store.loading && visiblePins.length === 0" class="text-center py-5">
             <div class="spinner-border text-primary" role="status" aria-label="Caricamento risultati" />
           </div>

@@ -69,9 +69,9 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="d-flex flex-column flex-grow-1" data-testid="explore-list-page">
+  <div class="tv-explore-layout" data-testid="explore-list-page">
     <!-- Same Sticky Horizontal Category, Filter & View Switch Strip as Map -->
-    <div class="tv-explore-chips tv-explore-chips-sticky bg-white border-bottom px-2 px-sm-3 px-lg-4 py-2">
+    <div class="tv-explore-chips bg-white border-bottom px-2 px-sm-3 px-lg-4 py-2">
       <div class="d-flex align-items-center gap-2 overflow-auto tv-no-scrollbar flex-grow-1">
         <div class="d-inline-flex align-items-center bg-light rounded-pill p-1 flex-shrink-0">
           <button
@@ -164,13 +164,13 @@ onMounted(async () => {
     </div>
 
     <!-- Collapsible Advanced Filter Bar -->
-    <div v-if="showFiltersDrawer" class="bg-light border-bottom px-3 px-lg-4 pt-3">
+    <div v-if="showFiltersDrawer" class="bg-light border-bottom px-3 px-lg-4 pt-3 tv-filters-collapse tv-scroll-stable">
       <div class="container px-0">
         <ExploreFilterBar />
       </div>
     </div>
 
-    <div class="container py-3 py-md-4 pb-5">
+    <div class="flex-grow-1 min-h-0 tv-scroll-stable"><div class="container py-3 py-md-4 pb-5">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
           <h1 class="h4 h3-md fw-bold mb-1">Catalogo Eventi{{ store.canViewSpaces ? " e Locali" : "" }}</h1>
@@ -338,6 +338,8 @@ onMounted(async () => {
           </article>
         </div>
       </div>
+    </div>
+
     </div>
 
     <!-- Floating "Mostra mappa" Pill (Airbnb style, Desktop + Mobile) -->

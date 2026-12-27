@@ -1,0 +1,68 @@
+// Scrollbar custom Trento Viva — scroll confinato sotto l'header, zero shift e zero buchi laterali
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background-color: $body-bg;
+}
+
+.tv-scroll-stable {
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+
+// Stile WebKit / Blink (Chrome, Edge, Safari)
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: rgba($primary, 0.26);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background-color: rgba($primary, 0.52);
+  }
+
+  &:active {
+    background-color: rgba($primary-dark, 0.72);
+  }
+}
+
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+// Fallback Firefox / browser senza ::-webkit-scrollbar
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba($primary, 0.36) transparent;
+  }
+}
+
+// Strip orizzontali senza barra visibile né gutter riservato
+.tv-no-scrollbar {
+  scrollbar-width: none;
+  scrollbar-gutter: auto;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
