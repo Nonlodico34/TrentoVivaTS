@@ -23,7 +23,7 @@
 | **Sprint 3** | Gestione locali (Proprietario), notifiche e validazione (Amministratore) | RF-03, UC-03, UC-04, US-02, US-05 | 3 | 18 (`18/18`) |
 | **Sprint 4** | Affitti flash (1–30 gg), prevenzione double-booking, split-fee e contratto simulato | RF-05, RF-09, RF-10, UC-05, US-03, RNF-04, RNF-07 | 4 | 23 (`23/23`) |
 | **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 16 (`16/16`) |
-| **Sprint 6** | Integrazioni reali (Google OAuth2), Deploy, CI/CD e automazione script (`npm run`) | RF-01, RNF-03, RNF-05 | 2 | 12 (`10/12`) |
+| **Sprint 6** | Integrazioni reali (Google OAuth2), Deploy, CI/CD e automazione script (`npm run`) | RF-01, RNF-03, RNF-05 | 2 | 12 (`11/12`) |
 
 ---
 
@@ -273,7 +273,7 @@
 *Riferimento: Setup del repo, RNF-03, Deployment D2*
 - [x] `ci(github): estende .github/workflows/ci.yml con trigger su develop e main, concurrency e job di deploy condizionato su main`
 - [x] `chore(deploy): configura blueprint render.yaml (Web Service backend + Static Site frontend) e variabili d'ambiente di produzione`
-- [ ] `chore(deploy): collega MongoDB Atlas (Replica Set M0) e verifica avvio produzione, CORS e healthcheck GET /health`
+- [x] `chore(deploy): collega MongoDB Atlas (Replica Set M0) e verifica avvio produzione, CORS e healthcheck GET /health`
 - [x] `chore(scripts): censisce gli script PowerShell (.ps1) esistenti nel repository`
 - [x] `chore(scripts): converte gli script .ps1 in script Node.js cross-platform invocabili con npm run`
 - [x] `chore(scripts): aggiunge comando npm run help per stampare l'elenco leggibile di tutti gli script disponibili`
