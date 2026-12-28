@@ -412,12 +412,20 @@ export interface ReviewItem {
   direction: "CREATOR_TO_SPACE" | "LANDLORD_TO_CREATOR";
   rating: number;
   comment: string;
+  tags?: string[];
+  isPublished?: boolean;
+  publishedAt?: string;
+  landlordReply?: { comment: string; repliedAt: string };
   createdAt: string;
 }
 
 export interface CreateBookingReviewPayload {
   rating: number;
   comment: string;
+  tags?: string[];
+  isPublished?: boolean;
+  publishedAt?: string;
+  landlordReply?: { comment: string; repliedAt: string };
 }
 
 export interface MunicipalityKpis {
@@ -464,3 +472,10 @@ export interface MunicipalityDashboardResponse {
   popupDensityPoints: PopupDensityPoint[];
 }
 
+export interface SpaceReviewsResponse {
+  averageRating: number;
+  reviewsCount: number;
+  distribution: Record<number, number>;
+  topTags: Array<{ tag: string; count: number }>;
+  data: ReviewItem[];
+}

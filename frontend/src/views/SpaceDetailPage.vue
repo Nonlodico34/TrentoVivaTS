@@ -1,20 +1,30 @@
 <script setup lang="ts">
-import StatusBadge from "@/components/common/StatusBadge.vue";
-import { formatDateRange } from "@/utils/dateFormatter";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import StarRating from "@/components/common/StarRating.vue";
+import StatusBadge from "@/components/common/StatusBadge.vue";
+import UserAvatar from "@/components/common/UserAvatar.vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
-import type { SpaceDetail } from "@/types/api.types";
+import { useAuthStore } from "@/stores/auth.store";
+import type { ReviewItem, SpaceDetail, SpaceReviewsResponse } from "@/types/api.types";
+import { formatDate, formatDateRange } from "@/utils/dateFormatter";
 
 const route = useRoute();
+const authStore = useAuthStore();
 
 const space = ref<SpaceDetail | null>(null);
+const reviewsSummary = ref<SpaceReviewsResponse | null>(null);
 const loading = ref<boolean>(true);
 const errorMessage = ref<string | null>(null);
 const errorCode = ref<string | null>(null);
 const activeMediaIndex = ref<number>(0);
 const previewDays = ref<number>(5);
+
+const reviewSort = ref<"recent" | "highest" | "lowest">("recent");
+const replyingReviewId = ref<string | null>(null);
+const replyDraft = ref<string>("");
+const replySubmitting = ref<boolean>(false);
+const replyError = ref<string | null>(null);
 
 const galleryItems = computed(() => {
   if (!space.value) return [];
@@ -41,17 +51,103 @@ const estimatedRentEur = computed(() => {
   return space.value.dailyRateEur * clampedDays;
 });
 
+const sortedReviews = computed<ReviewItem[]>(() => {
+  const list = [...(reviewsSummary.value?.data ?? [])];
+  if (reviewSort.value === "highest") {
+    return list.sort((a, b) => b.rating - a.rating || b.createdAt.localeCompare(a.createdAt));
+  }
+  if (reviewSort.value === "lowest") {
+    return list.sort((a, b) => a.rating - b.rating || b.createdAt.localeCompare(a.createdAt));
+  }
+  return list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+});
+
+const displayAverageRating = computed<number>(
+  () => reviewsSummary.value?.averageRating ?? space.value?.averageRating ?? 0
+);
+const displayReviewsCount = computed<number>(
+  () => reviewsSummary.value?.reviewsCount ?? space.value?.reviewsCount ?? 0
+);
+
+function distributionPercent(star: number): number {
+  const total = reviewsSummary.value?.reviewsCount ?? 0;
+  if (total === 0) return 0;
+  const count = reviewsSummary.value?.distribution?.[star] ?? 0;
+  return Math.round((count / total) * 100);
+}
+
+function canReplyToReview(rev: ReviewItem): boolean {
+  return Boolean(
+    authStore.user?.id &&
+      authStore.user.id === rev.targetUserId &&
+      !rev.landlordReply &&
+      rev.isPublished !== false
+  );
+}
+
+function scrollToReviews(): void {
+  const el = document.getElementById("reviews-section");
+  if (el) {
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+function openReplyForm(reviewId: string): void {
+  replyingReviewId.value = reviewId;
+  replyDraft.value = "";
+  replyError.value = null;
+}
+
+function cancelReply(): void {
+  replyingReviewId.value = null;
+  replyDraft.value = "";
+  replyError.value = null;
+}
+
+async function submitReply(rev: ReviewItem): Promise<void> {
+  if (replySubmitting.value || replyDraft.value.trim().length < 2) return;
+  replySubmitting.value = true;
+  replyError.value = null;
+  try {
+    const updated = await httpClient.post<ReviewItem>(
+      `/api/v1/bookings/${rev.bookingId}/reviews/${rev.id}/reply`,
+      { comment: replyDraft.value.trim() }
+    );
+    if (reviewsSummary.value) {
+      reviewsSummary.value = {
+        ...reviewsSummary.value,
+        data: reviewsSummary.value.data.map((r) => (r.id === updated.id ? updated : r))
+      };
+    }
+    cancelReply();
+  } catch (err) {
+    replyError.value =
+      err instanceof HttpClientError ? err.message : "Impossibile inviare la risposta.";
+  } finally {
+    replySubmitting.value = false;
+  }
+}
+
 async function loadSpaceDetail(): Promise<void> {
   const spaceId = String(route.params.id ?? "");
   loading.value = true;
   errorMessage.value = null;
   errorCode.value = null;
   activeMediaIndex.value = 0;
+  cancelReply();
 
   try {
-    space.value = await httpClient.get<SpaceDetail>(`/api/v1/spaces/${spaceId}`);
+    const [detailData, revData] = await Promise.all([
+      httpClient.get<SpaceDetail>(`/api/v1/spaces/${spaceId}`),
+      httpClient
+        .get<SpaceReviewsResponse>(`/api/v1/spaces/${spaceId}/reviews`, { token: null })
+        .catch(() => null)
+    ]);
+    space.value = detailData;
+    reviewsSummary.value = revData;
   } catch (err) {
     space.value = null;
+    reviewsSummary.value = null;
     if (err instanceof HttpClientError) {
       errorCode.value = err.code;
       errorMessage.value = err.message;
@@ -110,7 +206,9 @@ watch(
         }}
       </h2>
       <p class="text-secondary">{{ errorMessage }}</p>
-      <p v-if="errorCode === 'FORBIDDEN'" class="small text-secondary">Accedi con un account dotato di ruolo Creatore o abilita il ruolo dal tuo profilo.</p>
+      <p v-if="errorCode === 'FORBIDDEN'" class="small text-secondary">
+        Accedi con un account dotato di ruolo Creatore o abilita il ruolo dal tuo profilo.
+      </p>
       <RouterLink to="/" class="btn btn-primary mt-2">Torna all'esplorazione pubblica</RouterLink>
     </div>
 
@@ -121,7 +219,13 @@ watch(
             <span class="tv-meta-tag tv-meta-tag--success">Locale Commerciale Sfitto</span>
             <StatusBadge :status="space.status" size="sm" />
             <span class="tv-meta-tag tv-meta-tag--neutral text-uppercase">{{ space.category }}</span>
-            <StarRating :rating="space.averageRating" :count="space.reviewsCount" />
+            <button
+              type="button"
+              class="btn btn-link p-0 text-decoration-none"
+              @click="scrollToReviews"
+            >
+              <StarRating :rating="displayAverageRating" :count="displayReviewsCount" />
+            </button>
           </div>
           <h1 class="h2 fw-bold mb-1">{{ space.title }}</h1>
           <p class="text-secondary mb-0">
@@ -191,9 +295,13 @@ watch(
         <div class="col-6 col-md-3">
           <div class="bg-light rounded-3 p-3 h-100">
             <div class="small text-secondary">Valutazione</div>
-            <div class="fw-bold fs-6 mt-1">
-              <StarRating :rating="space.averageRating" :count="space.reviewsCount" />
-            </div>
+            <button
+              type="button"
+              class="btn btn-link p-0 text-decoration-none fw-bold fs-6 mt-1"
+              @click="scrollToReviews"
+            >
+              <StarRating :rating="displayAverageRating" :count="displayReviewsCount" />
+            </button>
           </div>
         </div>
       </section>
@@ -261,7 +369,7 @@ watch(
                 max="30"
                 class="form-control mb-2"
               />
-                            <div class="d-flex justify-content-between align-items-center fw-semibold mb-3">
+              <div class="d-flex justify-content-between align-items-center fw-semibold mb-3">
                 <span>Canone base stimato:</span>
                 <span class="fs-5 text-primary">€{{ estimatedRentEur.toFixed(2) }}</span>
               </div>
@@ -276,6 +384,195 @@ watch(
           </div>
         </aside>
       </div>
+
+      <!-- Sezione Recensioni -->
+      <section
+        id="reviews-section"
+        class="mt-5 pt-4 border-top"
+        aria-label="Recensioni dei creatori sul locale"
+        data-testid="space-reviews-section"
+      >
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h2 class="h5 fw-bold mb-0">
+              Recensioni sullo spazio
+              <span class="text-secondary fw-normal fs-6">({{ displayReviewsCount }})</span>
+            </h2>
+          </div>
+
+          <select
+            v-if="displayReviewsCount >= 4"
+            v-model="reviewSort"
+            class="form-select form-select-sm w-auto"
+            aria-label="Ordina recensioni"
+          >
+            <option value="recent">Più recenti</option>
+            <option value="highest">Voto più alto</option>
+            <option value="lowest">Voto più basso</option>
+          </select>
+        </div>
+
+        <div v-if="displayReviewsCount === 0" class="bg-light rounded-4 p-4 text-center border">
+          <i class="bi bi-chat-square-heart fs-3 text-secondary mb-2 d-block" aria-hidden="true" />
+          <p class="mb-0 text-secondary small">
+            Questo spazio non ha ancora recensioni: sarà il tuo primo pop-up a raccontarlo.
+          </p>
+        </div>
+
+        <template v-else>
+          <!-- Riepilogo con barre 5★ -> 1★ e tag frequenti -->
+          <div class="row g-3 align-items-center bg-light rounded-4 p-3 p-md-4 border mb-4">
+            <div class="col-12 col-sm-4 col-md-3 text-center">
+              <div class="display-5 fw-bold text-primary lh-1">
+                {{ displayAverageRating.toFixed(1) }}
+              </div>
+              <div class="my-1">
+                <i
+                  v-for="s in 5"
+                  :key="s"
+                  class="bi me-1"
+                  :class="s <= Math.round(displayAverageRating) ? 'bi-star-fill text-warning' : 'bi-star text-secondary'"
+                />
+              </div>
+              <div class="small text-secondary">{{ displayReviewsCount }} recensioni verificate</div>
+            </div>
+
+            <div class="col-12 col-sm-8 col-md-5">
+              <div
+                v-for="star in [5, 4, 3, 2, 1]"
+                :key="star"
+                class="d-flex align-items-center gap-2 small mb-1"
+              >
+                <span class="d-inline-flex align-items-center justify-content-between fw-medium" style="width: 34px">{{ star }} <i class="bi bi-star-fill text-warning" aria-hidden="true" /></span>
+                <div class="progress flex-grow-1" style="height: 8px">
+                  <div
+                    class="progress-bar bg-warning"
+                    role="progressbar"
+                    :style="{ width: `${distributionPercent(star)}%` }"
+                    :aria-valuenow="distributionPercent(star)"
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                  />
+                </div>
+                <span class="text-secondary text-end" style="width: 30px">
+                  {{ reviewsSummary?.distribution?.[star] ?? 0 }}
+                </span>
+              </div>
+            </div>
+
+            <div class="col-12 col-md-4">
+              <div v-if="reviewsSummary?.topTags?.length" class="d-flex flex-wrap gap-1">
+                <span
+                  v-for="item in reviewsSummary.topTags"
+                  :key="item.tag"
+                  class="badge rounded-pill bg-white text-dark border fw-normal px-2 py-1"
+                >
+                  {{ item.tag }}
+                  <span class="text-primary fw-semibold ms-1">{{ item.count }}</span>
+                </span>
+              </div>
+              <p v-else class="small text-secondary mb-0">
+                Nessun tag rapido selezionato finora.
+              </p>
+            </div>
+          </div>
+
+          <!-- Elenco card recensioni -->
+          <div class="d-flex flex-column gap-3">
+            <div
+              v-for="rev in sortedReviews"
+              :key="rev.id"
+              class="rounded-4 p-3 p-md-4 border bg-white"
+            >
+              <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2">
+                  <UserAvatar :name="rev.authorName || 'Utente Trento Viva'" :size="38" />
+                  <div>
+                    <div class="fw-semibold small text-dark">
+                      {{ rev.authorName || "Utente Trento Viva" }}
+                    </div>
+                    <div class="text-secondary" style="font-size: 0.78rem">
+                      {{ formatDate(rev.createdAt) }}
+                    </div>
+                  </div>
+                </div>
+                <div class="small fw-semibold">
+                  <i
+                    v-for="s in 5"
+                    :key="s"
+                    class="bi me-1"
+                    :class="s <= rev.rating ? 'bi-star-fill text-warning' : 'bi-star text-secondary'"
+                  />
+                  <span class="text-secondary ms-1">{{ rev.rating }}/5</span>
+                </div>
+              </div>
+
+              <div v-if="rev.tags?.length" class="d-flex flex-wrap gap-1 mb-2">
+                <span
+                  v-for="t in rev.tags"
+                  :key="t"
+                  class="badge bg-primary-subtle text-primary fw-normal"
+                >
+                  {{ t }}
+                </span>
+              </div>
+
+              <p v-if="rev.comment" class="small text-dark mb-0 lh-base">{{ rev.comment }}</p>
+              <p v-else class="small text-secondary fst-italic mb-0">Nessun commento aggiuntivo.</p>
+
+              <!-- Replica pubblica del Proprietario -->
+              <div
+                v-if="rev.landlordReply"
+                class="mt-3 p-3 rounded-3 bg-light border-start border-3 border-primary small"
+              >
+                <div class="fw-semibold text-primary mb-1">
+                  Risposta del Proprietario
+                  <span class="text-secondary fw-normal ms-1">
+                    • {{ formatDate(rev.landlordReply.repliedAt) }}
+                  </span>
+                </div>
+                <p class="mb-0 text-dark">{{ rev.landlordReply.comment }}</p>
+              </div>
+
+              <div v-else-if="canReplyToReview(rev)" class="mt-3">
+                <button
+                  v-if="replyingReviewId !== rev.id"
+                  type="button"
+                  class="btn btn-sm btn-outline-primary"
+                  @click="openReplyForm(rev.id)"
+                >
+                  <i class="bi bi-reply me-1" aria-hidden="true" />
+                  Rispondi
+                </button>
+
+                <form v-else class="mt-2 bg-light rounded-3 p-3 border" @submit.prevent="submitReply(rev)">
+                  <label class="form-label small fw-semibold mb-1">La tua risposta pubblica (max 500 caratteri)</label>
+                  <textarea
+                    v-model="replyDraft"
+                    rows="2"
+                    class="form-control form-control-sm mb-2"
+                    placeholder="Ringrazia il creatore o chiarisci un dettaglio..."
+                    required
+                    minlength="2"
+                    maxlength="500"
+                  />
+                  <div v-if="replyError" class="alert alert-danger py-1 px-2 small mb-2">
+                    {{ replyError }}
+                  </div>
+                  <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-sm btn-light border" @click="cancelReply">
+                      Annulla
+                    </button>
+                    <button type="submit" class="btn btn-sm btn-primary" :disabled="replySubmitting">
+                      Pubblica risposta
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </template>
+      </section>
     </article>
   </div>
 </template>

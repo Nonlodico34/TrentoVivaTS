@@ -1,3 +1,4 @@
+import { ReviewController } from "../controllers/review.controller";
 import { NextFunction, Request, Response, Router } from "express";
 import { z, ZodError } from "zod";
 import { SpaceController, ValidatedSpacesQuery } from "../controllers/space.controller";
@@ -182,5 +183,8 @@ export function createSpaceRouter(
     controller.getSpaceById
   );
 
+    const reviewController = new ReviewController();
+  router.get("/:id/reviews", reviewController.listSpaceReviews);
   return router;
 }
+

@@ -1,5 +1,10 @@
 import mongoose, { Document, Schema, Types } from "mongoose";
 
+export interface ILandlordReply {
+  comment: string;
+  repliedAt: Date;
+}
+
 export interface IReview extends Document {
   _id: Types.ObjectId;
   bookingId: Types.ObjectId;
@@ -9,9 +14,20 @@ export interface IReview extends Document {
   direction: "CREATOR_TO_SPACE" | "LANDLORD_TO_CREATOR";
   rating: number;
   comment: string;
+  tags: string[];
+  publishedAt?: Date;
+  landlordReply?: ILandlordReply;
   createdAt: Date;
   updatedAt: Date;
 }
+
+const landlordReplySchema = new Schema<ILandlordReply>(
+  {
+    comment: { type: String, required: true, trim: true, maxlength: 500 },
+    repliedAt: { type: Date, required: true, default: () => new Date() }
+  },
+  { _id: false }
+);
 
 const reviewSchema = new Schema<IReview>(
   {
@@ -48,9 +64,21 @@ const reviewSchema = new Schema<IReview>(
     },
     comment: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
       maxlength: 1000
+    },
+    tags: {
+      type: [String],
+      default: []
+    },
+    publishedAt: {
+      type: Date,
+      required: false
+    },
+    landlordReply: {
+      type: landlordReplySchema,
+      required: false
     }
   },
   {
@@ -63,4 +91,3 @@ reviewSchema.index({ spaceId: 1, createdAt: -1 });
 reviewSchema.index({ targetUserId: 1, createdAt: -1 });
 
 export const ReviewModel = mongoose.model<IReview>("Review", reviewSchema);
-

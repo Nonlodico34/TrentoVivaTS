@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { ApiError } from "../errors/ApiError";
 import { ReviewService } from "../services/review.service";
-import { CreateBookingReviewBodyInput } from "../validators/review.validator";
+import { CreateBookingReviewBodyInput, ReplyReviewBodyInput } from "../validators/review.validator";
 
 export class ReviewController {
   constructor(private readonly reviewService: ReviewService = new ReviewService()) {}
@@ -22,9 +22,54 @@ export class ReviewController {
     }
   };
 
+  updateBookingReview = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.authUser?.userId) {
+        throw ApiError.unauthorized();
+      }
+      const updated = await this.reviewService.updateBookingReview(
+        String(req.params.id),
+        String(req.params.reviewId),
+        req.authUser.userId,
+        req.body as CreateBookingReviewBodyInput
+      );
+      res.status(200).json(updated);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  replyToReview = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      if (!req.authUser?.userId) {
+        throw ApiError.unauthorized();
+      }
+      const updated = await this.reviewService.replyToReview(
+        String(req.params.reviewId),
+        req.authUser.userId,
+        req.body as ReplyReviewBodyInput
+      );
+      res.status(200).json(updated);
+    } catch (error) {
+      next(error);
+    }
+  };
+
   listBookingReviews = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const result = await this.reviewService.listBookingReviews(String(req.params.id));
+      const result = await this.reviewService.listBookingReviews(
+        String(req.params.id),
+        req.authUser?.userId
+      );
+      res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  listSpaceReviews = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const result = await this.reviewService.listSpaceReviews(String(req.params.id));
       res.status(200).json(result);
     } catch (error) {
       next(error);

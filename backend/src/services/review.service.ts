@@ -2,7 +2,7 @@ import { Types } from "mongoose";
 import { BookingStatus } from "../constants/statuses";
 import { ApiError } from "../errors/ApiError";
 import { BookingModel, IReview, ReviewModel, SpaceModel, UserModel } from "../models";
-import { CreateBookingReviewBodyInput } from "../validators/review.validator";
+import { CreateBookingReviewBodyInput, ReplyReviewBodyInput } from "../validators/review.validator";
 
 export interface ReviewDto {
   id: string;
@@ -15,12 +15,33 @@ export interface ReviewDto {
   direction: "CREATOR_TO_SPACE" | "LANDLORD_TO_CREATOR";
   rating: number;
   comment: string;
+  tags: string[];
+  isPublished: boolean;
+  publishedAt?: string;
+  landlordReply?: {
+    comment: string;
+    repliedAt: string;
+  };
   createdAt: string;
+  updatedAt: string;
+}
+
+export interface SpaceReviewsResponse {
+  averageRating: number;
+  reviewsCount: number;
+  distribution: Record<number, number>;
+  topTags: Array<{ tag: string; count: number }>;
+  data: ReviewDto[];
 }
 
 function startOfTodayUtc(): Date {
   const now = new Date();
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+}
+
+function isDoubleBlindExpired(createdAt: Date): boolean {
+  const fourteenDaysMs = 14 * 24 * 60 * 60 * 1000;
+  return Date.now() - createdAt.getTime() >= fourteenDaysMs;
 }
 
 export class ReviewService {
@@ -29,6 +50,7 @@ export class ReviewService {
     authorName?: string,
     spaceTitle?: string
   ): ReviewDto {
+    const published = Boolean(rev.publishedAt) || isDoubleBlindExpired(rev.createdAt);
     return {
       id: rev._id.toString(),
       bookingId: rev.bookingId.toString(),
@@ -39,14 +61,35 @@ export class ReviewService {
       targetUserId: rev.targetUserId.toString(),
       direction: rev.direction,
       rating: rev.rating,
-      comment: rev.comment,
-      createdAt: rev.createdAt.toISOString()
+      comment: rev.comment ?? "",
+      tags: Array.isArray(rev.tags) ? rev.tags : [],
+      isPublished: published,
+      ...(rev.publishedAt ? { publishedAt: rev.publishedAt.toISOString() } : {}),
+      ...(rev.landlordReply
+        ? {
+            landlordReply: {
+              comment: rev.landlordReply.comment,
+              repliedAt: rev.landlordReply.repliedAt.toISOString()
+            }
+          }
+        : {}),
+      createdAt: rev.createdAt.toISOString(),
+      updatedAt: rev.updatedAt.toISOString()
     };
   }
 
   private async recalculateSpaceRating(spaceId: Types.ObjectId): Promise<void> {
     const stats = await ReviewModel.aggregate<{ avgRating: number; count: number }>([
-      { $match: { spaceId, direction: "CREATOR_TO_SPACE" } },
+      {
+        $match: {
+          spaceId,
+          direction: "CREATOR_TO_SPACE",
+          $or: [
+            { publishedAt: { $exists: true, $ne: null } },
+            { createdAt: { $lte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) } }
+          ]
+        }
+      },
       { $group: { _id: "$spaceId", avgRating: { $avg: "$rating" }, count: { $sum: 1 } } }
     ]).exec();
 
@@ -99,6 +142,14 @@ export class ReviewService {
       : "LANDLORD_TO_CREATOR";
     const targetUserId = isCreator ? booking.landlordId : booking.creatorId;
 
+    const counterpartyReview = await ReviewModel.findOne({
+      bookingId: booking._id,
+      authorId: targetUserId
+    }).exec();
+
+    const now = new Date();
+    const publishedAt = counterpartyReview ? now : undefined;
+
     const created = await ReviewModel.create({
       bookingId: booking._id,
       spaceId: booking.spaceId,
@@ -106,10 +157,17 @@ export class ReviewService {
       targetUserId,
       direction,
       rating: input.rating,
-      comment: input.comment.trim()
+      comment: input.comment.trim(),
+      tags: Array.from(new Set((input.tags ?? []).map((t) => t.trim()).filter(Boolean))),
+      ...(publishedAt ? { publishedAt } : {})
     });
 
-    if (direction === "CREATOR_TO_SPACE") {
+    if (counterpartyReview && !counterpartyReview.publishedAt) {
+      counterpartyReview.publishedAt = now;
+      await counterpartyReview.save();
+    }
+
+    if (publishedAt) {
       await this.recalculateSpaceRating(booking.spaceId);
     }
 
@@ -127,19 +185,148 @@ export class ReviewService {
     return this.mapReviewToDto(created, authorName, space?.title);
   }
 
-  async listBookingReviews(bookingId: string): Promise<{ data: ReviewDto[] }> {
+  async updateBookingReview(
+    bookingId: string,
+    reviewId: string,
+    authorUserId: string,
+    input: CreateBookingReviewBodyInput
+  ): Promise<ReviewDto> {
+    const review = await ReviewModel.findOne({
+      _id: new Types.ObjectId(reviewId),
+      bookingId: new Types.ObjectId(bookingId)
+    }).exec();
+
+    if (!review) {
+      throw ApiError.notFound("Recensione non trovata");
+    }
+    if (review.authorId.toString() !== authorUserId) {
+      throw ApiError.forbidden("Puoi modificare solo la tua recensione");
+    }
+    if (review.publishedAt || isDoubleBlindExpired(review.createdAt)) {
+      throw ApiError.conflict("La recensione è già pubblicata e non può più essere modificata");
+    }
+
+    review.rating = input.rating;
+    review.comment = input.comment.trim();
+    review.tags = Array.from(new Set((input.tags ?? []).map((t) => t.trim()).filter(Boolean)));
+    await review.save();
+
+    const [author, space] = await Promise.all([
+      UserModel.findById(authorUserId).select("fullName organizationName isAnonymized").lean().exec(),
+      SpaceModel.findById(review.spaceId).select("title").lean().exec()
+    ]);
+    const authorName = author
+      ? author.isAnonymized
+        ? "Utente Anonimizzato"
+        : author.organizationName || author.fullName
+      : undefined;
+
+    return this.mapReviewToDto(review, authorName, space?.title);
+  }
+
+  async replyToReview(
+    reviewId: string,
+    landlordUserId: string,
+    input: ReplyReviewBodyInput
+  ): Promise<ReviewDto> {
+    const review = await ReviewModel.findById(reviewId).exec();
+    if (!review) {
+      throw ApiError.notFound("Recensione non trovata");
+    }
+    if (review.direction !== "CREATOR_TO_SPACE") {
+      throw ApiError.conflict("È possibile rispondere solo alle recensioni sui locali");
+    }
+    if (review.targetUserId.toString() !== landlordUserId) {
+      throw ApiError.forbidden("Solo il Proprietario del locale può rispondere a questa recensione");
+    }
+    if (!review.publishedAt && !isDoubleBlindExpired(review.createdAt)) {
+      throw ApiError.conflict("Puoi rispondere solo dopo la pubblicazione della recensione");
+    }
+
+    review.landlordReply = {
+      comment: input.comment.trim(),
+      repliedAt: new Date()
+    };
+    await review.save();
+
+    const [author, space] = await Promise.all([
+      UserModel.findById(review.authorId).select("fullName organizationName isAnonymized").lean().exec(),
+      SpaceModel.findById(review.spaceId).select("title").lean().exec()
+    ]);
+    const authorName = author
+      ? author.isAnonymized
+        ? "Utente Anonimizzato"
+        : author.organizationName || author.fullName
+      : undefined;
+
+    return this.mapReviewToDto(review, authorName, space?.title);
+  }
+
+  async listBookingReviews(bookingId: string, viewerUserId?: string): Promise<{ data: ReviewDto[] }> {
     const reviews = await ReviewModel.find({ bookingId: new Types.ObjectId(bookingId) })
       .sort({ createdAt: -1 })
       .exec();
-    const data = await this.enrichReviews(reviews);
+
+    const visible = reviews.filter((rev) => {
+      if (rev.publishedAt || isDoubleBlindExpired(rev.createdAt)) return true;
+      return Boolean(viewerUserId && rev.authorId.toString() === viewerUserId);
+    });
+
+    const data = await this.enrichReviews(visible);
     return { data };
+  }
+
+  async listSpaceReviews(spaceId: string): Promise<SpaceReviewsResponse> {
+    if (!Types.ObjectId.isValid(spaceId)) {
+      throw ApiError.badRequest("ID locale non valido");
+    }
+    const reviews = await ReviewModel.find({
+      spaceId: new Types.ObjectId(spaceId),
+      direction: "CREATOR_TO_SPACE",
+      $or: [
+        { publishedAt: { $exists: true, $ne: null } },
+        { createdAt: { $lte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) } }
+      ]
+    })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .exec();
+
+    const distribution: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
+    const tagCounts = new Map<string, number>();
+    let sum = 0;
+
+    for (const r of reviews) {
+      sum += r.rating;
+      distribution[r.rating] = (distribution[r.rating] ?? 0) + 1;
+      for (const t of r.tags ?? []) {
+        tagCounts.set(t, (tagCounts.get(t) ?? 0) + 1);
+      }
+    }
+
+    const topTags = Array.from(tagCounts.entries())
+      .map(([tag, count]) => ({ tag, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+
+    const data = await this.enrichReviews(reviews);
+    const reviewsCount = reviews.length;
+    const averageRating = reviewsCount > 0 ? Number((sum / reviewsCount).toFixed(2)) : 0;
+
+    return { averageRating, reviewsCount, distribution, topTags, data };
   }
 
   async listUserReceivedReviews(targetUserId: string): Promise<{ data: ReviewDto[] }> {
     if (!Types.ObjectId.isValid(targetUserId)) {
       throw ApiError.badRequest("ID utente non valido");
     }
-    const reviews = await ReviewModel.find({ targetUserId: new Types.ObjectId(targetUserId) })
+    const reviews = await ReviewModel.find({
+      targetUserId: new Types.ObjectId(targetUserId),
+      $or: [
+        { publishedAt: { $exists: true, $ne: null } },
+        { createdAt: { $lte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) } }
+      ]
+    })
       .sort({ createdAt: -1 })
       .limit(50)
       .exec();
