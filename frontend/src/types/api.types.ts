@@ -286,7 +286,7 @@ export interface RegisterPayload {
 export interface UpdateUserProfilePayload {
   fullName?: string;
   phone?: string;
-  avatarUrl?: string;
+  avatarUrl?: string | null;
   bio?: string;
   organizationName?: string;
   vatOrTaxCode?: string;

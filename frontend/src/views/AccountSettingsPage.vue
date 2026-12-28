@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
+import AvatarUrlField from "@/components/common/AvatarUrlField.vue";
+import UserAvatar from "@/components/common/UserAvatar.vue";
 import { useAuthStore } from "@/stores/auth.store";
+import { isValidAvatarUrl } from "@/utils/avatar";
 import { useExploreStore } from "@/stores/explore.store";
 import type { UserRole } from "@/types/api.types";
 
@@ -120,6 +123,12 @@ async function handleSaveProfile(): Promise<void> {
     return;
   }
 
+  const trimmedAvatar = avatarUrl.value.trim();
+  if (trimmedAvatar && !isValidAvatarUrl(trimmedAvatar)) {
+    validationError.value = "L'URL Avatar deve essere un indirizzo http:// o https:// valido.";
+    return;
+  }
+
   const rolesToAdd: UserRole[] = [];
   if (!isInstitutionalAccount.value) {
     if (addCreator.value && !authStore.hasRole("CREATOR")) {
@@ -133,7 +142,7 @@ async function handleSaveProfile(): Promise<void> {
   await authStore.updateProfile({
     fullName: fullName.value,
     ...(phone.value.trim() ? { phone: phone.value.trim() } : {}),
-    ...(avatarUrl.value.trim() ? { avatarUrl: avatarUrl.value.trim() } : {}),
+    ...(trimmedAvatar ? { avatarUrl: trimmedAvatar } : authStore.user?.avatarUrl ? { avatarUrl: "" } : {}),
     ...(bio.value.trim() ? { bio: bio.value.trim() } : {}),
     ...(organizationName.value.trim()
       ? { organizationName: organizationName.value.trim() }
@@ -161,12 +170,20 @@ async function handleDeleteGdpr(): Promise<void> {
 <template>
   <div class="mx-auto" style="max-width: 820px" data-testid="account-settings-page">
     <section v-if="authStore.user" class="tv-card p-4 p-md-5">
-      <div class="pb-3 mb-4 border-bottom">
-        <h1 class="h3 fw-bold mb-1">Impostazioni Account & Profilo</h1>
-        <p class="text-secondary small mb-0">
-          Email registrata: <strong class="text-dark">{{ authStore.user.email }}</strong> •
-          Ruoli attivi: <strong class="text-primary">{{ authStore.activeRoles.join(", ") }}</strong>
-        </p>
+      <div class="pb-3 mb-4 border-bottom d-flex align-items-center gap-3">
+        <UserAvatar
+          :src="avatarUrl"
+          :name="fullName || authStore.user.fullName"
+          :size="60"
+          data-testid="account-header-avatar"
+        />
+        <div class="min-w-0">
+          <h1 class="h3 fw-bold mb-1">Impostazioni Account & Profilo</h1>
+          <p class="text-secondary small mb-0">
+            Email registrata: <strong class="text-dark">{{ authStore.user.email }}</strong> •
+            Ruoli attivi: <strong class="text-primary">{{ authStore.activeRoles.join(", ") }}</strong>
+          </p>
+        </div>
       </div>
 
       <div v-if="authStore.errorMessage" class="alert alert-danger py-2 px-3 small" role="alert">
@@ -248,16 +265,13 @@ async function handleDeleteGdpr(): Promise<void> {
           </div>
         </div>
 
-        <div>
-          <label for="acc-avatar" class="form-label small fw-semibold mb-1">URL Avatar</label>
-          <input
-            id="acc-avatar"
-            v-model="avatarUrl"
-            type="url"
-            class="form-control"
-            placeholder="https://..."
-          />
-        </div>
+        <AvatarUrlField
+          v-model="avatarUrl"
+          input-id="acc-avatar"
+          :name="fullName || authStore.user.fullName"
+          label="URL Avatar"
+          test-id="acc-avatar"
+        />
 
         <div>
           <label for="acc-bio" class="form-label small fw-semibold mb-1">Bio professionale</label>

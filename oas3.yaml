@@ -2364,6 +2364,9 @@ components:
           type: string
         avatarUrl:
           type: string
+          nullable: true
+          maxLength: 2048
+          description: URL http/https della foto profilo. Stringa vuota o null per rimuoverla.
         bio:
           type: string
           maxLength: 500

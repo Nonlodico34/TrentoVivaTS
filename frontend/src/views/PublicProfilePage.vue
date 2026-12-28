@@ -3,6 +3,7 @@ import { formatDate } from "@/utils/dateFormatter";
 import { onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import StarRating from "@/components/common/StarRating.vue";
+import UserAvatar from "@/components/common/UserAvatar.vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
 import type { PublicUserProfile, ReviewItem } from "@/types/api.types";
 
@@ -64,20 +65,28 @@ watch(
 
     <article v-else-if="profile" class="tv-card p-4 p-md-5">
       <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-4 border-bottom">
-        <div>
-          <div class="d-flex flex-wrap gap-2 mb-2">
-            <span
-              v-for="r in profile.roles"
-              :key="r"
-              class="tv-meta-tag tv-meta-tag--primary"
-            >
-              {{ r }}
-            </span>
+        <div class="d-flex align-items-center gap-3 min-w-0">
+          <UserAvatar
+            :src="profile.avatarUrl"
+            :name="profile.displayName"
+            :size="68"
+            data-testid="public-profile-avatar"
+          />
+          <div class="min-w-0">
+            <div class="d-flex flex-wrap gap-2 mb-2">
+              <span
+                v-for="r in profile.roles"
+                :key="r"
+                class="tv-meta-tag tv-meta-tag--primary"
+              >
+                {{ r }}
+              </span>
+            </div>
+            <h1 class="h3 fw-bold mb-1 text-break">{{ profile.displayName }}</h1>
+            <p class="small text-secondary mb-0">
+              Membro Trento Viva dal {{ formatDate(profile.memberSince) }}
+            </p>
           </div>
-          <h1 class="h3 fw-bold mb-1">{{ profile.displayName }}</h1>
-          <p class="small text-secondary mb-0">
-            Membro Trento Viva dal {{ formatDate(profile.memberSince) }}
-          </p>
         </div>
 
         <div class="bg-light border rounded-3 px-3 py-2 text-end">

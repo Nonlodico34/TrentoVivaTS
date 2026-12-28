@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import LogoTrentoViva from "@/components/common/LogoTrentoViva.vue";
+import UserAvatar from "@/components/common/UserAvatar.vue";
 import NotificationCenter from "@/components/layout/NotificationCenter.vue";
 import {
   getMobileTabItems,
@@ -58,13 +59,6 @@ const activeRoles = computed<UserRole[]>(() => {
   return authStore.user ? [authStore.user.role] : [];
 });
 
-const userInitials = computed<string>(() => {
-  const name = authStore.user?.fullName?.trim();
-  if (!name) return "U";
-  const parts = name.split(/\s+/).filter(Boolean);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-});
 
 const modeSwitchAction = computed<{ to: string; label: string; icon: string } | null>(() => {
   if (!authStore.isAuthenticated) {
@@ -226,12 +220,13 @@ async function handleLogout(): Promise<void> {
               @click.stop="userMenuOpen = !userMenuOpen"
             >
               <i class="bi bi-list fs-6 text-dark d-none d-sm-inline" aria-hidden="true" />
-              <span
+              <UserAvatar
                 v-if="authStore.isAuthenticated && authStore.user"
-                class="tv-user-avatar"
-              >
-                {{ userInitials }}
-              </span>
+                :src="authStore.user.avatarUrl"
+                :name="authStore.user.fullName"
+                :size="30"
+                data-testid="header-user-avatar"
+              />
               <i
                 v-else
                 class="bi bi-person-circle fs-5 text-secondary"
@@ -247,8 +242,18 @@ async function handleLogout(): Promise<void> {
             >
               <template v-if="authStore.isAuthenticated && authStore.user">
                 <div class="px-3 py-2">
-                  <div class="fw-semibold text-truncate">{{ authStore.user.fullName }}</div>
-                  <div class="small text-secondary text-truncate mb-2">{{ authStore.user.email }}</div>
+                  <div class="d-flex align-items-center gap-2 mb-2 min-w-0">
+                    <UserAvatar
+                      :src="authStore.user.avatarUrl"
+                      :name="authStore.user.fullName"
+                      :size="38"
+                      data-testid="dropdown-user-avatar"
+                    />
+                    <div class="min-w-0">
+                      <div class="fw-semibold text-truncate">{{ authStore.user.fullName }}</div>
+                      <div class="small text-secondary text-truncate">{{ authStore.user.email }}</div>
+                    </div>
+                  </div>
                   <div class="d-flex flex-wrap gap-1" data-testid="active-role-badges">
                     <span
                       v-for="r in activeRoles"

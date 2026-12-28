@@ -23,6 +23,22 @@ interface GoogleTokenInfoResponse {
 
 export type GoogleTokenVerifierFn = (idToken: string) => Promise<VerifiedGoogleIdentity>;
 
+function sanitizeAvatarUrl(raw?: string): string | undefined {
+  if (!raw) {
+    return undefined;
+  }
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 2048) {
+    return undefined;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? trimmed : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 const VALID_GOOGLE_ISSUERS = new Set([
   "accounts.google.com",
   "https://accounts.google.com"
@@ -88,6 +104,6 @@ export async function defaultVerifyGoogleIdToken(
       data.name && data.name.trim().length >= 2
         ? data.name.trim()
         : data.email.split("@")[0],
-    avatarUrl: data.picture
+    avatarUrl: sanitizeAvatarUrl(data.picture)
   };
 }

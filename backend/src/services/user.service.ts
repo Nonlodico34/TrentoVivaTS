@@ -113,7 +113,10 @@ export class UserService {
 
     if (input.fullName !== undefined) user.fullName = input.fullName;
     if (input.phone !== undefined) user.phone = input.phone;
-    if (input.avatarUrl !== undefined) user.avatarUrl = input.avatarUrl;
+    if (input.avatarUrl !== undefined) {
+      user.avatarUrl =
+        input.avatarUrl === null || input.avatarUrl === "" ? undefined : input.avatarUrl;
+    }
     if (input.bio !== undefined) user.bio = input.bio;
     if (input.organizationName !== undefined) user.organizationName = input.organizationName;
     if (input.vatOrTaxCode !== undefined) user.vatOrTaxCode = input.vatOrTaxCode.toUpperCase();

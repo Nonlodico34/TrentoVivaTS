@@ -215,4 +215,44 @@ describe("Epica 2.3 — Gestione Profilo Utente, Ruoli Cumulabili & Diritto all'
     });
     await expect(mixedEntity.validate()).rejects.toThrow(/istituzionali/i);
   });
+  it("gestisce validazione, profilo pubblico e rimozione esplicita di avatarUrl", async () => {
+    const loginRes = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ email: "creatore.dolomiti@trentoviva.it", password: "TrentoViva2026!" });
+    expect(loginRes.status).toBe(200);
+    const token = loginRes.body.accessToken as string;
+    const userId = loginRes.body.user.id as string;
+
+    // URL con protocollo non web -> 400
+    const badRes = await request(app)
+      .patch("/api/v1/users/me")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ avatarUrl: "javascript:alert(1)" });
+    expect(badRes.status).toBe(400);
+
+    // Impostazione URL https valido -> presente in /me e nel profilo pubblico
+    const validUrl = "https://example.com/avatar-chiara.jpg";
+    const setRes = await request(app)
+      .patch("/api/v1/users/me")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ avatarUrl: validUrl });
+    expect(setRes.status).toBe(200);
+    expect(setRes.body.avatarUrl).toBe(validUrl);
+
+    const pubSetRes = await request(app).get(`/api/v1/users/${userId}/public`);
+    expect(pubSetRes.status).toBe(200);
+    expect(pubSetRes.body.avatarUrl).toBe(validUrl);
+
+    // Rimozione esplicita con stringa vuota -> assente in /me e nel profilo pubblico
+    const clearRes = await request(app)
+      .patch("/api/v1/users/me")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ avatarUrl: "" });
+    expect(clearRes.status).toBe(200);
+    expect(clearRes.body.avatarUrl).toBeUndefined();
+
+    const pubClearRes = await request(app).get(`/api/v1/users/${userId}/public`);
+    expect(pubClearRes.status).toBe(200);
+    expect(pubClearRes.body.avatarUrl).toBeUndefined();
+  });
 });

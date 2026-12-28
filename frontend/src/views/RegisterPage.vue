@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { RouterLink, useRouter } from "vue-router";
+import AvatarUrlField from "@/components/common/AvatarUrlField.vue";
 import LogoTrentoViva from "@/components/common/LogoTrentoViva.vue";
+import { isValidAvatarUrl } from "@/utils/avatar";
 import { useAuthStore } from "@/stores/auth.store";
 import { useExploreStore } from "@/stores/explore.store";
 import type { UserRole } from "@/types/api.types";
@@ -43,6 +45,8 @@ const isGoogleCompletionStep = ref<boolean>(false);
 
 const fullName = ref<string>("");
 const email = ref<string>("");
+const avatarUrl = ref<string>("");
+const avatarError = ref<string | null>(null);
 const password = ref<string>("");
 const wantCreator = ref<boolean>(false);
 const wantLandlord = ref<boolean>(false);
@@ -70,6 +74,8 @@ function prefillFromGoogleUser(): void {
     fullName.value = current.fullName;
   }
   email.value = current.email ?? email.value;
+  avatarUrl.value = current.avatarUrl ?? "";
+  avatarError.value = null;
 
   const userRoles = Array.isArray(current.roles) ? current.roles : [current.role];
   if (!wantCreator.value && userRoles.includes("CREATOR")) {
@@ -92,9 +98,20 @@ function prefillFromGoogleUser(): void {
 
 async function handleSubmit(): Promise<void> {
   if (isGoogleCompletionStep.value) {
+    avatarError.value = null;
+    const trimmedAvatar = avatarUrl.value.trim();
+    if (trimmedAvatar && !isValidAvatarUrl(trimmedAvatar)) {
+      avatarError.value = "L'URL Avatar deve essere un indirizzo http:// o https:// valido.";
+      return;
+    }
     await authStore.updateProfile({
       fullName: fullName.value.trim(),
       addRoles: selectedRoles.value,
+      ...(trimmedAvatar
+        ? { avatarUrl: trimmedAvatar }
+        : authStore.user?.avatarUrl
+          ? { avatarUrl: "" }
+          : {}),
       ...(phone.value.trim() ? { phone: phone.value.trim() } : {}),
       ...(organizationName.value.trim()
         ? { organizationName: organizationName.value.trim() }
@@ -222,6 +239,9 @@ onBeforeUnmount(() => {
       <div v-if="authStore.errorMessage" class="alert alert-danger py-2 px-3 small" role="alert">
         {{ authStore.errorMessage }}
       </div>
+      <div v-if="avatarError" class="alert alert-warning py-2 px-3 small" role="alert">
+        {{ avatarError }}
+      </div>
 
       <template v-if="!isGoogleCompletionStep">
         <div
@@ -241,6 +261,16 @@ onBeforeUnmount(() => {
       </template>
 
       <form class="d-flex flex-column gap-3" @submit.prevent="handleSubmit">
+        <AvatarUrlField
+          v-if="isGoogleCompletionStep"
+          v-model="avatarUrl"
+          input-id="reg-avatar"
+          :name="fullName"
+          label="Foto profilo (URL Avatar)"
+          hint="Importata da Google: puoi modificarla o rimuoverla."
+          test-id="reg-avatar"
+        />
+
         <div>
           <label for="reg-fullname" class="form-label small fw-semibold mb-1">Nome e Cognome</label>
           <input
