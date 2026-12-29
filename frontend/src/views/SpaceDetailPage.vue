@@ -5,16 +5,39 @@ import { RouterLink, useRoute } from "vue-router";
 import StarRating from "@/components/common/StarRating.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import UserAvatar from "@/components/common/UserAvatar.vue";
+import TrentoMap from "@/components/map/TrentoMap.vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
 import { useToastStore } from "@/stores/toast.store";
-import type { ReviewItem, SpaceDetail, SpaceReviewsResponse } from "@/types/api.types";
+import type { MapPinItem, ReviewItem, SpaceDetail, SpaceReviewsResponse } from "@/types/api.types";
 import { formatDate, formatDateRange } from "@/utils/dateFormatter";
 
 const route = useRoute();
 const authStore = useAuthStore();
 
 const space = ref<SpaceDetail | null>(null);
+
+const spaceMapPins = computed<MapPinItem[]>(() => {
+  if (!space.value) return [];
+  return [
+    {
+      id: space.value.id,
+      kind: "SPACE",
+      title: space.value.title,
+      subtitle: space.value.district,
+      category: space.value.category,
+      address: space.value.address,
+      district: space.value.district,
+      latitude: space.value.location.coordinates[1],
+      longitude: space.value.location.coordinates[0],
+      badgeText: "Locale disponibile",
+      coverImageUrl: null,
+      detailRoute: `/spaces/${space.value.id}`,
+      metaPrimary: getCategoryLabel(space.value.category),
+      metaSecondary: space.value.district
+    }
+  ];
+});
 const reviewsSummary = ref<SpaceReviewsResponse | null>(null);
 const loading = ref<boolean>(true);
 const errorMessage = ref<string | null>(null);
@@ -333,11 +356,12 @@ watch(
           </div>
           <p v-else class="small text-secondary">Nessuna dotazione specifica dichiarata.</p>
 
-          <h3 class="h6 fw-bold mt-4">Coordinate geospaziali</h3>
-          <p class="small text-secondary mb-0">
-            Latitudine {{ space.location.coordinates[1].toFixed(5) }}, Longitudine
-            {{ space.location.coordinates[0].toFixed(5) }}
+          <h3 class="h6 fw-bold mt-4 mb-2">Posizione</h3>
+          <p class="small text-secondary mb-2">
+            <i class="bi bi-geo-alt me-1 text-primary" aria-hidden="true" />
+            {{ space.address }} • Quartiere {{ space.district }}
           </p>
+          <TrentoMap :pins="spaceMapPins" :compact="true" />
         </section>
 
         <aside class="col-12 col-lg-5" aria-label="Calendario disponibilità e stima affitto">

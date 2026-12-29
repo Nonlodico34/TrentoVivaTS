@@ -15,6 +15,8 @@ export interface AppEnv {
   stripePublishableKey: string;
   stripeWebhookSecret: string;
   frontendUrl: string;
+  geocodingBaseUrl: string;
+  geocodingUserAgent: string;
 }
 
 const defaultFrontendUrl =
@@ -32,5 +34,10 @@ export const env: AppEnv = {
   stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? "",
   stripePublishableKey: process.env.STRIPE_PUBLISHABLE_KEY ?? "",
   stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? "",
-  frontendUrl: (process.env.FRONTEND_URL?.trim() || defaultFrontendUrl).replace(/\/+$/, "")
+  frontendUrl: (process.env.FRONTEND_URL?.trim() || defaultFrontendUrl).replace(/\/+$/, ""),
+  geocodingBaseUrl: (
+    process.env.GEOCODING_BASE_URL?.trim() || "https://nominatim.openstreetmap.org"
+  ).replace(/\/+$/, ""),
+  geocodingUserAgent:
+    process.env.GEOCODING_USER_AGENT?.trim() || "TrentoViva/1.0 (civic-popup-platform)"
 };

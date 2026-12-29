@@ -3,9 +3,11 @@ import { formatDate } from "@/utils/dateFormatter";
 import { computed, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import MediaDropzone, { type QueuedMediaFile } from "@/components/landlord/MediaDropzone.vue";
+import TrentoMap from "@/components/map/TrentoMap.vue";
+import { HttpClientError } from "@/services/httpClient";
 import { useLandlordSpacesStore } from "@/stores/landlordSpaces.store";
 import { useToastStore } from "@/stores/toast.store";
-import type { SpaceMediaKind } from "@/types/api.types";
+import type { GeoPoint, MapPinItem, SpaceMediaKind } from "@/types/api.types";
 
 const landlordStore = useLandlordSpacesStore();
 const router = useRouter();
@@ -42,9 +44,70 @@ const title = ref<string>("");
 const category = ref<string>(categories[0]);
 const district = ref<string>(districts[0]);
 const address = ref<string>("");
-const latitude = ref<number>(46.0679);
-const longitude = ref<number>(11.1211);
+const verifiedLocation = ref<GeoPoint | null>(null);
+const verifiedDisplayName = ref<string>("");
+const verifiedAddressKey = ref<string>("");
+const geocodingLoading = ref<boolean>(false);
+const geocodingError = ref<string | null>(null);
 const areaSqm = ref<number>(55);
+
+function normalizeAddressForCheck(val: string): string {
+  return val.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+const isAddressVerified = computed<boolean>(
+  () =>
+    verifiedLocation.value !== null &&
+    normalizeAddressForCheck(address.value) === verifiedAddressKey.value
+);
+
+const previewMapPins = computed<MapPinItem[]>(() => {
+  if (!isAddressVerified.value || !verifiedLocation.value) return [];
+  return [
+    {
+      id: "preview-new-space",
+      kind: "SPACE",
+      title: title.value.trim() || "Nuovo locale",
+      subtitle: district.value,
+      category: category.value,
+      address: address.value.trim(),
+      district: district.value,
+      latitude: verifiedLocation.value.coordinates[1],
+      longitude: verifiedLocation.value.coordinates[0],
+      badgeText: "Anteprima posizione",
+      coverImageUrl: null,
+      detailRoute: "/landlord/spaces",
+      metaPrimary: category.value,
+      metaSecondary: district.value
+    }
+  ];
+});
+
+async function handleVerifyAddress(): Promise<void> {
+  geocodingError.value = null;
+  const cleanAddr = address.value.trim();
+  if (cleanAddr.length < 5) {
+    geocodingError.value = "Inserisci almeno 5 caratteri per verificare l'indirizzo.";
+    return;
+  }
+  geocodingLoading.value = true;
+  try {
+    const result = await landlordStore.geocodeAddress(cleanAddr, district.value);
+    verifiedLocation.value = result.location;
+    verifiedDisplayName.value = result.displayName;
+    verifiedAddressKey.value = normalizeAddressForCheck(cleanAddr);
+  } catch (err) {
+    verifiedLocation.value = null;
+    verifiedDisplayName.value = "";
+    verifiedAddressKey.value = "";
+    geocodingError.value =
+      err instanceof HttpClientError
+        ? err.message
+        : "Impossibile localizzare l'indirizzo nell'area di Trento.";
+  } finally {
+    geocodingLoading.value = false;
+  }
+}
 const dailyRateEur = ref<number>(95);
 const description = ref<string>("");
 const selectedAmenities = ref<string[]>(["Wi-Fi Fibra", "Vetrina su strada"]);
@@ -148,10 +211,6 @@ async function handleSubmit(): Promise<void> {
       category: category.value,
       address: address.value.trim(),
       district: district.value,
-      location: {
-        type: "Point",
-        coordinates: [Number(longitude.value), Number(latitude.value)]
-      },
       areaSqm: Number(areaSqm.value),
       dailyRateEur: Number(dailyRateEur.value),
       amenities: [...selectedAmenities.value],
@@ -238,21 +297,42 @@ async function handleSubmit(): Promise<void> {
             </select>
           </div>
 
-          <div class="col-12 col-md-6">
+          <div class="col-12 col-md-8">
             <label for="space-address" class="form-label small fw-semibold mb-1">Indirizzo civico (Trento) *</label>
-            <input
-              id="space-address"
-              v-model="address"
-              type="text"
-              class="form-control"
-              required
-              minlength="5"
-              placeholder="Es. Via Rodolfo Belenzani 18, 38122 Trento TN"
-              data-testid="add-space-address"
-            />
+            <div class="input-group">
+              <input
+                id="space-address"
+                v-model="address"
+                type="text"
+                class="form-control"
+                required
+                minlength="5"
+                placeholder="Es. Via Rodolfo Belenzani 18, 38122 Trento TN"
+                data-testid="add-space-address"
+              />
+              <button
+                type="button"
+                class="btn btn-outline-primary fw-semibold"
+                :disabled="geocodingLoading || address.trim().length < 5"
+                data-testid="add-space-verify-address"
+                @click="handleVerifyAddress"
+              >
+                <span
+                  v-if="geocodingLoading"
+                  class="spinner-border spinner-border-sm me-1"
+                  role="status"
+                  aria-hidden="true"
+                />
+                <i v-else class="bi bi-geo-alt me-1" aria-hidden="true" />
+                Verifica su mappa
+              </button>
+            </div>
+            <div class="form-text small">
+              La posizione sulla mappa viene calcolata automaticamente dall'indirizzo al salvataggio.
+            </div>
           </div>
 
-          <div class="col-12 col-md-6">
+          <div class="col-12 col-md-4">
             <label for="space-district" class="form-label small fw-semibold mb-1">Circoscrizione / Quartiere *</label>
             <select
               id="space-district"
@@ -264,37 +344,24 @@ async function handleSubmit(): Promise<void> {
             </select>
           </div>
 
-          <div class="col-12 col-md-3">
-            <label for="space-lat" class="form-label small fw-semibold mb-1">Latitudine (WGS84) *</label>
-            <input
-              id="space-lat"
-              v-model.number="latitude"
-              type="number"
-              class="form-control"
-              step="0.0001"
-              min="-90"
-              max="90"
-              required
-              data-testid="add-space-lat"
-            />
+          <div v-if="geocodingError" class="col-12">
+            <div class="alert alert-warning py-2 px-3 small mb-0" role="alert">
+              <i class="bi bi-exclamation-triangle me-1" aria-hidden="true" />
+              {{ geocodingError }}
+            </div>
           </div>
 
-          <div class="col-12 col-md-3">
-            <label for="space-lng" class="form-label small fw-semibold mb-1">Longitudine (WGS84) *</label>
-            <input
-              id="space-lng"
-              v-model.number="longitude"
-              type="number"
-              class="form-control"
-              step="0.0001"
-              min="-180"
-              max="180"
-              required
-              data-testid="add-space-lng"
-            />
+          <div v-else-if="isAddressVerified" class="col-12">
+            <div class="border rounded-3 p-3 bg-light">
+              <p class="small text-success fw-semibold mb-2">
+                <i class="bi bi-check-circle me-1" aria-hidden="true" />
+                Indirizzo localizzato: <span class="text-dark fw-normal">{{ verifiedDisplayName }}</span>
+              </p>
+              <TrentoMap :pins="previewMapPins" :compact="true" />
+            </div>
           </div>
 
-          <div class="col-12 col-md-3">
+          <div class="col-12 col-md-6">
             <label for="space-area" class="form-label small fw-semibold mb-1">Superficie (mq) *</label>
             <input
               id="space-area"
@@ -308,7 +375,7 @@ async function handleSubmit(): Promise<void> {
             />
           </div>
 
-          <div class="col-12 col-md-3">
+          <div class="col-12 col-md-6">
             <label for="space-rate" class="form-label small fw-semibold mb-1">Tariffa (EUR / giorno) *</label>
             <input
               id="space-rate"

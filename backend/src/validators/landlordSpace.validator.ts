@@ -28,7 +28,7 @@ export const createLandlordSpaceSchema = z.object({
   category: z.string().trim().min(2, "Categoria obbligatoria").max(60),
   address: z.string().trim().min(5, "Indirizzo obbligatorio").max(250),
   district: z.string().trim().min(2).max(100).optional(),
-  location: geoPointSchema,
+  location: geoPointSchema.optional(),
   areaSqm: z.number().finite().min(5, "La superficie minima è 5 mq"),
   dailyRateEur: z.number().finite().min(1, "La tariffa giornaliera minima è 1 EUR"),
   amenities: z.array(z.string().trim().min(1).max(80)).max(25).optional(),
@@ -53,6 +53,11 @@ export const setUnavailablePeriodsSchema = z.object({
 
 export const landlordSpaceIdParamsSchema = z.object({
   id: z.string().regex(/^[0-9a-fA-F]{24}$/, "id locale non valido")
+});
+
+export const geocodeAddressSchema = z.object({
+  address: z.string().trim().min(5, "Inserisci almeno 5 caratteri per l'indirizzo").max(250),
+  district: z.string().trim().min(2).max(100).optional()
 });
 
 export const landlordMediaParamsSchema = z.object({

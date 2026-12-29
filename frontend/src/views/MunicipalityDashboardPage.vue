@@ -1,11 +1,31 @@
 <script setup lang="ts">
 import { getCategoryLabel } from "@/utils/statusLabels";
-import { onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
+import TrentoMap from "@/components/map/TrentoMap.vue";
 import { useToastStore } from "@/stores/toast.store";
 import { HttpClientError, httpClient } from "@/services/httpClient";
-import type { MunicipalityDashboardResponse } from "@/types/api.types";
+import type { MapPinItem, MunicipalityDashboardResponse } from "@/types/api.types";
 
 const dashboard = ref<MunicipalityDashboardResponse | null>(null);
+
+const popupMapPins = computed<MapPinItem[]>(() =>
+  (dashboard.value?.popupDensityPoints ?? []).map((pt, idx) => ({
+    id: `popup-${idx}`,
+    kind: "EVENT",
+    title: pt.title,
+    subtitle: pt.district,
+    category: pt.category,
+    address: pt.district,
+    district: pt.district,
+    latitude: pt.lat,
+    longitude: pt.lng,
+    badgeText: getCategoryLabel(pt.category),
+    coverImageUrl: null,
+    detailRoute: "/events",
+    metaPrimary: getCategoryLabel(pt.category),
+    metaSecondary: pt.district
+  }))
+);
 const loading = ref<boolean>(true);
 const exporting = ref<boolean>(false);
 const toastStore = useToastStore();
@@ -258,26 +278,31 @@ onMounted(() => {
       <section class="tv-card p-4 mb-4">
         <h2 class="h5 fw-bold mb-2">Distribuzione Territoriale Pop-Up Pubblici</h2>
         <p class="small text-secondary mb-3">
-          Coordinate geospaziali anonimizzate degli eventi pop-up attivi/programmati nel periodo selezionato.
+          Distribuzione su mappa e per quartiere degli eventi pop-up attivi/programmati nel periodo selezionato.
         </p>
         <div v-if="dashboard.popupDensityPoints.length === 0" class="small text-secondary">
           Nessun punto pop-up censito nel periodo selezionato.
         </div>
-        <div v-else class="row g-2">
-          <div
-            v-for="(pt, idx) in dashboard.popupDensityPoints"
-            :key="`${pt.title}-${idx}`"
-            class="col-12 col-md-6 col-xl-4"
-          >
-            <div class="border rounded-3 p-3 bg-light h-100">
-              <div class="fw-semibold small text-dark">{{ pt.title }}</div>
-              <div class="small text-secondary">{{ pt.district }} • {{ getCategoryLabel(pt.category) }}</div>
-              <div class="small text-muted mt-1">
-                Lat {{ pt.lat.toFixed(4) }}, Lng {{ pt.lng.toFixed(4) }}
+        <template v-else>
+          <div class="mb-3">
+            <TrentoMap :pins="popupMapPins" :compact="true" />
+          </div>
+          <div class="row g-2">
+            <div
+              v-for="(pt, idx) in dashboard.popupDensityPoints"
+              :key="`${pt.title}-${idx}`"
+              class="col-12 col-md-6 col-xl-4"
+            >
+              <div class="border rounded-3 p-3 bg-light h-100">
+                <div class="fw-semibold small text-dark">{{ pt.title }}</div>
+                <div class="small text-secondary">
+                  <i class="bi bi-geo-alt me-1 text-primary" aria-hidden="true" />
+                  {{ pt.district }} • {{ getCategoryLabel(pt.category) }}
+                </div>
               </div>
             </div>
           </div>
-        </div>
+        </template>
       </section>
 
       <p class="small text-secondary mb-0">

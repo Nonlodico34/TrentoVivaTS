@@ -5,9 +5,11 @@ import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import MediaDropzone from "@/components/landlord/MediaDropzone.vue";
+import TrentoMap from "@/components/map/TrentoMap.vue";
+import { HttpClientError } from "@/services/httpClient";
 import { useLandlordSpacesStore } from "@/stores/landlordSpaces.store";
 import { useToastStore } from "@/stores/toast.store";
-import type { SpaceMediaKind } from "@/types/api.types";
+import type { GeoPoint, MapPinItem, SpaceMediaKind } from "@/types/api.types";
 
 const route = useRoute();
 const landlordStore = useLandlordSpacesStore();
@@ -38,9 +40,75 @@ const title = ref<string>("");
 const category = ref<string>(categories[0]);
 const district = ref<string>(districts[0]);
 const address = ref<string>("");
-const latitude = ref<number>(46.0679);
-const longitude = ref<number>(11.1211);
+const previewLocation = ref<GeoPoint | null>(null);
+const previewDisplayName = ref<string>("");
+const previewAddressKey = ref<string>("");
+const geocodingLoading = ref<boolean>(false);
+const geocodingError = ref<string | null>(null);
 const areaSqm = ref<number>(50);
+
+function normalizeAddressForCheck(val: string): string {
+  return val.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+const isAddressChangedFromSaved = computed<boolean>(() => {
+  const saved = landlordStore.currentSpace;
+  if (!saved) return false;
+  return normalizeAddressForCheck(address.value) !== normalizeAddressForCheck(saved.address);
+});
+
+const isPreviewFresh = computed<boolean>(
+  () =>
+    previewLocation.value !== null &&
+    normalizeAddressForCheck(address.value) === previewAddressKey.value
+);
+
+const previewMapPins = computed<MapPinItem[]>(() => {
+  const saved = landlordStore.currentSpace;
+  const loc = isPreviewFresh.value ? previewLocation.value : saved?.location ?? null;
+  if (!loc) return [];
+  return [
+    {
+      id: saved?.id ?? "preview-edit-space",
+      kind: "SPACE",
+      title: title.value.trim() || "Locale",
+      subtitle: district.value,
+      category: category.value,
+      address: address.value.trim(),
+      district: district.value,
+      latitude: loc.coordinates[1],
+      longitude: loc.coordinates[0],
+      badgeText: isAddressChangedFromSaved.value && isPreviewFresh.value ? "Nuova posizione" : "Posizione attuale",
+      coverImageUrl: null,
+      detailRoute: "/landlord/spaces",
+      metaPrimary: category.value,
+      metaSecondary: district.value
+    }
+  ];
+});
+
+async function handleVerifyAddress(): Promise<void> {
+  geocodingError.value = null;
+  const cleanAddr = address.value.trim();
+  if (cleanAddr.length < 5) {
+    geocodingError.value = "Inserisci almeno 5 caratteri per verificare l'indirizzo.";
+    return;
+  }
+  geocodingLoading.value = true;
+  try {
+    const result = await landlordStore.geocodeAddress(cleanAddr, district.value);
+    previewLocation.value = result.location;
+    previewDisplayName.value = result.displayName;
+    previewAddressKey.value = normalizeAddressForCheck(cleanAddr);
+  } catch (err) {
+    geocodingError.value =
+      err instanceof HttpClientError
+        ? err.message
+        : "Impossibile localizzare l'indirizzo nell'area di Trento.";
+  } finally {
+    geocodingLoading.value = false;
+  }
+}
 const dailyRateEur = ref<number>(90);
 const description = ref<string>("");
 const amenitiesText = ref<string>("");
@@ -82,8 +150,10 @@ function syncFormFromCurrentSpace(): void {
   category.value = current.category;
   district.value = current.district;
   address.value = current.address;
-  longitude.value = current.location.coordinates[0];
-  latitude.value = current.location.coordinates[1];
+  previewLocation.value = current.location;
+  previewDisplayName.value = current.address;
+  previewAddressKey.value = normalizeAddressForCheck(current.address);
+  geocodingError.value = null;
   areaSqm.value = current.areaSqm;
   dailyRateEur.value = current.dailyRateEur;
   description.value = current.description;
@@ -116,10 +186,6 @@ async function handleSaveDetails(): Promise<void> {
       category: category.value,
       district: district.value,
       address: address.value.trim(),
-      location: {
-        type: "Point",
-        coordinates: [Number(longitude.value), Number(latitude.value)]
-      },
       areaSqm: Number(areaSqm.value),
       dailyRateEur: Number(dailyRateEur.value),
       description: description.value.trim(),
@@ -266,34 +332,78 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
             </select>
           </div>
 
-          <div class="col-12 col-md-6">
+          <div class="col-12 col-md-8">
             <label for="edit-address" class="form-label small fw-semibold mb-1">Indirizzo</label>
-            <input id="edit-address" v-model="address" type="text" class="form-control" required minlength="5" />
+            <div class="input-group">
+              <input
+                id="edit-address"
+                v-model="address"
+                type="text"
+                class="form-control"
+                required
+                minlength="5"
+                data-testid="edit-space-address"
+              />
+              <button
+                type="button"
+                class="btn btn-outline-primary fw-semibold"
+                :disabled="geocodingLoading || address.trim().length < 5"
+                data-testid="edit-space-verify-address"
+                @click="handleVerifyAddress"
+              >
+                <span
+                  v-if="geocodingLoading"
+                  class="spinner-border spinner-border-sm me-1"
+                  role="status"
+                  aria-hidden="true"
+                />
+                <i v-else class="bi bi-geo-alt me-1" aria-hidden="true" />
+                Verifica su mappa
+              </button>
+            </div>
+            <div class="form-text small">
+              Se modifichi l'indirizzo, la posizione sulla mappa verrà ricalcolata automaticamente al salvataggio.
+            </div>
           </div>
 
-          <div class="col-12 col-md-6">
+          <div class="col-12 col-md-4">
             <label for="edit-district" class="form-label small fw-semibold mb-1">Quartiere</label>
             <select id="edit-district" v-model="district" class="form-select">
               <option v-for="dist in districts" :key="dist" :value="dist">{{ dist }}</option>
             </select>
           </div>
 
-          <div class="col-12 col-md-3">
-            <label for="edit-lat" class="form-label small fw-semibold mb-1">Latitudine</label>
-            <input id="edit-lat" v-model.number="latitude" type="number" class="form-control" step="0.0001" required />
+          <div v-if="geocodingError" class="col-12">
+            <div class="alert alert-warning py-2 px-3 small mb-0" role="alert">
+              <i class="bi bi-exclamation-triangle me-1" aria-hidden="true" />
+              {{ geocodingError }}
+            </div>
           </div>
 
-          <div class="col-12 col-md-3">
-            <label for="edit-lng" class="form-label small fw-semibold mb-1">Longitudine</label>
-            <input id="edit-lng" v-model.number="longitude" type="number" class="form-control" step="0.0001" required />
+          <div v-if="previewMapPins.length > 0" class="col-12">
+            <div class="border rounded-3 p-3 bg-light">
+              <p v-if="isAddressChangedFromSaved && !isPreviewFresh" class="small text-secondary mb-2">
+                <i class="bi bi-info-circle me-1" aria-hidden="true" />
+                Indirizzo modificato: verrà ricalcolato automaticamente al salvataggio (oppure premi «Verifica su mappa»).
+              </p>
+              <p v-else-if="isAddressChangedFromSaved && isPreviewFresh" class="small text-success fw-semibold mb-2">
+                <i class="bi bi-check-circle me-1" aria-hidden="true" />
+                Nuova posizione verificata: <span class="text-dark fw-normal">{{ previewDisplayName }}</span>
+              </p>
+              <p v-else class="small text-secondary mb-2">
+                <i class="bi bi-geo-alt me-1 text-primary" aria-hidden="true" />
+                Posizione salvata: <strong class="text-dark">{{ space.address }}</strong>
+              </p>
+              <TrentoMap :pins="previewMapPins" :compact="true" />
+            </div>
           </div>
 
-          <div class="col-12 col-md-3">
+          <div class="col-12 col-md-6">
             <label for="edit-area" class="form-label small fw-semibold mb-1">Superficie (mq)</label>
             <input id="edit-area" v-model.number="areaSqm" type="number" class="form-control" min="5" required />
           </div>
 
-          <div class="col-12 col-md-3">
+          <div class="col-12 col-md-6">
             <label for="edit-rate" class="form-label small fw-semibold mb-1">Tariffa giornaliera (EUR)</label>
             <input id="edit-rate" v-model.number="dailyRateEur" type="number" class="form-control" min="1" required />
           </div>

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { getCategoryLabel } from "@/utils/statusLabels";
 import StatusBadge from "@/components/common/StatusBadge.vue";
+import TrentoMap from "@/components/map/TrentoMap.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { httpClient, resolveApiUrl } from "@/services/httpClient";
 import { useAdminSpacesStore } from "@/stores/adminSpaces.store";
 import { useToastStore } from "@/stores/toast.store";
-import type { AdminSpaceDetail, SpaceMediaItem } from "@/types/api.types";
+import type { AdminSpaceDetail, MapPinItem, SpaceMediaItem } from "@/types/api.types";
 
 const adminStore = useAdminSpacesStore();
 
@@ -28,6 +29,28 @@ watch(downloadError, (msg) => {
 });
 
 const current = computed<AdminSpaceDetail | null>(() => adminStore.selectedSpace);
+
+const adminPreviewPins = computed<MapPinItem[]>(() => {
+  if (!current.value) return [];
+  return [
+    {
+      id: current.value.id,
+      kind: "SPACE",
+      title: current.value.title,
+      subtitle: current.value.district,
+      category: current.value.category,
+      address: current.value.address,
+      district: current.value.district,
+      latitude: current.value.location.coordinates[1],
+      longitude: current.value.location.coordinates[0],
+      badgeText: "In verifica",
+      coverImageUrl: null,
+      detailRoute: `/spaces/${current.value.id}`,
+      metaPrimary: getCategoryLabel(current.value.category),
+      metaSecondary: current.value.district
+    }
+  ];
+});
 
 const photos = computed<SpaceMediaItem[]>(() =>
   (current.value?.media ?? []).filter((m) => m.kind === "PHOTO")
@@ -224,14 +247,10 @@ function formatBytes(bytes: number): string {
             <h3 class="h6 fw-bold mb-2">Caratteristiche & Descrizione</h3>
             <p class="small text-secondary mb-2">
               Categoria: <strong class="text-dark">{{ getCategoryLabel(current.category) }}</strong> • Superficie:
-              <strong class="text-dark">{{ current.areaSqm }} mq</strong> • Coordinate:
-              <code>
-                {{ current.location.coordinates[1].toFixed(4) }},
-                {{ current.location.coordinates[0].toFixed(4) }}
-              </code>
+              <strong class="text-dark">{{ current.areaSqm }} mq</strong>
             </p>
             <p class="text-dark small lh-base mb-3">{{ current.description }}</p>
-            <div v-if="current.amenities.length > 0" class="d-flex flex-wrap gap-2">
+            <div v-if="current.amenities.length > 0" class="d-flex flex-wrap gap-2 mb-3">
               <span
                 v-for="am in current.amenities"
                 :key="am"
@@ -240,6 +259,7 @@ function formatBytes(bytes: number): string {
                 {{ am }}
               </span>
             </div>
+            <TrentoMap :pins="adminPreviewPins" :compact="true" />
           </div>
 
           <div class="border-top pt-3 d-flex flex-column gap-3">

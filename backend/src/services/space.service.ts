@@ -14,6 +14,12 @@ import {
   SpaceSearchCriteria,
   SpaceWithBookedRanges
 } from "../repositories/space.repository";
+import {
+  defaultGeocodingService,
+  GeocodedLocation,
+  GeocodingService,
+  normalizeAddressKey
+} from "./geocoding.service";
 import { NotificationService } from "./notification.service";
 
 const MAX_ITEMS_PER_MEDIA_KIND = 5;
@@ -110,7 +116,7 @@ export interface CreateLandlordSpaceInput {
   category: string;
   address: string;
   district?: string;
-  location: {
+  location?: {
     type: "Point";
     coordinates: [number, number];
   };
@@ -278,9 +284,14 @@ export class SpaceService {
   constructor(
     private readonly spaceRepository: SpaceRepository = new SpaceRepository(),
     private readonly notificationService: NotificationService = new NotificationService(),
-    uploadsRootDir?: string
+    uploadsRootDir?: string,
+    private readonly geocodingService: GeocodingService = defaultGeocodingService
   ) {
     this.uploadsRoot = uploadsRootDir ?? path.resolve(__dirname, "../../uploads");
+  }
+
+  async geocodeAddress(address: string, district?: string): Promise<GeocodedLocation> {
+    return this.geocodingService.geocodeAddress(address, district);
   }
 
   async listAvailableSpaces(criteria: SpaceSearchCriteria): Promise<PaginatedSpacesResponseDto> {
@@ -424,14 +435,19 @@ export class SpaceService {
       };
     });
 
+    const resolvedDistrict = input.district?.trim() || "Centro Storico";
+    const resolvedLocation =
+      input.location ??
+      (await this.geocodingService.geocodeAddress(input.address, resolvedDistrict)).location;
+
     const record = await this.spaceRepository.createSpace({
       landlordId: new Types.ObjectId(landlordId),
       title: input.title,
       description: input.description,
       category: input.category,
       address: input.address,
-      district: input.district?.trim() || "Centro Storico",
-      location: input.location,
+      district: resolvedDistrict,
+      location: resolvedLocation,
       areaSqm: input.areaSqm,
       dailyRateEur: input.dailyRateEur,
       amenities: input.amenities ?? [],
@@ -459,12 +475,25 @@ export class SpaceService {
       throw ApiError.forbidden("Non sei autorizzato a modificare questo locale");
     }
 
+    const addressChanged =
+      input.address !== undefined &&
+      normalizeAddressKey(input.address) !== normalizeAddressKey(space.address);
+
+    let nextLocation = input.location;
+    if (nextLocation === undefined && addressChanged && input.address !== undefined) {
+      const geocoded = await this.geocodingService.geocodeAddress(
+        input.address,
+        input.district ?? space.district
+      );
+      nextLocation = geocoded.location;
+    }
+
     if (input.title !== undefined) space.title = input.title;
     if (input.description !== undefined) space.description = input.description;
     if (input.category !== undefined) space.category = input.category;
     if (input.address !== undefined) space.address = input.address;
     if (input.district !== undefined) space.district = input.district;
-    if (input.location !== undefined) space.location = input.location;
+    if (nextLocation !== undefined) space.location = nextLocation;
     if (input.areaSqm !== undefined) space.areaSqm = input.areaSqm;
     if (input.dailyRateEur !== undefined) space.dailyRateEur = input.dailyRateEur;
     if (input.amenities !== undefined) space.amenities = input.amenities;

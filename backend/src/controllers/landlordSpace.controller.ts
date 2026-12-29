@@ -44,6 +44,20 @@ export class LandlordSpaceController {
     }
   };
 
+  geocodeAddress = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { address, district } = req.body as { address: string; district?: string };
+      const result = await this.spaceService.geocodeAddress(address, district);
+      res.status(200).json({
+        location: result.location,
+        displayName: result.displayName,
+        resolvedAddress: result.resolvedAddress
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   createMySpace = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const landlordId = getAuthenticatedLandlordId(req);

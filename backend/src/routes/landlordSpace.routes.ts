@@ -7,6 +7,7 @@ import { handleSpaceMediaUpload } from "../middlewares/spaceMediaUpload";
 import { validateRequest } from "../middlewares/validateRequest";
 import {
   createLandlordSpaceSchema,
+  geocodeAddressSchema,
   landlordMediaParamsSchema,
   landlordSpaceIdParamsSchema,
   setUnavailablePeriodsSchema,
@@ -21,6 +22,11 @@ export function createLandlordSpaceRouter(
   router.use(authenticateJwt, requireRole(UserRole.LANDLORD));
 
   router.get("/", controller.listMySpaces);
+  router.post(
+    "/geocode",
+    validateRequest({ body: geocodeAddressSchema }),
+    controller.geocodeAddress
+  );
   router.post("/", validateRequest({ body: createLandlordSpaceSchema }), controller.createMySpace);
 
   router.get(

@@ -142,7 +142,7 @@ export interface CreateLandlordSpacePayload {
   category: string;
   address: string;
   district?: string;
-  location: GeoPoint;
+  location?: GeoPoint;
   areaSqm: number;
   dailyRateEur: number;
   amenities?: string[];
@@ -163,6 +163,12 @@ export interface UpdateLandlordSpacePayload {
   areaSqm?: number;
   dailyRateEur?: number;
   amenities?: string[];
+}
+
+export interface GeocodeAddressResponse {
+  location: GeoPoint;
+  displayName: string;
+  resolvedAddress: string;
 }
 
 export type NotificationType =

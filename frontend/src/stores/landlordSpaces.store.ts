@@ -4,6 +4,7 @@ import { useToastStore } from "@/stores/toast.store";
 import { HttpClientError, httpClient } from "@/services/httpClient";
 import type {
   CreateLandlordSpacePayload,
+  GeocodeAddressResponse,
   LandlordSpaceDetail,
   SpaceMediaKind,
   UnavailablePeriodItem,
@@ -246,6 +247,16 @@ export const useLandlordSpacesStore = defineStore("landlordSpaces", () => {
     }
   }
 
+  async function geocodeAddress(
+    address: string,
+    district?: string
+  ): Promise<GeocodeAddressResponse> {
+    return httpClient.post<GeocodeAddressResponse>("/api/v1/landlord/spaces/geocode", {
+      address: address.trim(),
+      ...(district ? { district } : {})
+    });
+  }
+
   return {
     spaces,
     currentSpace,
@@ -255,6 +266,7 @@ export const useLandlordSpacesStore = defineStore("landlordSpaces", () => {
     stats,
     fetchMySpaces,
     fetchMySpaceById,
+    geocodeAddress,
     createSpace,
     updateSpace,
     suspendSpace,

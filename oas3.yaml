@@ -704,6 +704,58 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/landlord/spaces/geocode:
+    post:
+      tags:
+        - Landlord Spaces
+      summary: Verifica e geocodifica un indirizzo di Trento
+      description: Risolve un indirizzo testuale in coordinate GeoJSON (Area di Trento) per l'anteprima su mappa prima del salvataggio del locale.
+      operationId: geocodeLandlordSpaceAddress
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - address
+              properties:
+                address:
+                  type: string
+                  minLength: 5
+                  maxLength: 250
+                  example: Via Rodolfo Belenzani 18, 38122 Trento TN
+                district:
+                  type: string
+                  example: Centro Storico
+      responses:
+        "200":
+          description: Indirizzo geolocalizzato correttamente
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - location
+                  - displayName
+                  - resolvedAddress
+                properties:
+                  location:
+                    $ref: "#/components/schemas/GeoPoint"
+                  displayName:
+                    type: string
+                  resolvedAddress:
+                    type: string
+        "400":
+          description: Indirizzo non valido o non trovato nell'area di Trento
+        "401":
+          description: Autenticazione richiesta
+        "403":
+          description: Ruolo LANDLORD richiesto
+        "503":
+          description: Servizio di geolocalizzazione temporaneamente non disponibile
   /api/v1/landlord/spaces/{id}:
     get:
       tags:
@@ -2871,7 +2923,6 @@ components:
         - description
         - category
         - address
-        - location
         - areaSqm
         - dailyRateEur
       properties:
@@ -2895,7 +2946,9 @@ components:
           default: Centro Storico
           example: Centro Storico
         location:
-          $ref: "#/components/schemas/GeoPoint"
+          description: Opzionale. Se omessa, viene calcolata automaticamente dall'indirizzo (area di Trento).
+          allOf:
+            - $ref: "#/components/schemas/GeoPoint"
         areaSqm:
           type: number
           minimum: 5
@@ -2934,7 +2987,9 @@ components:
         district:
           type: string
         location:
-          $ref: "#/components/schemas/GeoPoint"
+          description: Opzionale. Se omessa e l'indirizzo cambia, viene ricalcolata automaticamente dall'indirizzo (area di Trento).
+          allOf:
+            - $ref: "#/components/schemas/GeoPoint"
         areaSqm:
           type: number
           minimum: 5
