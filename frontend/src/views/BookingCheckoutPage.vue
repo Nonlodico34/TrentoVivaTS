@@ -638,6 +638,12 @@ watch(
             v-if="bookingsStore.activeBooking.status === 'PENDING_SIGNATURE'"
             class="mt-3 pt-3 border-top d-flex flex-column gap-3"
           >
+            <p class="small text-secondary mb-0">
+              Accettando il contratto confermi di aver preso visione dei
+              <RouterLink to="/termini" class="text-primary fw-semibold text-decoration-none">Termini e Condizioni</RouterLink>
+              e dell'
+              <RouterLink to="/privacy" class="text-primary fw-semibold text-decoration-none">Informativa Privacy & DAC7</RouterLink>.
+            </p>
             <div class="d-flex flex-wrap gap-2">
               <button
                 type="button"

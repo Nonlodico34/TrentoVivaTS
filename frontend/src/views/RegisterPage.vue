@@ -387,6 +387,13 @@ onBeforeUnmount(() => {
           </div>
         </div>
 
+        <p class="small text-secondary text-center mb-0 mt-1">
+          Continuando confermi di aver preso visione dei
+          <RouterLink to="/termini" class="text-primary fw-semibold text-decoration-none">Termini e Condizioni</RouterLink>
+          e dell'
+          <RouterLink to="/privacy" class="text-primary fw-semibold text-decoration-none">Informativa Privacy & DAC7</RouterLink>.
+        </p>
+
         <button
           type="submit"
           class="btn btn-primary w-100 fw-semibold py-2 mt-1"

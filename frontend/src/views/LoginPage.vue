@@ -200,10 +200,14 @@ onBeforeUnmount(() => {
       </p>
     </section>
 
-    <div class="mt-3">
-      <RouterLink to="/" class="small text-secondary text-decoration-none">
+    <div class="mt-3 d-flex flex-wrap justify-content-center align-items-center gap-3 small text-secondary">
+      <RouterLink to="/" class="text-secondary text-decoration-none">
         <i class="bi bi-arrow-left me-1" aria-hidden="true" /> Torna alla mappa di Trento
       </RouterLink>
+      <span aria-hidden="true">•</span>
+      <RouterLink to="/termini" class="text-secondary text-decoration-none">Termini</RouterLink>
+      <span aria-hidden="true">•</span>
+      <RouterLink to="/privacy" class="text-secondary text-decoration-none">Privacy & DAC7</RouterLink>
     </div>
   </div>
 </template>

@@ -306,25 +306,6 @@ async function handleLogout(): Promise<void> {
                   <span>Le Mie Prenotazioni</span>
                 </RouterLink>
 
-                <hr class="my-1 opacity-25" />
-
-                <RouterLink
-                  class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
-                  to="/termini"
-                  data-testid="nav-terms-link"
-                >
-                  <i class="bi bi-file-text text-secondary" aria-hidden="true" />
-                  <span>Termini e Condizioni</span>
-                </RouterLink>
-
-                <RouterLink
-                  class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
-                  to="/privacy"
-                  data-testid="nav-privacy-link"
-                >
-                  <i class="bi bi-shield-lock text-secondary" aria-hidden="true" />
-                  <span>Privacy & DAC7</span>
-                </RouterLink>
 
                 <template
                   v-if="

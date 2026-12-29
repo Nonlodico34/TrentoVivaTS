@@ -587,6 +587,36 @@ async function handleDeleteGdpr(): Promise<void> {
       <hr class="my-4" />
 
       <section
+        class="bg-light border rounded-4 p-3 p-md-4 mb-3"
+        aria-label="Documenti legali"
+      >
+        <h2 class="h6 fw-bold mb-1">
+          <i class="bi bi-file-earmark-text me-1 text-secondary" aria-hidden="true" />
+          Documenti legali e trasparenza
+        </h2>
+        <p class="small text-secondary mb-2">
+          Consulta in qualsiasi momento le condizioni d'uso della piattaforma e l'informativa sul
+          trattamento dei dati personali e fiscali (GDPR e DAC7).
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <RouterLink
+            to="/termini"
+            class="btn btn-sm btn-outline-secondary"
+            data-testid="profile-terms-link"
+          >
+            Termini e Condizioni
+          </RouterLink>
+          <RouterLink
+            to="/privacy"
+            class="btn btn-sm btn-outline-secondary"
+            data-testid="profile-privacy-link"
+          >
+            Informativa Privacy & DAC7
+          </RouterLink>
+        </div>
+      </section>
+
+      <section
         class="bg-danger-subtle border border-danger-subtle rounded-4 p-3 p-md-4"
         aria-label="Diritto all'oblio GDPR"
       >
