@@ -62,6 +62,10 @@ const queuedPhotos = computed(() => queuedMedia.value.filter((q) => q.kind === "
 const queuedFloorplans = computed(() => queuedMedia.value.filter((q) => q.kind === "FLOORPLAN"));
 const queuedTechDocs = computed(() => queuedMedia.value.filter((q) => q.kind === "TECHNICAL_DOC"));
 
+const customAmenities = computed<string[]>(() =>
+  selectedAmenities.value.filter((item) => !presetAmenities.includes(item))
+);
+
 function addCustomAmenity(): void {
   const clean = customAmenity.value.trim();
   if (!clean) return;
@@ -69,6 +73,10 @@ function addCustomAmenity(): void {
     selectedAmenities.value.push(clean);
   }
   customAmenity.value = "";
+}
+
+function removeCustomAmenity(amenity: string): void {
+  selectedAmenities.value = selectedAmenities.value.filter((item) => item !== amenity);
 }
 
 function addUnavailableWindow(): void {
@@ -346,6 +354,23 @@ async function handleSubmit(): Promise<void> {
             />
             <span>{{ amenity }}</span>
           </label>
+          <span
+            v-for="amenity in customAmenities"
+            :key="`custom-${amenity}`"
+            class="tv-check-chip tv-check-chip--checked d-inline-flex align-items-center gap-1"
+            data-testid="custom-amenity-chip"
+          >
+            <i class="bi bi-check2 text-primary flex-shrink-0" aria-hidden="true" />
+            <span>{{ amenity }}</span>
+            <button
+              type="button"
+              class="btn btn-link p-0 ms-1 text-secondary lh-1"
+              :aria-label="`Rimuovi ${amenity}`"
+              @click="removeCustomAmenity(amenity)"
+            >
+              <i class="bi bi-x" aria-hidden="true" />
+            </button>
+          </span>
         </div>
 
         <div class="input-group mb-4">
