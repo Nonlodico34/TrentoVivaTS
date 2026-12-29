@@ -180,6 +180,7 @@ export class StripeGatewayService implements StripeClientAdapter {
 
     const session = await sdk.checkout.sessions.create(
       {
+        managed_payments: { enabled: false },
         mode: "payment",
         ...(params.creatorEmail ? { customer_email: params.creatorEmail } : {}),
         line_items: [
