@@ -27,6 +27,8 @@ export function createApp() {
     .map((o) => o.trim())
     .filter(Boolean);
   app.use(cors(allowedOrigins.length > 0 ? { origin: allowedOrigins } : undefined));
+  // Il webhook Stripe richiede il body raw non parsato per verificare la firma HMAC (RNF-07)
+  app.use("/api/v1/payments/webhook", express.raw({ type: "application/json", limit: "2mb" }));
   app.use(express.json({ limit: "2mb" }));
 
   // Espone pubblicamente solo le immagini caricate; i PDF tecnici restano accessibili solo tramite endpoint autenticato

@@ -18,6 +18,8 @@ export interface IPaymentTransaction extends Document {
   spaceId: Types.ObjectId;
   provider: string;
   idempotencyKey?: string;
+  externalSessionId?: string;
+  externalPaymentIntentId?: string;
   receiptId?: string;
   status: PaymentStatus;
   failureReason?: string;
@@ -71,6 +73,16 @@ const paymentTransactionSchema = new Schema<IPaymentTransaction>(
       trim: true,
       maxlength: 100
     },
+    externalSessionId: {
+      type: String,
+      trim: true,
+      maxlength: 255
+    },
+    externalPaymentIntentId: {
+      type: String,
+      trim: true,
+      maxlength: 255
+    },
     receiptId: {
       type: String,
       trim: true
@@ -99,6 +111,7 @@ const paymentTransactionSchema = new Schema<IPaymentTransaction>(
 );
 
 paymentTransactionSchema.index({ bookingId: 1, createdAt: -1 });
+paymentTransactionSchema.index({ externalSessionId: 1 });
 paymentTransactionSchema.index(
   { bookingId: 1, idempotencyKey: 1 },
   {
