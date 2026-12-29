@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { useToastStore } from "@/stores/toast.store";
 import {
   AUTH_TOKEN_STORAGE_KEY,
   AUTH_USER_STORAGE_KEY,
@@ -41,6 +42,10 @@ export const useAuthStore = defineStore("auth", () => {
   const refreshToken = ref<string | null>(loadInitialToken(REFRESH_TOKEN_STORAGE_KEY));
   const loading = ref<boolean>(false);
   const errorMessage = ref<string | null>(null);
+  const toastStore = useToastStore();
+  watch(errorMessage, (msg) => {
+    if (msg) toastStore.error(msg);
+  });
 
   const isAuthenticated = computed<boolean>(() => Boolean(accessToken.value && user.value));
 

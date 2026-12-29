@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import AvatarUrlField from "@/components/common/AvatarUrlField.vue";
 import LogoTrentoViva from "@/components/common/LogoTrentoViva.vue";
 import { isValidAvatarUrl } from "@/utils/avatar";
 import { useAuthStore } from "@/stores/auth.store";
 import { useExploreStore } from "@/stores/explore.store";
+import { useToastStore } from "@/stores/toast.store";
 import type { UserRole } from "@/types/api.types";
 
 interface GoogleCredentialResponse {
@@ -39,6 +40,7 @@ interface WindowWithGoogle extends Window {
 
 const authStore = useAuthStore();
 const exploreStore = useExploreStore();
+const toastStore = useToastStore();
 const router = useRouter();
 
 const isGoogleCompletionStep = ref<boolean>(false);
@@ -56,6 +58,18 @@ const vatOrTaxCode = ref<string>("");
 
 const googleButtonContainer = ref<HTMLElement | null>(null);
 const googleLoadError = ref<string | null>(null);
+
+watch(avatarError, (msg) => {
+  if (!msg) return;
+  toastStore.warning(msg);
+  avatarError.value = null;
+});
+
+watch(googleLoadError, (msg) => {
+  if (!msg) return;
+  toastStore.error(msg);
+  googleLoadError.value = null;
+});
 const googleClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined)?.trim() ?? "";
 let gsiPollTimer: number | null = null;
 
@@ -236,12 +250,6 @@ onBeforeUnmount(() => {
         </p>
       </template>
 
-      <div v-if="authStore.errorMessage" class="alert alert-danger py-2 px-3 small" role="alert">
-        {{ authStore.errorMessage }}
-      </div>
-      <div v-if="avatarError" class="alert alert-warning py-2 px-3 small" role="alert">
-        {{ avatarError }}
-      </div>
 
       <template v-if="!isGoogleCompletionStep">
         <div
@@ -250,9 +258,7 @@ onBeforeUnmount(() => {
           data-testid="google-register-btn"
         >
           <div ref="googleButtonContainer" class="d-flex justify-content-center w-100" />
-          <div v-if="googleLoadError" class="text-danger small mt-2 text-center">
-            {{ googleLoadError }}
-          </div>
+
         </div>
 
         <div v-if="googleClientId" class="text-center text-secondary small mb-3">

@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { ref, watch } from "vue";
+import { useToastStore } from "@/stores/toast.store";
 import { HttpClientError, httpClient } from "@/services/httpClient";
 import type { NotificationItem, UserNotificationsResponse } from "@/types/api.types";
 
@@ -8,6 +9,10 @@ export const useNotificationsStore = defineStore("notifications", () => {
   const unreadCount = ref<number>(0);
   const loading = ref<boolean>(false);
   const errorMessage = ref<string | null>(null);
+  const toastStore = useToastStore();
+  watch(errorMessage, (msg) => {
+    if (msg) toastStore.error(msg);
+  });
 
   function reset(): void {
     items.value = [];

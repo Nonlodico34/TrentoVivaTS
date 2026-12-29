@@ -5,6 +5,7 @@ import PaymentHistoryTimeline from "@/components/payments/PaymentHistoryTimeline
 import { HttpClientError, httpClient } from "@/services/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
 import { useBookingsStore } from "@/stores/bookings.store";
+import { useToastStore } from "@/stores/toast.store";
 import type { SpaceDetail } from "@/types/api.types";
 import { formatDateRange, formatDateTime } from "@/utils/dateFormatter";
 import {
@@ -18,11 +19,35 @@ const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
 const bookingsStore = useBookingsStore();
+const toastStore = useToastStore();
 
 const space = ref<SpaceDetail | null>(null);
 const pageLoading = ref<boolean>(true);
 const feedbackMessage = ref<string | null>(null);
 const localError = ref<string | null>(null);
+
+watch(localError, (msg) => {
+  if (!msg) return;
+  toastStore.error(msg);
+  localError.value = null;
+});
+
+watch(feedbackMessage, (msg) => {
+  if (!msg) return;
+  const lower = msg.toLowerCase();
+  if (
+    lower.includes("confermato con successo") ||
+    lower.includes("completato con successo") ||
+    lower.includes("contratto accettato")
+  ) {
+    toastStore.success(msg);
+  } else if (lower.includes("annullato") || lower.includes("rifiutato")) {
+    toastStore.warning(msg);
+  } else {
+    toastStore.info(msg);
+  }
+  feedbackMessage.value = null;
+});
 
 function formatFutureDate(daysFromToday: number): string {
   const d = new Date();
@@ -431,41 +456,6 @@ watch(
     <div v-else class="row g-4">
       <!-- Colonna principale -->
       <div class="col-12 col-lg-8 d-flex flex-column gap-4">
-        <div
-          v-if="localError"
-          class="alert alert-danger d-flex justify-content-between align-items-start gap-2 mb-0"
-          role="alert"
-          data-testid="checkout-error"
-        >
-          <div>
-            <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true" />
-            {{ localError }}
-          </div>
-          <button
-            type="button"
-            class="btn-close btn-sm"
-            aria-label="Chiudi avviso"
-            @click="localError = null"
-          />
-        </div>
-
-        <div
-          v-if="feedbackMessage"
-          class="alert alert-info d-flex justify-content-between align-items-start gap-2 mb-0"
-          role="status"
-          data-testid="checkout-feedback"
-        >
-          <div>
-            <i class="bi bi-info-circle-fill me-2" aria-hidden="true" />
-            {{ feedbackMessage }}
-          </div>
-          <button
-            type="button"
-            class="btn-close btn-sm"
-            aria-label="Chiudi avviso"
-            @click="feedbackMessage = null"
-          />
-        </div>
 
         <!-- STEP 1: Finestra Affitto Flash -->
         <section class="tv-card p-4">

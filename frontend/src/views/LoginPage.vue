@@ -142,9 +142,6 @@ onBeforeUnmount(() => {
         Entra con le tue credenziali oppure usa il tuo account Google.
       </p>
 
-      <div v-if="authStore.errorMessage" class="alert alert-danger py-2 px-3 small" role="alert">
-        {{ authStore.errorMessage }}
-      </div>
 
       <form class="d-flex flex-column gap-3" @submit.prevent="handleLogin">
         <div>

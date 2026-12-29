@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
+import { useToastStore } from "@/stores/toast.store";
 import { RouterLink } from "vue-router";
 import LogoTrentoViva from "@/components/common/LogoTrentoViva.vue";
 import { useAuthStore } from "@/stores/auth.store";
@@ -9,7 +10,14 @@ const authStore = useAuthStore();
 const email = ref<string>("");
 const resetToken = ref<string>("");
 const newPassword = ref<string>("");
+const toastStore = useToastStore();
 const infoMessage = ref<string | null>(null);
+
+watch(infoMessage, (msg) => {
+  if (!msg) return;
+  toastStore.success(msg);
+  infoMessage.value = null;
+});
 const step = ref<"REQUEST" | "CONFIRM">("REQUEST");
 
 async function handleRequestReset(): Promise<void> {
@@ -46,13 +54,6 @@ async function handleConfirmReset(): Promise<void> {
         Inserisci la tua email per ricevere il token monouso di ripristino (valido 30 minuti).
       </p>
 
-      <div v-if="authStore.errorMessage" class="alert alert-danger py-2 px-3 small" role="alert">
-        {{ authStore.errorMessage }}
-      </div>
-
-      <div v-if="infoMessage" class="alert alert-success py-2 px-3 small" role="status">
-        {{ infoMessage }}
-      </div>
 
       <form v-if="step === 'REQUEST'" class="d-flex flex-column gap-3" @submit.prevent="handleRequestReset">
         <div>
