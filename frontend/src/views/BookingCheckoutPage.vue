@@ -10,7 +10,8 @@ import { formatDateRange, formatDateTime } from "@/utils/dateFormatter";
 import {
   formatCurrencyEur,
   getBookingStatusMeta,
-  getPaymentStatusMeta
+  getPaymentStatusMeta,
+  getProviderLabel
 } from "@/utils/statusLabels";
 
 const route = useRoute();
@@ -50,6 +51,7 @@ const confirmingStripe = ref<boolean>(false);
 const lastConfirmedSessionId = ref<string | null>(null);
 
 const stripeEnabled = computed(() => Boolean(bookingsStore.paymentConfig?.stripeEnabled));
+const stripeTestMode = computed(() => bookingsStore.paymentConfig?.stripeMode === "test");
 const simulatedFallbackEnabled = computed(
   () => bookingsStore.paymentConfig?.simulatedFallbackEnabled ?? true
 );
@@ -721,13 +723,49 @@ watch(
             <div class="gateway-card">
               <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div class="d-flex align-items-center gap-3">
-                  <div class="gateway-icon" aria-hidden="true">
-                    <i class="bi bi-credit-card-2-front" />
+                  <div
+                    class="gateway-icon"
+                    :class="{ 'gateway-icon--stripe': stripeEnabled }"
+                    aria-hidden="true"
+                  >
+                    <i
+                      class="bi"
+                      :class="stripeEnabled ? 'bi-shield-lock-fill' : 'bi-credit-card-2-front'"
+                    />
                   </div>
                   <div>
-                    <div class="fw-bold">Gateway PCI Simulato</div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                      <span class="fw-bold">
+                        {{ stripeEnabled ? "Stripe Checkout" : "Gateway PCI Simulato" }}
+                      </span>
+                      <span
+                        v-if="stripeEnabled"
+                        class="stripe-mode-pill"
+                        :class="stripeTestMode ? 'stripe-mode-pill--test' : 'stripe-mode-pill--live'"
+                        data-testid="payment-provider-badge"
+                      >
+                        <i
+                          class="bi"
+                          :class="stripeTestMode ? 'bi-flask' : 'bi-check-circle-fill'"
+                          aria-hidden="true"
+                        />
+                        {{ stripeTestMode ? "Test Mode" : "Live" }}
+                      </span>
+                      <span
+                        v-else
+                        class="stripe-mode-pill stripe-mode-pill--sim"
+                        data-testid="payment-provider-badge"
+                      >
+                        <i class="bi bi-sliders" aria-hidden="true" />
+                        Simulato
+                      </span>
+                    </div>
                     <div class="small text-secondary">
-                      Ambiente prototipale: non viene richiesto né salvato alcun numero di carta o IBAN reale.
+                      {{
+                        stripeEnabled
+                          ? "Verrai reindirizzato alla pagina di pagamento ospitata da Stripe: nessun dato carta transita né viene salvato su TrentoViva."
+                          : "Ambiente prototipale: non viene richiesto né salvato alcun numero di carta o IBAN reale."
+                      }}
                     </div>
                   </div>
                 </div>
@@ -739,14 +777,22 @@ watch(
                 </div>
               </div>
 
-              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
+              <div
+                v-if="!stripeEnabled || simulatedFallbackEnabled"
+                class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top"
+              >
                 <button
                   type="button"
                   class="btn btn-sm btn-link text-decoration-none px-0 text-secondary"
+                  data-testid="toggle-qa-fallback-btn"
                   @click="simulationPanelOpen = !simulationPanelOpen"
                 >
                   <i class="bi bi-sliders me-1" aria-hidden="true" />
-                  Controlli simulazione (Demo / QA)
+                  {{
+                    stripeEnabled
+                      ? "Controlli fallback simulato (Demo / QA)"
+                      : "Controlli simulazione (Demo / QA)"
+                  }}
                   <i
                     class="bi ms-1"
                     :class="simulationPanelOpen ? 'bi-chevron-up' : 'bi-chevron-down'"
@@ -858,7 +904,13 @@ watch(
                 >
                   <div>
                     <div class="small text-secondary">Codice Ricevuta</div>
-                    <code class="fw-semibold text-dark">{{ bookingsStore.activeBooking.payment.receiptId }}</code>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                      <code class="fw-semibold text-dark">{{ bookingsStore.activeBooking.payment.receiptId }}</code>
+                      <span class="stripe-mode-pill stripe-mode-pill--provider">
+                        <i class="bi bi-patch-check" aria-hidden="true" />
+                        {{ getProviderLabel(bookingsStore.activeBooking.payment.provider) }}
+                      </span>
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -1231,5 +1283,47 @@ watch(
 
 .trust-list li + li {
   margin-top: 0.35rem;
+}
+
+.gateway-icon--stripe {
+  background: rgba(99, 91, 255, 0.12);
+  color: #4b43e5;
+  border: 1px solid rgba(99, 91, 255, 0.28);
+}
+
+.stripe-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  line-height: 1.25;
+}
+
+.stripe-mode-pill--test {
+  background: rgba(255, 193, 7, 0.18);
+  color: #7a5800;
+  border: 1px solid rgba(255, 193, 7, 0.45);
+}
+
+.stripe-mode-pill--live {
+  background: rgba(25, 135, 84, 0.14);
+  color: #0f5132;
+  border: 1px solid rgba(25, 135, 84, 0.35);
+}
+
+.stripe-mode-pill--sim {
+  background: rgba(108, 117, 125, 0.14);
+  color: #495057;
+  border: 1px solid rgba(108, 117, 125, 0.3);
+}
+
+.stripe-mode-pill--provider {
+  background: rgba(99, 91, 255, 0.1);
+  color: #3f38c9;
+  border: 1px solid rgba(99, 91, 255, 0.25);
 }
 </style>

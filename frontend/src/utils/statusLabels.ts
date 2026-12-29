@@ -106,6 +106,9 @@ export function getPaymentStatusMeta(status: PaymentStatus): StatusDisplayMeta {
 }
 
 export function getProviderLabel(provider: string): string {
+  if (provider === "STRIPE_CHECKOUT") {
+    return "Stripe Checkout";
+  }
   if (provider === "SIMULATED_PCI_GATEWAY") {
     return "Gateway PCI Simulato";
   }
