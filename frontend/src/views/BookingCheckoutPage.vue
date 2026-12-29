@@ -45,6 +45,14 @@ const rejectionPanelOpen = ref<boolean>(false);
 const rejectionReason = ref<string>("");
 const receiptCopied = ref<boolean>(false);
 const splitTransparencyOpen = ref<boolean>(true);
+const stripeRedirecting = ref<boolean>(false);
+const confirmingStripe = ref<boolean>(false);
+const lastConfirmedSessionId = ref<string | null>(null);
+
+const stripeEnabled = computed(() => Boolean(bookingsStore.paymentConfig?.stripeEnabled));
+const simulatedFallbackEnabled = computed(
+  () => bookingsStore.paymentConfig?.simulatedFallbackEnabled ?? true
+);
 
 const bookingIdFromQuery = computed(() =>
   typeof route.query.bookingId === "string" && route.query.bookingId
@@ -171,20 +179,65 @@ async function copyReceiptCode(code: string): Promise<void> {
   }
 }
 
+async function clearStripeQueryParams(): Promise<void> {
+  const cleanQuery = { ...route.query };
+  delete cleanQuery.stripe_session_id;
+  delete cleanQuery.stripe_cancelled;
+  await router.replace({ path: route.path, query: cleanQuery });
+}
+
 async function initCheckout(): Promise<void> {
   pageLoading.value = true;
   localError.value = null;
   try {
     const spaceId = String(route.params.id ?? "");
-    if (spaceId) {
-      space.value = await httpClient.get<SpaceDetail>(`/api/v1/spaces/${spaceId}`);
+    const [, fetchedSpace] = await Promise.all([
+      bookingsStore.fetchPaymentConfig(true),
+      spaceId ? httpClient.get<SpaceDetail>(`/api/v1/spaces/${spaceId}`) : Promise.resolve(null)
+    ]);
+    if (fetchedSpace) {
+      space.value = fetchedSpace;
     }
+
     const existingBookingId =
       typeof route.query.bookingId === "string" ? route.query.bookingId : "";
     if (existingBookingId) {
       const { booking } = await bookingsStore.fetchBookingAndContract(existingBookingId);
       startDate.value = booking.startDate;
       endDate.value = booking.endDate;
+
+      const returnedSessionId =
+        typeof route.query.stripe_session_id === "string"
+          ? route.query.stripe_session_id.trim()
+          : "";
+      const stripeCancelled = route.query.stripe_cancelled === "1";
+
+      if (returnedSessionId && returnedSessionId !== lastConfirmedSessionId.value) {
+        confirmingStripe.value = true;
+        lastConfirmedSessionId.value = returnedSessionId;
+        try {
+          const confirmRes = await bookingsStore.confirmStripeSession(
+            existingBookingId,
+            returnedSessionId
+          );
+          feedbackMessage.value = `Pagamento Stripe confermato con successo! Ricevuta emessa: ${confirmRes.booking.payment.receiptId}. La prenotazione è ora confermata.`;
+          if (space.value) {
+            space.value = await httpClient.get<SpaceDetail>(`/api/v1/spaces/${space.value.id}`);
+          }
+        } catch (confirmErr) {
+          localError.value =
+            confirmErr instanceof HttpClientError
+              ? confirmErr.message
+              : "Impossibile verificare la sessione Stripe al rientro.";
+        } finally {
+          confirmingStripe.value = false;
+          await clearStripeQueryParams();
+        }
+      } else if (stripeCancelled) {
+        feedbackMessage.value =
+          "Pagamento Stripe annullato: nessun addebito effettuato. Puoi riprovare quando desideri.";
+        await clearStripeQueryParams();
+      }
     } else {
       bookingsStore.activeBooking = null;
       bookingsStore.activeContract = null;
@@ -249,6 +302,24 @@ async function handleAcceptContract(accepted: boolean): Promise<void> {
   } catch (err) {
     localError.value =
       err instanceof HttpClientError ? err.message : "Errore nella gestione del contratto.";
+  }
+}
+
+async function handleStripeCheckout(): Promise<void> {
+  const bId = bookingIdFromQuery.value;
+  if (!bId) return;
+  localError.value = null;
+  feedbackMessage.value = null;
+  stripeRedirecting.value = true;
+  try {
+    const session = await bookingsStore.createStripeSession(bId);
+    window.location.assign(session.checkoutUrl);
+  } catch (err) {
+    stripeRedirecting.value = false;
+    localError.value =
+      err instanceof HttpClientError
+        ? err.message
+        : "Impossibile avviare la sessione Stripe Checkout.";
   }
 }
 
@@ -710,22 +781,50 @@ watch(
                 </div>
               </div>
 
-              <div class="mt-3">
+              <div class="mt-3 d-flex flex-column gap-2">
                 <button
+                  v-if="stripeEnabled"
                   type="button"
                   class="btn btn-primary btn-lg w-100 fw-semibold"
-                  :disabled="bookingsStore.loading"
+                  :disabled="bookingsStore.loading || stripeRedirecting || confirmingStripe"
+                  data-testid="stripe-checkout-btn"
+                  @click="handleStripeCheckout"
+                >
+                  <span
+                    v-if="stripeRedirecting || confirmingStripe || bookingsStore.loading"
+                    class="spinner-border spinner-border-sm me-2"
+                    role="status"
+                    aria-hidden="true"
+                  />
+                  <i v-else class="bi bi-lock-fill me-2" aria-hidden="true" />
+                  {{
+                    confirmingStripe
+                      ? "Verifica pagamento Stripe..."
+                      : `Paga con Stripe Checkout • ${formatCurrencyEur(livePreventivo.totalChargedToCreatorEur)}`
+                  }}
+                </button>
+
+                <button
+                  v-if="!stripeEnabled || (simulatedFallbackEnabled && simulationPanelOpen)"
+                  type="button"
+                  class="btn w-100 fw-semibold"
+                  :class="stripeEnabled ? 'btn-outline-secondary' : 'btn-primary btn-lg'"
+                  :disabled="bookingsStore.loading || stripeRedirecting || confirmingStripe"
                   data-testid="pay-checkout-btn"
                   @click="handlePayCheckout"
                 >
                   <span
-                    v-if="bookingsStore.loading"
+                    v-if="bookingsStore.loading && !stripeRedirecting"
                     class="spinner-border spinner-border-sm me-2"
                     role="status"
                     aria-hidden="true"
                   />
                   <i v-else class="bi bi-shield-check me-2" aria-hidden="true" />
-                  Conferma e Paga {{ formatCurrencyEur(livePreventivo.totalChargedToCreatorEur) }}
+                  {{
+                    stripeEnabled
+                      ? `Esegui Fallback Simulato (${simulatedOutcome})`
+                      : `Conferma e Paga ${formatCurrencyEur(livePreventivo.totalChargedToCreatorEur)}`
+                  }}
                 </button>
               </div>
             </div>

@@ -370,12 +370,34 @@ export interface AcceptContractResponse {
   contract: BookingContractDetail;
 }
 
+export type StripeMode = "test" | "live" | "disabled";
+
+export interface PaymentConfigResponse {
+  stripeEnabled: boolean;
+  stripeMode: StripeMode;
+  publishableKey: string | null;
+  webhookConfigured: boolean;
+  simulatedFallbackEnabled: boolean;
+  defaultProvider: string;
+}
+
+export interface StripeSessionResponse {
+  sessionId: string;
+  checkoutUrl: string;
+  bookingId: string;
+  provider: string;
+  amountEur: number;
+  currency: string;
+}
+
 export interface PaymentTransactionDetail {
   id: string;
   bookingId: string;
   status: PaymentStatus;
   receiptId?: string;
   provider: string;
+  externalSessionId?: string;
+  externalPaymentIntentId?: string;
   failureReason?: string;
   fees: BookingFeesBreakdown & { platformRevenueEur: number };
   processedAt?: string;

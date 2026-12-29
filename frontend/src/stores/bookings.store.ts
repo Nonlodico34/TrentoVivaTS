@@ -6,7 +6,9 @@ import type {
   BookingContractDetail,
   BookingDetail,
   PaymentCheckoutResponse,
-  PaymentTransactionDetail
+  PaymentConfigResponse,
+  PaymentTransactionDetail,
+  StripeSessionResponse
 } from "@/types/api.types";
 
 function generateIdempotencyKey(): string {
@@ -23,6 +25,7 @@ export const useBookingsStore = defineStore("bookings", () => {
   const activeContract = ref<BookingContractDetail | null>(null);
   const activeTransactions = ref<PaymentTransactionDetail[]>([]);
   const transactionsByBooking = ref<Record<string, PaymentTransactionDetail[]>>({});
+  const paymentConfig = ref<PaymentConfigResponse | null>(null);
   const loading = ref<boolean>(false);
   const errorMessage = ref<string | null>(null);
 
@@ -31,6 +34,28 @@ export const useBookingsStore = defineStore("bookings", () => {
       return err.message;
     }
     return fallback;
+  }
+
+  async function fetchPaymentConfig(forceRefresh = false): Promise<PaymentConfigResponse> {
+    if (paymentConfig.value && !forceRefresh) {
+      return paymentConfig.value;
+    }
+    try {
+      const cfg = await httpClient.get<PaymentConfigResponse>("/api/v1/payments/config");
+      paymentConfig.value = cfg;
+      return cfg;
+    } catch {
+      const fallback: PaymentConfigResponse = {
+        stripeEnabled: false,
+        stripeMode: "disabled",
+        publishableKey: null,
+        webhookConfigured: false,
+        simulatedFallbackEnabled: true,
+        defaultProvider: "SIMULATED_PCI_GATEWAY"
+      };
+      paymentConfig.value = fallback;
+      return fallback;
+    }
   }
 
   async function createFlashBooking(payload: {
@@ -120,6 +145,64 @@ export const useBookingsStore = defineStore("bookings", () => {
       return res;
     } catch (err) {
       errorMessage.value = extractError(err, "Errore durante l'accettazione o il rifiuto del contratto.");
+      throw err;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function createStripeSession(
+    bookingId: string,
+    idempotencyKey: string = generateIdempotencyKey()
+  ): Promise<StripeSessionResponse> {
+    loading.value = true;
+    errorMessage.value = null;
+    try {
+      return await httpClient.post<StripeSessionResponse>("/api/v1/payments/stripe/session", {
+        bookingId,
+        idempotencyKey
+      });
+    } catch (err) {
+      errorMessage.value = extractError(
+        err,
+        "Impossibile avviare la sessione Stripe Checkout."
+      );
+      throw err;
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  async function confirmStripeSession(
+    bookingId: string,
+    sessionId: string
+  ): Promise<PaymentCheckoutResponse> {
+    loading.value = true;
+    errorMessage.value = null;
+    try {
+      const res = await httpClient.post<PaymentCheckoutResponse>(
+        "/api/v1/payments/stripe/confirm-session",
+        {
+          bookingId,
+          sessionId
+        }
+      );
+      activeBooking.value = res.booking;
+      await fetchBookingTransactions(bookingId);
+      return res;
+    } catch (err) {
+      errorMessage.value = extractError(
+        err,
+        "Impossibile confermare la sessione di pagamento Stripe."
+      );
+      // Aggiorna prenotazione e transazioni anche in caso di rimborso automatico per conflict (409)
+      try {
+        const refreshed = await httpClient.get<BookingDetail>(`/api/v1/bookings/${bookingId}`);
+        activeBooking.value = refreshed;
+      } catch {
+        // lascia lo stato corrente se il refresh fallisce
+      }
+      await fetchBookingTransactions(bookingId);
       throw err;
     } finally {
       loading.value = false;
@@ -228,12 +311,16 @@ export const useBookingsStore = defineStore("bookings", () => {
     activeContract,
     activeTransactions,
     transactionsByBooking,
+    paymentConfig,
     loading,
     errorMessage,
+    fetchPaymentConfig,
     createFlashBooking,
     fetchBookingTransactions,
     fetchBookingAndContract,
     acceptOrRejectContract,
+    createStripeSession,
+    confirmStripeSession,
     checkoutPayment,
     cancelBooking,
     fetchCreatorBookings,
