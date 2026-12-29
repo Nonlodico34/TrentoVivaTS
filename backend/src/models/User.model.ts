@@ -14,6 +14,10 @@ export interface IUser extends Document {
   bio?: string;
   organizationName?: string;
   vatOrTaxCode?: string;
+  vatNumber?: string;
+  fiscalAddress?: string;
+  fiscalCountry?: string;
+  iban?: string;
   preferredCategories: string[];
   favoriteEventIds: Types.ObjectId[];
   isAnonymized: boolean;
@@ -85,6 +89,29 @@ const userSchema = new Schema<IUser>(
       type: String,
       trim: true,
       uppercase: true
+    },
+    vatNumber: {
+      type: String,
+      trim: true,
+      uppercase: true
+    },
+    fiscalAddress: {
+      type: String,
+      trim: true,
+      maxlength: 250
+    },
+    fiscalCountry: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      minlength: 2,
+      maxlength: 2
+    },
+    iban: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      select: false
     },
     preferredCategories: {
       type: [String],

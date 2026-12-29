@@ -7,6 +7,12 @@ import { BookingModel } from "../models/Booking.model";
 import { ReviewModel } from "../models/Review.model";
 import { IUser, UserModel } from "../models/User.model";
 import { EventRepository } from "../repositories/event.repository";
+import {
+  Dac7ComplianceStatus,
+  evaluateDac7Compliance,
+  normalizeFiscalIdentifier,
+  normalizeVatNumber
+} from "../utils/fiscalValidators";
 import { UpdateMyProfileBodyInput } from "../validators/user.validator";
 import { AuthenticatedUserSummary } from "./auth.service";
 import { EventSummaryDto, mapEventRecordToSummaryDto } from "./event.service";
@@ -27,6 +33,11 @@ export interface PublicUserProfile {
 }
 
 export interface UserSummaryWithFavorites extends AuthenticatedUserSummary {
+  vatNumber?: string;
+  fiscalAddress?: string;
+  fiscalCountry?: string;
+  iban?: string;
+  dac7Compliance: Dac7ComplianceStatus;
   favoriteEventIds: string[];
 }
 
@@ -47,6 +58,17 @@ export class UserService {
       bio: user.bio,
       organizationName: user.organizationName,
       vatOrTaxCode: user.vatOrTaxCode,
+      vatNumber: user.vatNumber,
+      fiscalAddress: user.fiscalAddress,
+      fiscalCountry: user.fiscalCountry,
+      iban: user.iban,
+      dac7Compliance: evaluateDac7Compliance({
+        vatOrTaxCode: user.vatOrTaxCode,
+        vatNumber: user.vatNumber,
+        fiscalAddress: user.fiscalAddress,
+        fiscalCountry: user.fiscalCountry,
+        iban: user.iban
+      }),
       preferredCategories: user.preferredCategories ?? [],
       favoriteEventIds: (user.favoriteEventIds ?? []).map((id) => id.toString()),
       createdAt: user.createdAt.toISOString()
@@ -54,7 +76,7 @@ export class UserService {
   }
 
   async getMyProfile(userId: string): Promise<UserSummaryWithFavorites> {
-    const user = await UserModel.findById(userId).exec();
+    const user = await UserModel.findById(userId).select("+iban").exec();
     if (!user || user.isAnonymized) {
       throw ApiError.unauthorized("Account non trovato o disattivato");
     }
@@ -65,7 +87,7 @@ export class UserService {
     userId: string,
     input: UpdateMyProfileBodyInput
   ): Promise<UserSummaryWithFavorites> {
-    const user = await UserModel.findById(userId).exec();
+    const user = await UserModel.findById(userId).select("+iban").exec();
     if (!user || user.isAnonymized) {
       throw ApiError.unauthorized("Account non trovato o disattivato");
     }
@@ -120,6 +142,30 @@ export class UserService {
     if (input.bio !== undefined) user.bio = input.bio;
     if (input.organizationName !== undefined) user.organizationName = input.organizationName;
     if (input.vatOrTaxCode !== undefined) user.vatOrTaxCode = input.vatOrTaxCode.toUpperCase();
+    if (input.vatNumber !== undefined) {
+      user.vatNumber =
+        input.vatNumber === null || input.vatNumber === ""
+          ? undefined
+          : normalizeVatNumber(input.vatNumber);
+    }
+    if (input.fiscalAddress !== undefined) {
+      user.fiscalAddress =
+        input.fiscalAddress === null || input.fiscalAddress === ""
+          ? undefined
+          : input.fiscalAddress.trim();
+    }
+    if (input.fiscalCountry !== undefined) {
+      user.fiscalCountry =
+        input.fiscalCountry === null || input.fiscalCountry === ""
+          ? undefined
+          : normalizeFiscalIdentifier(input.fiscalCountry);
+    }
+    if (input.iban !== undefined) {
+      user.iban =
+        input.iban === null || input.iban === ""
+          ? undefined
+          : normalizeFiscalIdentifier(input.iban);
+    }
     if (input.preferredCategories !== undefined) {
       user.preferredCategories = Array.from(new Set(input.preferredCategories.map((c) => c.trim()).filter(Boolean)));
     }
@@ -225,6 +271,10 @@ export class UserService {
         bio: 1,
         organizationName: 1,
         vatOrTaxCode: 1,
+        vatNumber: 1,
+        fiscalAddress: 1,
+        fiscalCountry: 1,
+        iban: 1,
         passwordResetTokenHash: 1,
         passwordResetExpiresAt: 1
       }

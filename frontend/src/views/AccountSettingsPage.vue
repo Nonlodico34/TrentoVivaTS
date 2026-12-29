@@ -31,6 +31,10 @@ const avatarUrl = ref<string>("");
 const bio = ref<string>("");
 const organizationName = ref<string>("");
 const vatOrTaxCode = ref<string>("");
+const vatNumber = ref<string>("");
+const fiscalAddress = ref<string>("");
+const fiscalCountry = ref<string>("IT");
+const iban = ref<string>("");
 const selectedCategories = ref<string[]>([]);
 const addCreator = ref<boolean>(false);
 const addLandlord = ref<boolean>(false);
@@ -108,6 +112,10 @@ function syncFormFromUser(): void {
   bio.value = authStore.user.bio ?? "";
   organizationName.value = authStore.user.organizationName ?? "";
   vatOrTaxCode.value = authStore.user.vatOrTaxCode ?? "";
+  vatNumber.value = authStore.user.vatNumber ?? "";
+  fiscalAddress.value = authStore.user.fiscalAddress ?? "";
+  fiscalCountry.value = authStore.user.fiscalCountry ?? "IT";
+  iban.value = authStore.user.iban ?? "";
   selectedCategories.value = [...(authStore.user.preferredCategories ?? [])];
   addCreator.value = false;
   addLandlord.value = false;
@@ -163,6 +171,26 @@ async function handleSaveProfile(): Promise<void> {
       ? { organizationName: organizationName.value.trim() }
       : {}),
     ...(vatOrTaxCode.value.trim() ? { vatOrTaxCode: vatOrTaxCode.value.trim() } : {}),
+    ...(vatNumber.value.trim()
+      ? { vatNumber: vatNumber.value.trim() }
+      : authStore.user?.vatNumber
+        ? { vatNumber: "" }
+        : {}),
+    ...(fiscalAddress.value.trim()
+      ? { fiscalAddress: fiscalAddress.value.trim() }
+      : authStore.user?.fiscalAddress
+        ? { fiscalAddress: "" }
+        : {}),
+    ...(fiscalCountry.value.trim()
+      ? { fiscalCountry: fiscalCountry.value.trim().toUpperCase() }
+      : authStore.user?.fiscalCountry
+        ? { fiscalCountry: "" }
+        : {}),
+    ...(iban.value.trim()
+      ? { iban: iban.value.trim() }
+      : authStore.user?.iban
+        ? { iban: "" }
+        : {}),
     preferredCategories: selectedCategories.value,
     ...(rolesToAdd.length > 0 ? { addRoles: rolesToAdd } : {})
   });
@@ -265,6 +293,97 @@ async function handleDeleteGdpr(): Promise<void> {
             </div>
             <div v-else-if="isCreatorInfoMissing" class="invalid-feedback">
               Richiesto per Creatore (in alternativa a Organizzazione / Brand).
+            </div>
+          </div>
+        </div>
+
+        <div class="border rounded-3 p-3 bg-light-subtle" data-testid="dac7-section">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <div>
+              <h3 class="h6 fw-bold mb-0">Dati fiscali e pagamento (Direttiva DAC7)</h3>
+              <p class="small text-secondary mb-0">
+                Dati privati mai esposti nel profilo pubblico, necessari per la rendicontazione dei locatori.
+              </p>
+            </div>
+            <span
+              v-if="authStore.user?.dac7Compliance"
+              class="badge"
+              :class="authStore.user.dac7Compliance.isComplete ? 'text-bg-success' : 'text-bg-warning'"
+              data-testid="dac7-status-badge"
+            >
+              {{ authStore.user.dac7Compliance.isComplete ? "Completo" : "Incompleto" }}
+            </span>
+          </div>
+
+          <div
+            v-if="authStore.user?.dac7Compliance && authStore.user.dac7Compliance.warnings.length > 0"
+            class="alert alert-warning py-2 px-3 small mb-3"
+            role="alert"
+          >
+            <div v-for="(warning, idx) in authStore.user.dac7Compliance.warnings" :key="idx">
+              {{ warning }}
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-12 col-md-4">
+              <label for="acc-vat-number" class="form-label small fw-semibold mb-1">
+                Partita IVA (se titolare)
+              </label>
+              <input
+                id="acc-vat-number"
+                v-model="vatNumber"
+                type="text"
+                maxlength="20"
+                class="form-control"
+                placeholder="Es. IT01234567897"
+                data-testid="acc-vat-number"
+              />
+            </div>
+
+            <div class="col-12 col-md-2">
+              <label for="acc-fiscal-country" class="form-label small fw-semibold mb-1">
+                Paese
+              </label>
+              <input
+                id="acc-fiscal-country"
+                v-model="fiscalCountry"
+                type="text"
+                maxlength="2"
+                class="form-control text-uppercase"
+                placeholder="IT"
+                data-testid="acc-fiscal-country"
+              />
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="acc-iban" class="form-label small fw-semibold mb-1">
+                IBAN conto accredito
+              </label>
+              <input
+                id="acc-iban"
+                v-model="iban"
+                type="text"
+                maxlength="42"
+                class="form-control text-uppercase"
+                placeholder="Es. IT60 X054 2811 1010 0000 0123 456"
+                data-testid="acc-iban"
+              />
+            </div>
+
+            <div class="col-12">
+              <label for="acc-fiscal-address" class="form-label small fw-semibold mb-1">
+                Indirizzo di residenza / sede legale
+              </label>
+              <input
+                id="acc-fiscal-address"
+                v-model="fiscalAddress"
+                type="text"
+                maxlength="250"
+                class="form-control"
+                placeholder="Es. Via Belenzani 20, 38122 Trento (TN)"
+                data-testid="acc-fiscal-address"
+              />
             </div>
           </div>
         </div>

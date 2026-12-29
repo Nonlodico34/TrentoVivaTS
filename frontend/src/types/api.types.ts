@@ -264,9 +264,20 @@ export interface AuthenticatedUserSummary {
   bio?: string;
   organizationName?: string;
   vatOrTaxCode?: string;
+  vatNumber?: string;
+  fiscalAddress?: string;
+  fiscalCountry?: string;
+  iban?: string;
+  dac7Compliance?: Dac7ComplianceStatus;
   preferredCategories: string[];
   favoriteEventIds?: string[];
   createdAt: string;
+}
+
+export interface Dac7ComplianceStatus {
+  isComplete: boolean;
+  missingFields: Array<"vatOrTaxCode" | "fiscalAddress" | "iban">;
+  warnings: string[];
 }
 
 export interface AuthSessionResponse {
@@ -296,6 +307,10 @@ export interface UpdateUserProfilePayload {
   bio?: string;
   organizationName?: string;
   vatOrTaxCode?: string;
+  vatNumber?: string | null;
+  fiscalAddress?: string | null;
+  fiscalCountry?: string | null;
+  iban?: string | null;
   preferredCategories?: string[];
   addRoles?: UserRole[];
 }
