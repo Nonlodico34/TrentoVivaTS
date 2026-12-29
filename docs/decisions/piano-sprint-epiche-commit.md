@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0–7 completati — Sprint 8 (Integrazione Stripe Test Mode, Webhook & Deploy Render) in corso (9/10)**
+- **Stato Avanzamento:** **Sprint 0–7 completati — Sprint 8 (Integrazione Stripe Test Mode, Webhook & Deploy Render) completato (10/10)**
 
 **Nota di perimetro:** RF-07 (Gamification / check-in QR / badge) resta escluso come da `AGENTS.md`; di conseguenza `RF-12` esclude `AC-US06-02` (heatmap check-in) e metriche di afflusso gamification. `RF-11` (`UC-08`) è incluso come ricevuta/resoconto fiscale annuale scaricabile dal Proprietario per il commercialista (Modello 730 / sgravi comunali TARI-IMU).
 
@@ -25,7 +25,7 @@
 | **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 16 (`16/16`) |
 | **Sprint 6** | Integrazioni reali (Google OAuth2), Deploy, CI/CD e automazione script (`npm run`) | RF-01, RNF-03, RNF-05 | 2 | 12 (`11/12`) |
 | **Sprint 7** | Hardening pagamenti (indice DB, idempotenza, storico transazioni API) & restyling GUI/UX Checkout 10/10 | RF-09, RF-10, RNF-02, RNF-07 | 2 | 10 (`10/10`) |
-| **Sprint 8** | Integrazione Stripe Checkout (Test Mode), webhook firmato, auto-hook in `npm run dev` e deploy Render | RF-09, RF-10, RNF-03, RNF-07 | 2 | 10 (`9/10`) |
+| **Sprint 8** | Integrazione Stripe Checkout (Test Mode), webhook firmato, auto-hook in `npm run dev` e deploy Render | RF-09, RF-10, RNF-03, RNF-07 | 2 | 10 (`10/10`) |
 
 ---
 
@@ -319,4 +319,4 @@
 - [x] `style(ui-checkout): imposta Stripe Checkout (Test Mode) come pagamento principale con badge provider e mantiene pannello fallback QA opzionale`
 - [x] `chore(dev): estende scripts/dev.mjs per avviare automaticamente stripe listen --forward-to :3000/api/v1/payments/webhook e iniettare STRIPE_WEBHOOK_SECRET al backend`
 - [x] `docs(deploy): aggiorna render.yaml e DEPLOY.md con variabili Stripe e configurazione webhook su Render`
-- [ ] `test(sprint-8): verifica lint, build, suite Jest completa e build frontend chiudendo DoD Sprint 8`
+- [x] `test(sprint-8): verifica lint, build, suite Jest completa e build frontend chiudendo DoD Sprint 8`
