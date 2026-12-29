@@ -11,7 +11,14 @@ export interface AppEnv {
   jwtExpiresIn: string;
   googleClientId: string;
   corsOrigin: string;
+  stripeSecretKey: string;
+  stripePublishableKey: string;
+  stripeWebhookSecret: string;
+  frontendUrl: string;
 }
+
+const defaultFrontendUrl =
+  process.env.CORS_ORIGIN?.split(",")[0]?.trim() || "http://localhost:5173";
 
 export const env: AppEnv = {
   nodeEnv: process.env.NODE_ENV ?? "development",
@@ -21,5 +28,9 @@ export const env: AppEnv = {
   jwtSecret: process.env.JWT_SECRET ?? "change_me_in_development_min_32_chars",
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "1d",
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
-  corsOrigin: process.env.CORS_ORIGIN ?? ""
+  corsOrigin: process.env.CORS_ORIGIN ?? "",
+  stripeSecretKey: process.env.STRIPE_SECRET_KEY ?? "",
+  stripePublishableKey: process.env.STRIPE_PUBLISHABLE_KEY ?? "",
+  stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET ?? "",
+  frontendUrl: (process.env.FRONTEND_URL?.trim() || defaultFrontendUrl).replace(/\/+$/, "")
 };
