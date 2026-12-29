@@ -99,7 +99,8 @@ export class ContractService {
     landlord: IUser,
     contractNumber: string,
     isSigned: boolean,
-    signedAt?: Date
+    signedAt?: Date,
+    signerIp?: string
   ): ContractTemplateData {
     return {
       contractNumber,
@@ -109,8 +110,10 @@ export class ContractService {
       spaceDistrict: space.district,
       creatorName: creator.fullName,
       creatorOrganization: creator.organizationName,
+      creatorFiscalCode: creator.vatOrTaxCode,
       landlordName: landlord.fullName,
       landlordOrganization: landlord.organizationName,
+      landlordFiscalCode: landlord.vatOrTaxCode,
       startDate: new Date(booking.startDate).toISOString().slice(0, 10),
       endDate: new Date(booking.endDate).toISOString().slice(0, 10),
       durationDays: booking.durationDays,
@@ -120,7 +123,8 @@ export class ContractService {
       totalChargedToCreatorEur: booking.fees.totalChargedToCreatorEur,
       netPayoutToLandlordEur: booking.fees.netPayoutToLandlordEur,
       isSigned,
-      ...(signedAt ? { signedAt: signedAt.toISOString() } : {})
+      ...(signedAt ? { signedAt: signedAt.toISOString() } : {}),
+      ...(signerIp ? { signerIp } : {})
     };
   }
 
@@ -256,7 +260,8 @@ export class ContractService {
             landlord,
             contractInTx.contractNumber,
             true,
-            signedAt
+            signedAt,
+            contractInTx.signerIp
           )
         );
         await contractInTx.save({ session });
@@ -291,6 +296,7 @@ export class ContractService {
     this.assertCanViewBooking(booking, requester);
 
     const contractDto = await this.getOrCreateContractForBooking(bookingId, requester);
+    const contractDoc = await ContractModel.findOne({ bookingId: booking._id }).exec();
     const templateData = this.buildContractTemplateData(
       booking,
       space,
@@ -298,7 +304,8 @@ export class ContractService {
       landlord,
       contractDto.contractNumber,
       contractDto.isSigned,
-      contractDto.signedAt ? new Date(contractDto.signedAt) : undefined
+      contractDto.signedAt ? new Date(contractDto.signedAt) : undefined,
+      contractDoc?.signerIp
     );
 
     if (format === "html") {
@@ -312,7 +319,7 @@ export class ContractService {
     return {
       contentType: "application/pdf",
       filename: `${contractDto.contractNumber}.pdf`,
-      content: this.renderer.renderContractPdf(templateData)
+      content: await this.renderer.renderContractPdf(templateData)
     };
   }
 
@@ -338,7 +345,9 @@ export class ContractService {
       spaceTitle: space.title,
       spaceAddress: space.address,
       creatorName: creator.fullName,
+      creatorOrganization: creator.organizationName,
       landlordName: landlord.fullName,
+      landlordOrganization: landlord.organizationName,
       startDate: new Date(booking.startDate).toISOString().slice(0, 10),
       endDate: new Date(booking.endDate).toISOString().slice(0, 10),
       durationDays: booking.durationDays,
@@ -362,7 +371,7 @@ export class ContractService {
     return {
       contentType: "application/pdf",
       filename: `${booking.payment.receiptId}.pdf`,
-      content: this.renderer.renderReceiptPdf(receiptData)
+      content: await this.renderer.renderReceiptPdf(receiptData)
     };
   }
 
@@ -408,7 +417,7 @@ export class ContractService {
     return {
       contentType: "application/pdf",
       filename: `${receiptNumber}.pdf`,
-      content: this.renderer.renderTaxReceipt730Pdf(taxData)
+      content: await this.renderer.renderTaxReceipt730Pdf(taxData)
     };
   }
 }
