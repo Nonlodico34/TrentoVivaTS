@@ -9,7 +9,7 @@
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0–7 completati — Sprint 8 (Integrazione Stripe Test Mode, Webhook & Deploy Render) in corso (4/10)**
+- **Stato Avanzamento:** **Sprint 0–7 completati — Sprint 8 (Integrazione Stripe Test Mode, Webhook & Deploy Render) in corso (5/10)**
 
 **Nota di perimetro:** RF-07 (Gamification / check-in QR / badge) resta escluso come da `AGENTS.md`; di conseguenza `RF-12` esclude `AC-US06-02` (heatmap check-in) e metriche di afflusso gamification. `RF-11` (`UC-08`) è incluso come ricevuta/resoconto fiscale annuale scaricabile dal Proprietario per il commercialista (Modello 730 / sgravi comunali TARI-IMU).
 
@@ -25,7 +25,7 @@
 | **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 16 (`16/16`) |
 | **Sprint 6** | Integrazioni reali (Google OAuth2), Deploy, CI/CD e automazione script (`npm run`) | RF-01, RNF-03, RNF-05 | 2 | 12 (`11/12`) |
 | **Sprint 7** | Hardening pagamenti (indice DB, idempotenza, storico transazioni API) & restyling GUI/UX Checkout 10/10 | RF-09, RF-10, RNF-02, RNF-07 | 2 | 10 (`10/10`) |
-| **Sprint 8** | Integrazione Stripe Checkout (Test Mode), webhook firmato, auto-hook in `npm run dev` e deploy Render | RF-09, RF-10, RNF-03, RNF-07 | 2 | 10 (`4/10`) |
+| **Sprint 8** | Integrazione Stripe Checkout (Test Mode), webhook firmato, auto-hook in `npm run dev` e deploy Render | RF-09, RF-10, RNF-03, RNF-07 | 2 | 10 (`5/10`) |
 
 ---
 
@@ -311,7 +311,7 @@
 - [x] `feat(payments): implementa StripeGatewayService (Checkout Session, recupero sessione, refund automatico e verifica firma webhook) iniettabile per i test`
 - [x] `feat(payments): espone GET /api/v1/payments/config, POST /api/v1/payments/stripe/session, POST /api/v1/payments/stripe/confirm-session e POST /api/v1/payments/webhook (raw body)`
 - [x] `docs(epic-8.1): aggiorna oas3.yaml con gli endpoint Stripe Checkout, config e webhook`
-- [ ] `test(payments): scrive test Jest con stub Stripe iniettato (creazione sessione, conferma PAID, refund automatico su DOUBLE_BOOKING, webhook firmato) mantenendo verdi gli 88 test esistenti`
+- [x] `test(payments): scrive test Jest con stub Stripe iniettato (creazione sessione, conferma PAID, refund automatico su DOUBLE_BOOKING, webhook firmato) mantenendo verdi gli 88 test esistenti`
 
 ### Epica 8.2 — Frontend Stripe Checkout, Hook `npm run dev` & Deploy Render
 *Riferimento: RF-05, RF-09, RF-10, RNF-02, RNF-03, RNF-07*

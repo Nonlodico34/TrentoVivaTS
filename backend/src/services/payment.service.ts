@@ -263,9 +263,10 @@ export class PaymentService {
 
     const frontendBaseUrl = getFrontendBaseUrl();
     const bookingIdStr = booking._id.toString();
-    const checkoutBasePath = `${frontendBaseUrl}/bookings/${bookingIdStr}/checkout`;
-    const successUrl = `${checkoutBasePath}?stripe_session_id={CHECKOUT_SESSION_ID}`;
-    const cancelUrl = `${checkoutBasePath}?stripe_cancelled=1`;
+    const spaceIdStr = booking.spaceId.toString();
+    const checkoutBasePath = `${frontendBaseUrl}/spaces/${spaceIdStr}/book`;
+    const successUrl = `${checkoutBasePath}?bookingId=${bookingIdStr}&stripe_session_id={CHECKOUT_SESSION_ID}`;
+    const cancelUrl = `${checkoutBasePath}?bookingId=${bookingIdStr}&stripe_cancelled=1`;
 
     const stripeSession = await this.stripeGateway.createCheckoutSession({
       bookingId: bookingIdStr,
