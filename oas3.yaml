@@ -1711,6 +1711,185 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/payments/config:
+    get:
+      tags:
+        - Payments
+      summary: Restituisce la configurazione pubblica dei gateway di pagamento disponibili
+      operationId: getPaymentConfig
+      responses:
+        "200":
+          description: Configurazione pubblica Stripe Checkout e fallback simulato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentConfigResponse"
+  /api/v1/payments/stripe/session:
+    post:
+      tags:
+        - Payments
+      summary: Crea una Stripe Checkout Session ospitata (RNF-07) per una prenotazione con contratto accettato
+      operationId: createStripeCheckoutSession
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStripeSessionRequest"
+      responses:
+        "201":
+          description: Sessione Stripe Checkout creata con successo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StripeSessionResponse"
+        "400":
+          description: Parametri non validi o presenza vietata di dati carta reali (RNF-07)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Non autorizzato (solo Creatore titolare della prenotazione)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Prenotazione non trovata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Contratto non accettato, prenotazione già pagata o date non disponibili (DOUBLE_BOOKING)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: Errore nella creazione della sessione presso Stripe Checkout
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Stripe Checkout non configurato sul server
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/payments/stripe/confirm-session:
+    post:
+      tags:
+        - Payments
+      summary: Verifica server-side una sessione Stripe Checkout completata e conferma atomicamente la prenotazione
+      operationId: confirmStripeCheckoutSession
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmStripeSessionRequest"
+      responses:
+        "200":
+          description: Prenotazione confermata atomicamente (CONFIRMED) o risposta idempotente se già pagata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentCheckoutResponse"
+        "400":
+          description: Parametri non validi (es. sessionId non conforme al prefisso cs_) o dati carta vietati (RNF-07)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Non autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "402":
+          description: Sessione Stripe Checkout non ancora pagata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Sessione o prenotazione non appartenente al Creatore autenticato
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Prenotazione non trovata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Importo/valuta incoerenti oppure date indisponibili con rimborso automatico Stripe (DOUBLE_BOOKING)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Stripe Checkout non configurato sul server
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /api/v1/payments/webhook:
+    post:
+      tags:
+        - Payments
+      summary: Riceve eventi webhook firmati da Stripe (raw body JSON + header Stripe-Signature)
+      operationId: handleStripeWebhook
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: true
+          description: Firma HMAC generata da Stripe per verificare l'autenticità dell'evento
+          schema:
+            type: string
+      requestBody:
+        required: true
+        description: Payload JSON raw dell'evento Stripe (non parsato prima della verifica firma)
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Evento webhook verificato e processato (o ignorato in sicurezza)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StripeWebhookResponse"
+        "400":
+          description: Raw body mancante, header Stripe-Signature assente o firma non valida
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: STRIPE_WEBHOOK_SECRET non configurato sul server
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /api/v1/payments/bookings/{bookingId}/transactions:
     get:
       tags:
@@ -3022,6 +3201,116 @@ components:
         updatedAt:
           type: string
           format: date-time
+    PaymentConfigResponse:
+      type: object
+      required:
+        - stripeEnabled
+        - stripeMode
+        - publishableKey
+        - webhookConfigured
+        - simulatedFallbackEnabled
+        - defaultProvider
+      properties:
+        stripeEnabled:
+          type: boolean
+        stripeMode:
+          type: string
+          enum:
+            - test
+            - live
+            - disabled
+        publishableKey:
+          type: string
+          nullable: true
+          example: pk_test_51ExamplePlaceholder
+        webhookConfigured:
+          type: boolean
+        simulatedFallbackEnabled:
+          type: boolean
+        defaultProvider:
+          type: string
+          example: STRIPE_CHECKOUT
+    CreateStripeSessionRequest:
+      type: object
+      required:
+        - bookingId
+      additionalProperties: false
+      properties:
+        bookingId:
+          type: string
+          pattern: ^[0-9a-fA-F]{24}$
+          example: "662000000000000000000001"
+        idempotencyKey:
+          type: string
+          minLength: 4
+          maxLength: 100
+          example: str-662000000000000000000001-01
+    StripeSessionResponse:
+      type: object
+      required:
+        - sessionId
+        - checkoutUrl
+        - bookingId
+        - provider
+        - amountEur
+        - currency
+      properties:
+        sessionId:
+          type: string
+          example: cs_test_a1b2c3d4
+        checkoutUrl:
+          type: string
+          format: uri
+          example: https://checkout.stripe.com/c/pay/cs_test_a1b2c3d4
+        bookingId:
+          type: string
+          pattern: ^[0-9a-fA-F]{24}$
+        provider:
+          type: string
+          example: STRIPE_CHECKOUT
+        amountEur:
+          type: number
+          minimum: 0
+          example: 429
+        currency:
+          type: string
+          example: eur
+    ConfirmStripeSessionRequest:
+      type: object
+      required:
+        - bookingId
+        - sessionId
+      additionalProperties: false
+      properties:
+        bookingId:
+          type: string
+          pattern: ^[0-9a-fA-F]{24}$
+          example: "662000000000000000000001"
+        sessionId:
+          type: string
+          minLength: 6
+          maxLength: 255
+          pattern: ^cs_[A-Za-z0-9_]+$
+          example: cs_test_a1b2c3d4
+    StripeWebhookResponse:
+      type: object
+      required:
+        - received
+        - eventType
+        - outcome
+      properties:
+        received:
+          type: boolean
+          example: true
+        eventType:
+          type: string
+          example: checkout.session.completed
+        outcome:
+          type: string
+          example: confirmed
+        bookingId:
+          type: string
+          pattern: ^[0-9a-fA-F]{24}$
     SimulatedCheckoutRequest:
       type: object
       required:
@@ -3065,7 +3354,15 @@ components:
           nullable: true
         provider:
           type: string
-          example: SIMULATED_PCI_GATEWAY
+          example: STRIPE_CHECKOUT
+        externalSessionId:
+          type: string
+          nullable: true
+          example: cs_test_a1b2c3d4
+        externalPaymentIntentId:
+          type: string
+          nullable: true
+          example: pi_3ExamplePaymentIntent
         failureReason:
           type: string
           nullable: true
