@@ -5,14 +5,24 @@ import type {
   AcceptContractResponse,
   BookingContractDetail,
   BookingDetail,
-  PaymentCheckoutResponse
+  PaymentCheckoutResponse,
+  PaymentTransactionDetail
 } from "@/types/api.types";
+
+function generateIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `idem-${crypto.randomUUID()}`;
+  }
+  return `idem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 export const useBookingsStore = defineStore("bookings", () => {
   const creatorBookings = ref<BookingDetail[]>([]);
   const landlordBookings = ref<BookingDetail[]>([]);
   const activeBooking = ref<BookingDetail | null>(null);
   const activeContract = ref<BookingContractDetail | null>(null);
+  const activeTransactions = ref<PaymentTransactionDetail[]>([]);
+  const transactionsByBooking = ref<Record<string, PaymentTransactionDetail[]>>({});
   const loading = ref<boolean>(false);
   const errorMessage = ref<string | null>(null);
 
@@ -33,12 +43,31 @@ export const useBookingsStore = defineStore("bookings", () => {
     try {
       const created = await httpClient.post<BookingDetail>("/api/v1/bookings", payload);
       activeBooking.value = created;
+      activeTransactions.value = [];
       return created;
     } catch (err) {
       errorMessage.value = extractError(err, "Impossibile creare la richiesta di prenotazione.");
       throw err;
     } finally {
       loading.value = false;
+    }
+  }
+
+  async function fetchBookingTransactions(bookingId: string): Promise<PaymentTransactionDetail[]> {
+    try {
+      const res = await httpClient.get<{ data: PaymentTransactionDetail[] }>(
+        `/api/v1/payments/bookings/${bookingId}/transactions`
+      );
+      transactionsByBooking.value = {
+        ...transactionsByBooking.value,
+        [bookingId]: res.data
+      };
+      if (activeBooking.value?.id === bookingId) {
+        activeTransactions.value = res.data;
+      }
+      return res.data;
+    } catch {
+      return [];
     }
   }
 
@@ -49,12 +78,22 @@ export const useBookingsStore = defineStore("bookings", () => {
     loading.value = true;
     errorMessage.value = null;
     try {
-      const [booking, contract] = await Promise.all([
+      const [booking, contract, txRes] = await Promise.all([
         httpClient.get<BookingDetail>(`/api/v1/bookings/${bookingId}`),
-        httpClient.get<BookingContractDetail>(`/api/v1/bookings/${bookingId}/contract`)
+        httpClient.get<BookingContractDetail>(`/api/v1/bookings/${bookingId}/contract`),
+        httpClient
+          .get<{ data: PaymentTransactionDetail[] }>(
+            `/api/v1/payments/bookings/${bookingId}/transactions`
+          )
+          .catch(() => ({ data: [] as PaymentTransactionDetail[] }))
       ]);
       activeBooking.value = booking;
       activeContract.value = contract;
+      activeTransactions.value = txRes.data;
+      transactionsByBooking.value = {
+        ...transactionsByBooking.value,
+        [bookingId]: txRes.data
+      };
       return { booking, contract };
     } catch (err) {
       errorMessage.value = extractError(err, "Errore nel caricamento della prenotazione o del contratto.");
@@ -89,22 +128,26 @@ export const useBookingsStore = defineStore("bookings", () => {
 
   async function checkoutPayment(
     bookingId: string,
-    simulatedOutcome: "PAID" | "FAILED" | "TIMEOUT" = "PAID"
+    simulatedOutcome: "PAID" | "FAILED" | "TIMEOUT" = "PAID",
+    idempotencyKey: string = generateIdempotencyKey()
   ): Promise<PaymentCheckoutResponse> {
     loading.value = true;
     errorMessage.value = null;
     try {
       const res = await httpClient.post<PaymentCheckoutResponse>("/api/v1/payments/checkout", {
         bookingId,
-        simulatedOutcome
+        simulatedOutcome,
+        idempotencyKey
       });
       activeBooking.value = res.booking;
+      await fetchBookingTransactions(bookingId);
       return res;
     } catch (err) {
       errorMessage.value = extractError(
         err,
         "Pagamento simulato non riuscito. La prenotazione resta non confermata."
       );
+      await fetchBookingTransactions(bookingId);
       throw err;
     } finally {
       loading.value = false;
@@ -183,9 +226,12 @@ export const useBookingsStore = defineStore("bookings", () => {
     landlordBookings,
     activeBooking,
     activeContract,
+    activeTransactions,
+    transactionsByBooking,
     loading,
     errorMessage,
     createFlashBooking,
+    fetchBookingTransactions,
     fetchBookingAndContract,
     acceptOrRejectContract,
     checkoutPayment,

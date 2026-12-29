@@ -31,3 +31,7 @@ export const checkoutPaymentBodySchema = z
       }
     }
   });
+
+export const bookingTransactionsParamsSchema = z.object({
+  bookingId: z.string().regex(objectIdRegex, "bookingId deve essere un ObjectId MongoDB valido")
+});

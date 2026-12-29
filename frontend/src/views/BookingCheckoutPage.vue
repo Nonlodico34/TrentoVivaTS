@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { formatDateRange } from "@/utils/dateFormatter";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
+import PaymentHistoryTimeline from "@/components/payments/PaymentHistoryTimeline.vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
 import { useBookingsStore } from "@/stores/bookings.store";
 import type { SpaceDetail } from "@/types/api.types";
+import { formatDateRange, formatDateTime } from "@/utils/dateFormatter";
+import {
+  formatCurrencyEur,
+  getBookingStatusMeta,
+  getPaymentStatusMeta
+} from "@/utils/statusLabels";
 
 const route = useRoute();
 const router = useRouter();
@@ -34,7 +40,11 @@ const endDate = ref<string>(
     : formatFutureDate(9)
 );
 const simulatedOutcome = ref<"PAID" | "FAILED" | "TIMEOUT">("PAID");
+const simulationPanelOpen = ref<boolean>(false);
+const rejectionPanelOpen = ref<boolean>(false);
 const rejectionReason = ref<string>("");
+const receiptCopied = ref<boolean>(false);
+const splitTransparencyOpen = ref<boolean>(true);
 
 const bookingIdFromQuery = computed(() =>
   typeof route.query.bookingId === "string" && route.query.bookingId
@@ -48,6 +58,17 @@ const calculatedDurationDays = computed(() => {
   const e = Date.parse(`${endDate.value}T00:00:00Z`);
   if (Number.isNaN(s) || Number.isNaN(e) || e < s) return 0;
   return Math.floor((e - s) / 86400000) + 1;
+});
+
+const dateRangeInvalidMessage = computed<string | null>(() => {
+  if (!startDate.value || !endDate.value) return "Seleziona entrambe le date.";
+  if (calculatedDurationDays.value === 0) {
+    return "La data di fine deve essere uguale o successiva alla data di inizio.";
+  }
+  if (calculatedDurationDays.value > 30) {
+    return "La durata massima di un affitto flash è di 30 giorni inclusi.";
+  }
+  return null;
 });
 
 const livePreventivo = computed(() => {
@@ -68,6 +89,88 @@ const livePreventivo = computed(() => {
   };
 });
 
+const currentBookingMeta = computed(() => {
+  if (!bookingsStore.activeBooking) return null;
+  return getBookingStatusMeta(bookingsStore.activeBooking.status);
+});
+
+const currentPaymentMeta = computed(() => {
+  if (!bookingsStore.activeBooking) return null;
+  return getPaymentStatusMeta(bookingsStore.activeBooking.payment.status);
+});
+
+interface StepItem {
+  number: number;
+  label: string;
+  hint: string;
+  state: "completed" | "active" | "upcoming" | "cancelled";
+}
+
+const workflowSteps = computed<StepItem[]>(() => {
+  const status = bookingsStore.activeBooking?.status;
+  if (!status) {
+    return [
+      { number: 1, label: "Date", hint: "Periodo 1–30 gg", state: "active" },
+      { number: 2, label: "Contratto", hint: "Firma digitale", state: "upcoming" },
+      { number: 3, label: "Pagamento", hint: "Checkout sicuro", state: "upcoming" },
+      { number: 4, label: "Conferma", hint: "Ricevuta PDF", state: "upcoming" }
+    ];
+  }
+  if (status === "CANCELLED" || status === "EXPIRED") {
+    return [
+      { number: 1, label: "Date", hint: "Selezionate", state: "completed" },
+      { number: 2, label: "Contratto", hint: status === "CANCELLED" ? "Annullato" : "Scaduto", state: "cancelled" },
+      { number: 3, label: "Pagamento", hint: "Bloccato", state: "upcoming" },
+      { number: 4, label: "Conferma", hint: "Non emessa", state: "upcoming" }
+    ];
+  }
+  if (status === "PENDING_SIGNATURE") {
+    return [
+      { number: 1, label: "Date", hint: `${bookingsStore.activeBooking?.durationDays ?? 0} gg`, state: "completed" },
+      { number: 2, label: "Contratto", hint: "Da accettare", state: "active" },
+      { number: 3, label: "Pagamento", hint: "Dopo firma", state: "upcoming" },
+      { number: 4, label: "Conferma", hint: "Ricevuta PDF", state: "upcoming" }
+    ];
+  }
+  if (status === "PENDING_PAYMENT") {
+    return [
+      { number: 1, label: "Date", hint: `${bookingsStore.activeBooking?.durationDays ?? 0} gg`, state: "completed" },
+      { number: 2, label: "Contratto", hint: "Accettato", state: "completed" },
+      { number: 3, label: "Pagamento", hint: "Da completare", state: "active" },
+      { number: 4, label: "Conferma", hint: "Ricevuta PDF", state: "upcoming" }
+    ];
+  }
+  return [
+    { number: 1, label: "Date", hint: `${bookingsStore.activeBooking?.durationDays ?? 0} gg`, state: "completed" },
+    { number: 2, label: "Contratto", hint: "Accettato", state: "completed" },
+    { number: 3, label: "Pagamento", hint: "Pagato", state: "completed" },
+    { number: 4, label: "Conferma", hint: "Attiva", state: "completed" }
+  ];
+});
+
+const simulatedOutcomeLabel = computed(() => {
+  switch (simulatedOutcome.value) {
+    case "FAILED":
+      return "Autorizzazione negata (simulata)";
+    case "TIMEOUT":
+      return "Timeout gateway (simulato)";
+    default:
+      return "Pagamento approvato (simulato)";
+  }
+});
+
+async function copyReceiptCode(code: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(code);
+    receiptCopied.value = true;
+    window.setTimeout(() => {
+      receiptCopied.value = false;
+    }, 2000);
+  } catch {
+    receiptCopied.value = false;
+  }
+}
+
 async function initCheckout(): Promise<void> {
   pageLoading.value = true;
   localError.value = null;
@@ -85,6 +188,7 @@ async function initCheckout(): Promise<void> {
     } else {
       bookingsStore.activeBooking = null;
       bookingsStore.activeContract = null;
+      bookingsStore.activeTransactions = [];
     }
   } catch (err) {
     localError.value =
@@ -116,7 +220,7 @@ async function handleCreateBookingRequest(): Promise<void> {
       query: { ...route.query, bookingId: created.id }
     });
     feedbackMessage.value =
-      "Richiesta registrata in stato PENDING_SIGNATURE. Esamina e accetta il contratto simulato per procedere al pagamento.";
+      "Richiesta registrata in stato In attesa di firma. Esamina e accetta il contratto simulato per sbloccare il pagamento.";
   } catch (err) {
     localError.value =
       err instanceof HttpClientError ? err.message : "Errore durante la creazione della prenotazione.";
@@ -134,12 +238,13 @@ async function handleAcceptContract(accepted: boolean): Promise<void> {
       accepted,
       accepted ? undefined : rejectionReason.value
     );
+    rejectionPanelOpen.value = false;
     if (res.booking.status === "CANCELLED") {
       feedbackMessage.value =
         "Hai rifiutato il contratto simulato: la richiesta è stata annullata e le date restano libere.";
     } else {
       feedbackMessage.value =
-        "Contratto simulato accettato! Ora puoi completare il pagamento simulato per confermare la prenotazione.";
+        "Contratto accettato! Ora puoi confermare il pagamento simulato per riservare definitivamente le date.";
     }
   } catch (err) {
     localError.value =
@@ -154,7 +259,7 @@ async function handlePayCheckout(): Promise<void> {
   feedbackMessage.value = null;
   try {
     const res = await bookingsStore.checkoutPayment(bId, simulatedOutcome.value);
-    feedbackMessage.value = `Pagamento simulato completato con successo! Ricevuta ${res.booking.payment.receiptId}. La prenotazione è ora CONFIRMED.`;
+    feedbackMessage.value = `Pagamento completato con successo. Ricevuta emessa: ${res.booking.payment.receiptId}. La prenotazione è ora confermata.`;
     if (space.value) {
       space.value = await httpClient.get<SpaceDetail>(`/api/v1/spaces/${space.value.id}`);
     }
@@ -179,8 +284,9 @@ watch(
 </script>
 
 <template>
-  <div class="container-fluid px-0" data-testid="booking-checkout-page">
-    <nav aria-label="Breadcrumb" class="mb-3">
+  <div class="container-fluid px-0 pb-4" data-testid="booking-checkout-page">
+    <!-- Breadcrumb -->
+    <nav aria-label="Breadcrumb" class="mb-2">
       <ol class="breadcrumb small mb-0">
         <li class="breadcrumb-item">
           <RouterLink to="/explore" class="text-decoration-none">Esplora</RouterLink>
@@ -194,36 +300,110 @@ watch(
       </ol>
     </nav>
 
+    <!-- Testata + Stepper di avanzamento -->
+    <header class="tv-card p-3 p-md-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+        <div>
+          <div class="tv-eyebrow mb-1">
+            <i class="bi bi-shield-check me-1" aria-hidden="true" />
+            Prenotazione Protetta • Affitto Flash
+          </div>
+          <h1 class="h3 fw-bold mb-1">Checkout e Contratto Simulato</h1>
+          <p class="small text-secondary mb-0">
+            Completa i passaggi in sequenza: le date vengono bloccate solo dopo firma, esito positivo del pagamento e verifica di disponibilità.
+          </p>
+        </div>
+
+        <div v-if="currentBookingMeta" class="d-flex flex-wrap align-items-center gap-2">
+          <span class="tv-meta-tag" :class="currentBookingMeta.tagClass">
+            <i class="bi" :class="currentBookingMeta.icon" aria-hidden="true" />
+            {{ currentBookingMeta.label }}
+          </span>
+          <span
+            v-if="currentPaymentMeta && bookingsStore.activeBooking?.payment.status !== 'PENDING'"
+            class="tv-meta-tag"
+            :class="currentPaymentMeta.tagClass"
+          >
+            <i class="bi" :class="currentPaymentMeta.icon" aria-hidden="true" />
+            Pagamento: {{ currentPaymentMeta.label }}
+          </span>
+        </div>
+      </div>
+
+      <ol class="checkout-stepper list-unstyled mb-0" aria-label="Avanzamento prenotazione">
+        <li
+          v-for="step in workflowSteps"
+          :key="step.number"
+          class="checkout-step"
+          :class="`checkout-step--${step.state}`"
+        >
+          <span class="checkout-step__circle" aria-hidden="true">
+            <i v-if="step.state === 'completed'" class="bi bi-check-lg" />
+            <i v-else-if="step.state === 'cancelled'" class="bi bi-x-lg" />
+            <span v-else>{{ step.number }}</span>
+          </span>
+          <div class="checkout-step__text">
+            <div class="checkout-step__label">{{ step.label }}</div>
+            <div class="checkout-step__hint">{{ step.hint }}</div>
+          </div>
+        </li>
+      </ol>
+    </header>
+
     <div v-if="pageLoading" class="tv-card p-5 text-center text-secondary">
       <div class="spinner-border text-primary mb-2" role="status" />
       <div>Preparazione flusso prenotazione e contratto simulato...</div>
     </div>
 
     <div v-else class="row g-4">
-      <!-- Colonna principale: Step 1 Date -> Step 2 Contratto -> Step 3 Pagamento -->
+      <!-- Colonna principale -->
       <div class="col-12 col-lg-8 d-flex flex-column gap-4">
-        <div v-if="localError" class="alert alert-danger mb-0" role="alert" data-testid="checkout-error">
-          <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true" />
-          {{ localError }}
+        <div
+          v-if="localError"
+          class="alert alert-danger d-flex justify-content-between align-items-start gap-2 mb-0"
+          role="alert"
+          data-testid="checkout-error"
+        >
+          <div>
+            <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true" />
+            {{ localError }}
+          </div>
+          <button
+            type="button"
+            class="btn-close btn-sm"
+            aria-label="Chiudi avviso"
+            @click="localError = null"
+          />
         </div>
 
         <div
           v-if="feedbackMessage"
-          class="alert alert-info mb-0"
+          class="alert alert-info d-flex justify-content-between align-items-start gap-2 mb-0"
           role="status"
           data-testid="checkout-feedback"
         >
-          <i class="bi bi-info-circle-fill me-2" aria-hidden="true" />
-          {{ feedbackMessage }}
+          <div>
+            <i class="bi bi-info-circle-fill me-2" aria-hidden="true" />
+            {{ feedbackMessage }}
+          </div>
+          <button
+            type="button"
+            class="btn-close btn-sm"
+            aria-label="Chiudi avviso"
+            @click="feedbackMessage = null"
+          />
         </div>
 
-        <!-- STEP 1: Selezione Finestra Temporale (1–30 giorni) -->
+        <!-- STEP 1: Finestra Affitto Flash -->
         <section class="tv-card p-4">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h1 class="h4 fw-bold mb-0">1. Finestra Affitto Flash (1–30 giorni)</h1>
-            <span v-if="bookingsStore.activeBooking" class="tv-meta-tag tv-meta-tag--primary">
-              <span class="rounded-circle d-inline-block" style="width: 6px; height: 6px; background-color: currentColor" aria-hidden="true" />
-              Stato: {{ bookingsStore.activeBooking.status }}
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <span class="step-pill">1</span>
+              <h2 class="h5 fw-bold mb-0">Finestra Affitto Flash (1–30 giorni)</h2>
+            </div>
+            <span v-if="bookingsStore.activeBooking" class="small text-secondary">
+              <i class="bi bi-calendar3 me-1" aria-hidden="true" />
+              {{ formatDateRange(bookingsStore.activeBooking.startDate, bookingsStore.activeBooking.endDate) }}
             </span>
           </div>
 
@@ -253,53 +433,78 @@ watch(
               />
             </div>
             <div class="col-12 col-sm-2 d-flex align-items-end">
-              <div class="bg-light border rounded-3 px-3 py-2 w-100 text-center">
+              <div class="duration-box w-100 text-center">
                 <div class="small text-secondary">Durata</div>
-                <div class="fw-bold">{{ calculatedDurationDays }} gg</div>
+                <div class="fw-bold text-primary">{{ calculatedDurationDays }} gg</div>
               </div>
             </div>
           </div>
 
-          <div v-if="space && space.bookedRanges.length > 0" class="mt-3">
-            <div class="small fw-semibold text-secondary mb-1">Periodi già occupati:</div>
+          <div v-if="!bookingsStore.activeBooking && dateRangeInvalidMessage" class="small text-danger mt-2">
+            <i class="bi bi-exclamation-circle me-1" aria-hidden="true" />
+            {{ dateRangeInvalidMessage }}
+          </div>
+
+          <div v-if="space && space.bookedRanges.length > 0" class="mt-3 pt-3 border-top">
+            <div class="small fw-semibold text-secondary mb-2">
+              Periodi già prenotati (non selezionabili):
+            </div>
             <div class="d-flex flex-wrap gap-2">
               <span
                 v-for="(rng, i) in space.bookedRanges"
                 :key="i"
                 class="tv-meta-tag tv-meta-tag--danger border border-danger-subtle"
               >
+                <i class="bi bi-calendar-x" aria-hidden="true" />
                 {{ formatDateRange(rng.startDate, rng.endDate) }}
               </span>
             </div>
           </div>
 
-          <div v-if="!bookingsStore.activeBooking" class="mt-4 d-flex flex-wrap gap-2">
+          <div v-if="!bookingsStore.activeBooking" class="mt-4 d-flex flex-wrap align-items-center gap-2">
             <button
               v-if="authStore.hasRole('CREATOR')"
               type="button"
-              class="btn btn-primary fw-semibold"
-              :disabled="bookingsStore.loading"
+              class="btn btn-primary fw-semibold px-4"
+              :disabled="bookingsStore.loading || Boolean(dateRangeInvalidMessage)"
               data-testid="create-booking-btn"
               @click="handleCreateBookingRequest"
             >
+              <span
+                v-if="bookingsStore.loading"
+                class="spinner-border spinner-border-sm me-2"
+                role="status"
+                aria-hidden="true"
+              />
               Genera Preventivo e Contratto Simulato
             </button>
             <RouterLink v-else to="/profile" class="btn btn-outline-primary">
               Abilita il ruolo Creatore per prenotare
             </RouterLink>
+            <RouterLink
+              v-if="space"
+              :to="`/spaces/${space.id}`"
+              class="btn btn-outline-secondary"
+            >
+              <i class="bi bi-arrow-left me-1" aria-hidden="true" />
+              Torna al locale
+            </RouterLink>
           </div>
         </section>
 
-        <!-- STEP 2: Consultazione e Accettazione Contratto Simulato -->
+        <!-- STEP 2: Contratto Simulato -->
         <section v-if="bookingsStore.activeBooking && bookingsStore.activeContract" class="tv-card p-4">
-          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-            <div>
-              <h2 class="h4 fw-bold mb-0">2. Contratto di Affitto Temporaneo Simulato</h2>
-              <div class="small text-secondary">
-                Codice: <strong>{{ bookingsStore.activeContract.contractNumber }}</strong>
+          <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <div class="d-flex align-items-start gap-2">
+              <span class="step-pill">2</span>
+              <div>
+                <h2 class="h5 fw-bold mb-0">Contratto di Affitto Temporaneo Simulato</h2>
+                <div class="small text-secondary">
+                  Riferimento: <code class="ref-code">{{ bookingsStore.activeContract.contractNumber }}</code>
+                </div>
               </div>
             </div>
-            <div class="d-flex gap-2">
+            <div class="d-flex flex-wrap gap-2">
               <button
                 type="button"
                 class="btn btn-sm btn-outline-secondary"
@@ -313,7 +518,7 @@ watch(
                 "
               >
                 <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true" />
-                Scarica Contratto (PDF)
+                PDF
               </button>
               <button
                 type="button"
@@ -326,14 +531,14 @@ watch(
                   )
                 "
               >
+                <i class="bi bi-file-earmark-code me-1" aria-hidden="true" />
                 HTML
               </button>
             </div>
           </div>
 
           <div
-            class="border rounded-3 p-3 bg-light overflow-auto"
-            style="max-height: 290px"
+            class="contract-preview-frame overflow-auto"
             data-testid="contract-preview-html"
             v-html="bookingsStore.activeContract.renderedHtml"
           />
@@ -345,159 +550,587 @@ watch(
             <div class="d-flex flex-wrap gap-2">
               <button
                 type="button"
-                class="btn btn-success fw-semibold"
+                class="btn btn-success fw-semibold px-3"
                 :disabled="bookingsStore.loading"
                 data-testid="accept-contract-btn"
                 @click="handleAcceptContract(true)"
               >
                 <i class="bi bi-check2-circle me-1" aria-hidden="true" />
-                Accetta Contratto Simulato e Procedi al Pagamento
+                Accetta Contratto e Procedi al Pagamento
               </button>
               <button
                 type="button"
                 class="btn btn-outline-danger"
                 :disabled="bookingsStore.loading"
-                data-testid="reject-contract-btn"
-                @click="handleAcceptContract(false)"
+                @click="rejectionPanelOpen = !rejectionPanelOpen"
               >
-                Rifiuta Contratto e Annulla
+                Rifiuta Contratto
               </button>
             </div>
-            <div>
-              <input
-                v-model="rejectionReason"
-                type="text"
-                class="form-control form-control-sm"
-                placeholder="Motivazione opzionale in caso di rifiuto..."
-              />
-            </div>
-          </div>
 
-          <div v-else-if="bookingsStore.activeContract.isSigned" class="alert alert-success mt-3 mb-0 py-2 small">
-            <i class="bi bi-patch-check-fill me-1" aria-hidden="true" />
-            Contratto accettato telematicamente.
-          </div>
-        </section>
-
-        <!-- STEP 3: Gateway Pagamento Simulato (Nessun dato carta richiesto - RNF-07) -->
-        <section v-if="bookingsStore.activeBooking" class="tv-card p-4">
-          <h2 class="h4 fw-bold mb-2">3. Checkout Pagamento Simulato (RNF-07)</h2>
-          <p class="small text-secondary">
-            Simulazione prototipale: non viene richiesto né memorizzato alcun numero di carta di credito o dato bancario reale.
-          </p>
-
-          <div
-            v-if="bookingsStore.activeBooking.status === 'PENDING_SIGNATURE'"
-            class="alert alert-warning mb-0 small"
-          >
-            Accetta prima il contratto simulato al punto 2 per sbloccare il pagamento.
-          </div>
-
-          <div
-            v-else-if="bookingsStore.activeBooking.status === 'PENDING_PAYMENT'"
-            class="d-flex flex-column gap-3"
-          >
-            <div class="row g-2 align-items-end">
-              <div class="col-12 col-sm-6">
-                <label for="simulated-outcome-select" class="form-label small fw-semibold">
-                  Esito simulato gateway
-                </label>
-                <select
-                  id="simulated-outcome-select"
-                  v-model="simulatedOutcome"
-                  class="form-select"
-                >
-                  <option value="PAID">PAID — Pagamento riuscito</option>
-                  <option value="FAILED">FAILED — Autorizzazione negata (simulata)</option>
-                  <option value="TIMEOUT">TIMEOUT — Timeout gateway (simulato)</option>
-                </select>
-              </div>
-              <div class="col-12 col-sm-6">
+            <div v-if="rejectionPanelOpen" class="reject-box">
+              <label for="contract-reject-reason" class="form-label small fw-semibold mb-1">
+                Motivazione rifiuto (opzionale)
+              </label>
+              <div class="d-flex flex-column flex-sm-row gap-2">
+                <input
+                  id="contract-reject-reason"
+                  v-model="rejectionReason"
+                  type="text"
+                  class="form-control form-control-sm"
+                  placeholder="Es. Date non più compatibili con l'evento..."
+                />
                 <button
                   type="button"
-                  class="btn btn-primary w-100 fw-semibold"
+                  class="btn btn-sm btn-danger fw-semibold text-nowrap"
                   :disabled="bookingsStore.loading"
-                  data-testid="pay-checkout-btn"
-                  @click="handlePayCheckout"
+                  data-testid="reject-contract-btn"
+                  @click="handleAcceptContract(false)"
                 >
-                  Conferma e Paga €{{ livePreventivo.totalChargedToCreatorEur.toFixed(2) }}
+                  Conferma Rifiuto e Annulla
                 </button>
               </div>
             </div>
           </div>
 
           <div
-            v-else-if="bookingsStore.activeBooking.status === 'CONFIRMED'"
-            class="alert alert-success mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2"
+            v-else-if="bookingsStore.activeContract.isSigned"
+            class="signed-banner mt-3 small"
+          >
+            <i class="bi bi-patch-check-fill me-2" aria-hidden="true" />
+            <span>
+              Contratto accettato telematicamente
+              <span v-if="bookingsStore.activeContract.signedAt">
+                il {{ formatDateTime(bookingsStore.activeContract.signedAt) }}
+              </span>.
+            </span>
+          </div>
+
+          <div
+            v-else-if="bookingsStore.activeBooking.status === 'CANCELLED'"
+            class="alert alert-secondary mt-3 mb-0 small d-flex flex-wrap justify-content-between align-items-center gap-2"
+          >
+            <span>
+              <i class="bi bi-x-circle me-1" aria-hidden="true" />
+              Questa richiesta di prenotazione è stata annullata. Le date sono tornate libere.
+            </span>
+            <RouterLink v-if="space" :to="`/spaces/${space.id}/book`" class="btn btn-sm btn-primary">
+              Nuova Prenotazione
+            </RouterLink>
+          </div>
+        </section>
+
+        <!-- STEP 3: Checkout Pagamento Simulato (RNF-07) -->
+        <section v-if="bookingsStore.activeBooking" class="tv-card p-4">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <span class="step-pill">3</span>
+              <h2 class="h5 fw-bold mb-0">Pagamento Digitale Protetto</h2>
+            </div>
+            <span class="tv-meta-tag tv-meta-tag--primary">
+              <i class="bi bi-lock-fill" aria-hidden="true" />
+              RNF-07 • Nessun dato carta
+            </span>
+          </div>
+
+          <!-- Stato: contratto non ancora accettato -->
+          <div
+            v-if="bookingsStore.activeBooking.status === 'PENDING_SIGNATURE'"
+            class="locked-step-box small"
+          >
+            <i class="bi bi-shield-lock me-2" aria-hidden="true" />
+            Accetta prima il contratto simulato al punto 2 per sbloccare il pagamento.
+          </div>
+
+          <!-- Stato: pronto al pagamento -->
+          <div
+            v-else-if="bookingsStore.activeBooking.status === 'PENDING_PAYMENT'"
+            class="d-flex flex-column gap-3"
+          >
+            <div class="gateway-card">
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div class="d-flex align-items-center gap-3">
+                  <div class="gateway-icon" aria-hidden="true">
+                    <i class="bi bi-credit-card-2-front" />
+                  </div>
+                  <div>
+                    <div class="fw-bold">Gateway PCI Simulato</div>
+                    <div class="small text-secondary">
+                      Ambiente prototipale: non viene richiesto né salvato alcun numero di carta o IBAN reale.
+                    </div>
+                  </div>
+                </div>
+                <div class="text-sm-end">
+                  <div class="small text-secondary">Importo da autorizzare</div>
+                  <div class="fs-5 fw-bold text-primary">
+                    {{ formatCurrencyEur(livePreventivo.totalChargedToCreatorEur) }}
+                  </div>
+                </div>
+              </div>
+
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-3 border-top">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-link text-decoration-none px-0 text-secondary"
+                  @click="simulationPanelOpen = !simulationPanelOpen"
+                >
+                  <i class="bi bi-sliders me-1" aria-hidden="true" />
+                  Controlli simulazione (Demo / QA)
+                  <i
+                    class="bi ms-1"
+                    :class="simulationPanelOpen ? 'bi-chevron-up' : 'bi-chevron-down'"
+                    aria-hidden="true"
+                  />
+                </button>
+
+                <span
+                  v-if="simulatedOutcome !== 'PAID'"
+                  class="tv-meta-tag"
+                  :class="simulatedOutcome === 'TIMEOUT' ? 'tv-meta-tag--warning' : 'tv-meta-tag--danger'"
+                >
+                  Modalità test: {{ simulatedOutcome }}
+                </span>
+              </div>
+
+              <div v-if="simulationPanelOpen" class="simulation-drawer mt-2">
+                <label for="simulated-outcome-select" class="form-label small fw-semibold mb-1">
+                  Esito simulato gateway
+                </label>
+                <select
+                  id="simulated-outcome-select"
+                  v-model="simulatedOutcome"
+                  class="form-select form-select-sm"
+                >
+                  <option value="PAID">PAID — Pagamento approvato</option>
+                  <option value="FAILED">FAILED — Autorizzazione negata (simulata)</option>
+                  <option value="TIMEOUT">TIMEOUT — Timeout gateway (simulato)</option>
+                </select>
+                <div class="small text-secondary mt-1">
+                  Esito selezionato: <strong>{{ simulatedOutcomeLabel }}</strong>. Ogni chiamata usa una chiave di idempotenza univoca.
+                </div>
+              </div>
+
+              <div class="mt-3">
+                <button
+                  type="button"
+                  class="btn btn-primary btn-lg w-100 fw-semibold"
+                  :disabled="bookingsStore.loading"
+                  data-testid="pay-checkout-btn"
+                  @click="handlePayCheckout"
+                >
+                  <span
+                    v-if="bookingsStore.loading"
+                    class="spinner-border spinner-border-sm me-2"
+                    role="status"
+                    aria-hidden="true"
+                  />
+                  <i v-else class="bi bi-shield-check me-2" aria-hidden="true" />
+                  Conferma e Paga {{ formatCurrencyEur(livePreventivo.totalChargedToCreatorEur) }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Stato: Confermata -->
+          <div
+            v-else-if="
+              bookingsStore.activeBooking.status === 'CONFIRMED' ||
+              bookingsStore.activeBooking.status === 'ACTIVE' ||
+              bookingsStore.activeBooking.status === 'COMPLETED'
+            "
+            class="confirmed-card"
             data-testid="booking-confirmed-banner"
           >
-            <div>
-              <strong>Prenotazione Confermata!</strong> Ricevuta:
-              <code>{{ bookingsStore.activeBooking.payment.receiptId }}</code>
+            <div class="d-flex flex-wrap align-items-start gap-3">
+              <div class="confirmed-icon" aria-hidden="true">
+                <i class="bi bi-check-lg" />
+              </div>
+              <div class="flex-grow-1">
+                <div class="tv-eyebrow text-success mb-1">Conferma Emessa</div>
+                <h3 class="h5 fw-bold mb-1">Prenotazione Confermata!</h3>
+                <p class="small text-secondary mb-3">
+                  Periodo riservato: <strong>{{ formatDateRange(bookingsStore.activeBooking.startDate, bookingsStore.activeBooking.endDate) }}</strong>
+                  • Totale pagato: <strong>{{ formatCurrencyEur(bookingsStore.activeBooking.fees.totalChargedToCreatorEur) }}</strong>
+                </p>
+
+                <div
+                  v-if="bookingsStore.activeBooking.payment.receiptId"
+                  class="receipt-chip mb-3"
+                >
+                  <div>
+                    <div class="small text-secondary">Codice Ricevuta</div>
+                    <code class="fw-semibold text-dark">{{ bookingsStore.activeBooking.payment.receiptId }}</code>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary"
+                    @click="copyReceiptCode(bookingsStore.activeBooking.payment.receiptId!)"
+                  >
+                    <i
+                      class="bi me-1"
+                      :class="receiptCopied ? 'bi-check-lg' : 'bi-copy'"
+                      aria-hidden="true"
+                    />
+                    {{ receiptCopied ? "Copiato" : "Copia" }}
+                  </button>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    class="btn btn-success fw-semibold"
+                    data-testid="download-receipt-pdf-btn"
+                    @click="
+                      bookingsStore.triggerDocumentDownload(
+                        bookingsStore.activeBooking.id,
+                        'receipt',
+                        'pdf'
+                      )
+                    "
+                  >
+                    <i class="bi bi-receipt me-1" aria-hidden="true" />
+                    Scarica Ricevuta (PDF)
+                  </button>
+                  <RouterLink
+                    :to="`/creator/bookings/${bookingsStore.activeBooking.id}/popup`"
+                    class="btn btn-tv-dark fw-semibold"
+                  >
+                    <i class="bi bi-shop me-1" aria-hidden="true" />
+                    Pubblica Pop-Up Store
+                  </RouterLink>
+                  <RouterLink to="/creator/bookings" class="btn btn-outline-secondary">
+                    <i class="bi bi-list-check me-1" aria-hidden="true" />
+                    Le Mie Prenotazioni
+                  </RouterLink>
+                </div>
+              </div>
             </div>
-            <div class="d-flex gap-2">
-              <button
-                type="button"
-                class="btn btn-sm btn-success"
-                data-testid="download-receipt-pdf-btn"
-                @click="
-                  bookingsStore.triggerDocumentDownload(
-                    bookingsStore.activeBooking.id,
-                    'receipt',
-                    'pdf'
-                  )
-                "
-              >
-                Scarica Ricevuta (PDF)
-              </button>
-              <RouterLink to="/creator/bookings" class="btn btn-sm btn-outline-dark">
-                Le Mie Prenotazioni
-              </RouterLink>
+          </div>
+
+          <!-- Stato: annullata / scaduta -->
+          <div v-else class="locked-step-box small">
+            <i class="bi bi-info-circle me-2" aria-hidden="true" />
+            Pagamento non disponibile per una prenotazione in stato
+            <strong>{{ currentBookingMeta?.label || bookingsStore.activeBooking.status }}</strong>.
+          </div>
+
+          <!-- Storico tentativi di pagamento -->
+          <div class="mt-4 pt-3 border-top">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h3 class="h6 fw-bold mb-0">
+                <i class="bi bi-clock-history me-1 text-primary" aria-hidden="true" />
+                Storico tentativi di pagamento
+              </h3>
+              <span class="small text-secondary">
+                {{ bookingsStore.activeTransactions.length }}
+                {{ bookingsStore.activeTransactions.length === 1 ? "registrazione" : "registrazioni" }}
+              </span>
             </div>
+            <PaymentHistoryTimeline :transactions="bookingsStore.activeTransactions" />
           </div>
         </section>
       </div>
 
-      <!-- Colonna laterale: Riepilogo Split-Fee (+10% Creatore / -5% Proprietario) -->
+      <!-- Sidebar riepilogo economico split-fee -->
       <aside class="col-12 col-lg-4">
         <div class="tv-card p-4 position-sticky" style="top: 1.5rem">
-          <h2 class="h5 fw-bold mb-3">Riepilogo Economico Split-Fee</h2>
+          <div class="tv-eyebrow mb-1">Riepilogo Ordine</div>
+          <h2 class="h5 fw-bold mb-3">Dettaglio Importi</h2>
+
           <div v-if="space" class="mb-3 pb-3 border-bottom">
             <div class="fw-bold">{{ space.title }}</div>
             <div class="small text-secondary">{{ space.address }} • {{ space.district }}</div>
-            <div class="small text-primary fw-semibold mt-1">
-              Tariffa: €{{ space.dailyRateEur }} / giorno
+            <div class="d-flex justify-content-between align-items-center mt-2 small">
+              <span class="text-secondary">Tariffa giornaliera</span>
+              <span class="fw-semibold text-primary">{{ formatCurrencyEur(space.dailyRateEur) }} / gg</span>
+            </div>
+            <div v-if="calculatedDurationDays > 0" class="d-flex justify-content-between align-items-center mt-1 small">
+              <span class="text-secondary">Periodo</span>
+              <span class="fw-semibold">{{ formatDateRange(startDate, endDate) }}</span>
             </div>
           </div>
 
           <dl class="row small mb-0 gy-2">
-            <dt class="col-7 text-secondary">Canone base ({{ calculatedDurationDays }} gg)</dt>
-            <dd class="col-5 text-end fw-semibold">
-              €{{ livePreventivo.baseRentEur.toFixed(2) }}
+            <dt class="col-7 text-secondary">
+              Canone base ({{ calculatedDurationDays }} gg)
+            </dt>
+            <dd class="col-5 text-end fw-semibold mb-0">
+              {{ formatCurrencyEur(livePreventivo.baseRentEur) }}
             </dd>
 
-            <dt class="col-7 text-secondary">Commissione servizio Creatore (+10%)</dt>
-            <dd class="col-5 text-end fw-semibold">
-              + €{{ livePreventivo.creatorFeeEur.toFixed(2) }}
-            </dd>
-
-            <dt class="col-7 fs-6 fw-bold border-top pt-2">Totale Creatore</dt>
-            <dd class="col-5 fs-6 fw-bold text-primary text-end border-top pt-2">
-              €{{ livePreventivo.totalChargedToCreatorEur.toFixed(2) }}
-            </dd>
-
-            <dt class="col-7 text-secondary pt-2">Trattenuta piattaforma Proprietario (-5%)</dt>
-            <dd class="col-5 text-end text-secondary pt-2">
-              - €{{ livePreventivo.landlordFeeEur.toFixed(2) }}
-            </dd>
-
-            <dt class="col-7 text-secondary">Netto stimato Proprietario</dt>
-            <dd class="col-5 text-end fw-semibold text-success">
-              €{{ livePreventivo.netPayoutToLandlordEur.toFixed(2) }}
+            <dt class="col-7 text-secondary">
+              Commissione servizio (+10%)
+            </dt>
+            <dd class="col-5 text-end fw-semibold mb-0">
+              + {{ formatCurrencyEur(livePreventivo.creatorFeeEur) }}
             </dd>
           </dl>
+
+          <div class="total-highlight mt-3">
+            <div>
+              <div class="small text-secondary">Totale a carico Creatore</div>
+              <div class="fw-bold text-primary fs-4">
+                {{ formatCurrencyEur(livePreventivo.totalChargedToCreatorEur) }}
+              </div>
+            </div>
+            <i class="bi bi-shield-check fs-4 text-primary" aria-hidden="true" />
+          </div>
+
+          <!-- Trasparenza Split-Fee RF-10 (box secondario separato) -->
+          <div class="split-transparency mt-3">
+            <button
+              type="button"
+              class="btn btn-sm w-100 d-flex justify-content-between align-items-center px-0 py-0 text-secondary"
+              @click="splitTransparencyOpen = !splitTransparencyOpen"
+            >
+              <span class="small fw-semibold">Trasparenza Split-Fee (RF-10)</span>
+              <i
+                class="bi"
+                :class="splitTransparencyOpen ? 'bi-chevron-up' : 'bi-chevron-down'"
+                aria-hidden="true"
+              />
+            </button>
+            <dl v-if="splitTransparencyOpen" class="row small mb-0 mt-2 gy-1">
+              <dt class="col-7 text-secondary">Trattenuta piattaforma (-5%)</dt>
+              <dd class="col-5 text-end text-secondary mb-0">
+                − {{ formatCurrencyEur(livePreventivo.landlordFeeEur) }}
+              </dd>
+              <dt class="col-7 text-secondary">Netto stimato Proprietario</dt>
+              <dd class="col-5 text-end fw-semibold text-success mb-0">
+                {{ formatCurrencyEur(livePreventivo.netPayoutToLandlordEur) }}
+              </dd>
+            </dl>
+          </div>
+
+          <ul class="trust-list list-unstyled small text-secondary mb-0 mt-3 pt-3 border-top">
+            <li><i class="bi bi-check2 text-success me-2" aria-hidden="true" />Protezione atomica anti double-booking</li>
+            <li><i class="bi bi-check2 text-success me-2" aria-hidden="true" />Richiesta protetta da idempotenza</li>
+            <li><i class="bi bi-check2 text-success me-2" aria-hidden="true" />Nessuna carta o IBAN memorizzati</li>
+          </ul>
         </div>
       </aside>
     </div>
   </div>
 </template>
+
+<style scoped lang="scss">
+.checkout-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 767.98px) {
+  .checkout-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.checkout-step {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid #e1e8e8;
+  background-color: #f8fafa;
+
+  &__circle {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 700;
+    background-color: #e4ebeb;
+    color: #5b6666;
+  }
+
+  &__label {
+    font-size: 0.86rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #1E2424;
+  }
+
+  &__hint {
+    font-size: 0.74rem;
+    color: #637070;
+    line-height: 1.2;
+  }
+
+  &--active {
+    border-color: #3B6666;
+    background-color: rgba(59, 102, 102, 0.08);
+
+    .checkout-step__circle {
+      background-color: #3B6666;
+      color: #ffffff;
+    }
+  }
+
+  &--completed {
+    border-color: rgba(35, 107, 67, 0.25);
+    background-color: rgba(35, 107, 67, 0.06);
+
+    .checkout-step__circle {
+      background-color: #236B43;
+      color: #ffffff;
+    }
+  }
+
+  &--cancelled {
+    border-color: rgba(180, 35, 24, 0.25);
+    background-color: rgba(180, 35, 24, 0.06);
+
+    .checkout-step__circle {
+      background-color: #B42318;
+      color: #ffffff;
+    }
+  }
+}
+
+.step-pill {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: #3B6666;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.duration-box {
+  background-color: #f4f7f7;
+  border: 1px solid #d5dddd;
+  border-radius: 10px;
+  padding: 0.4rem 0.6rem;
+}
+
+.ref-code {
+  background-color: #eef2f2;
+  color: #2C4E4E;
+  padding: 1px 6px;
+  border-radius: 5px;
+}
+
+.contract-preview-frame {
+  max-height: 300px;
+  padding: 1rem 1.25rem;
+  background-color: #fbfcfc;
+  border: 1px solid #d5dddd;
+  border-radius: 12px;
+  box-shadow: inset 0 1px 3px rgba(30, 36, 36, 0.04);
+}
+
+.reject-box {
+  padding: 0.85rem;
+  border-radius: 10px;
+  background-color: rgba(180, 35, 24, 0.04);
+  border: 1px solid rgba(180, 35, 24, 0.2);
+}
+
+.signed-banner {
+  display: flex;
+  align-items: center;
+  padding: 0.65rem 0.9rem;
+  border-radius: 10px;
+  background-color: rgba(35, 107, 67, 0.1);
+  color: #236B43;
+  font-weight: 600;
+}
+
+.locked-step-box {
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  background-color: rgba(154, 103, 0, 0.08);
+  border: 1px solid rgba(154, 103, 0, 0.2);
+  color: #7c5200;
+}
+
+.gateway-card {
+  padding: 1.15rem;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffffff 0%, #f5f8f8 100%);
+  border: 1px solid #cfd9d9;
+}
+
+.gateway-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background-color: rgba(59, 102, 102, 0.12);
+  color: #2C4E4E;
+  font-size: 1.3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.simulation-drawer {
+  padding: 0.85rem;
+  border-radius: 10px;
+  background-color: #eef2f2;
+  border: 1px dashed #b8c5c5;
+}
+
+.confirmed-card {
+  padding: 1.25rem;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(35, 107, 67, 0.06) 0%, #ffffff 100%);
+  border: 1px solid rgba(35, 107, 67, 0.28);
+}
+
+.confirmed-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background-color: #236B43;
+  color: #ffffff;
+  font-size: 1.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.receipt-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.55rem 0.8rem;
+  border-radius: 10px;
+  background-color: #f4f7f7;
+  border: 1px solid #d5dddd;
+}
+
+.total-highlight {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background-color: rgba(59, 102, 102, 0.08);
+  border: 1px solid rgba(59, 102, 102, 0.2);
+}
+
+.split-transparency {
+  padding: 0.7rem 0.85rem;
+  border-radius: 10px;
+  background-color: #f6f8f8;
+  border: 1px solid #e1e8e8;
+}
+
+.trust-list li + li {
+  margin-top: 0.35rem;
+}
+</style>

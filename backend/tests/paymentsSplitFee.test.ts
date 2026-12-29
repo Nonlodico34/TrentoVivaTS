@@ -274,4 +274,65 @@ describe("Epica 4.2 — Motore Split-Fee (+10% / -5%) & Gateway Pagamenti Simula
       expect(unauthorizedPayRes.status).toBe(403);
     });
   });
+
+  describe("GET /api/v1/payments/bookings/:bookingId/transactions — Storico Transazioni (Epica 7.1)", () => {
+    it("restituisce lo storico cronologico dei tentativi al Creatore titolare e blocca altri utenti (403) o booking inesistenti (404)", async () => {
+      const bookingRes = await request(app)
+        .post("/api/v1/bookings")
+        .set("Authorization", `Bearer ${creatorToken}`)
+        .send({
+          spaceId: manciSpaceId,
+          startDate: formatUtcOffsetDays(28),
+          endDate: formatUtcOffsetDays(29)
+        });
+      const bookingId = bookingRes.body.id;
+
+      await BookingModel.findByIdAndUpdate(bookingId, {
+        status: BookingStatus.PENDING_PAYMENT
+      });
+
+      // 1° tentativo: FAILED con idempotencyKey
+      const failRes = await request(app)
+        .post("/api/v1/payments/checkout")
+        .set("Authorization", `Bearer ${creatorToken}`)
+        .send({ bookingId, simulatedOutcome: "FAILED", idempotencyKey: "idem-retry-001" });
+      expect(failRes.status).toBe(402);
+
+      // 2° tentativo: PAID con stessa idempotencyKey (verifica fix indice parziale)
+      const paidRes = await request(app)
+        .post("/api/v1/payments/checkout")
+        .set("Authorization", `Bearer ${creatorToken}`)
+        .send({ bookingId, simulatedOutcome: "PAID", idempotencyKey: "idem-retry-001" });
+      expect(paidRes.status).toBe(200);
+
+      // Storico per il Creatore titolare
+      const historyRes = await request(app)
+        .get(`/api/v1/payments/bookings/${bookingId}/transactions`)
+        .set("Authorization", `Bearer ${creatorToken}`);
+
+      expect(historyRes.status).toBe(200);
+      expect(Array.isArray(historyRes.body.data)).toBe(true);
+      expect(historyRes.body.data).toHaveLength(2);
+      expect(historyRes.body.data[0].status).toBe(PaymentStatus.PAID);
+      expect(historyRes.body.data[1].status).toBe(PaymentStatus.FAILED);
+
+      // Accesso negato ad altro Creatore (403)
+      const forbiddenRes = await request(app)
+        .get(`/api/v1/payments/bookings/${bookingId}/transactions`)
+        .set("Authorization", `Bearer ${otherCreatorToken}`);
+      expect(forbiddenRes.status).toBe(403);
+
+      // Prenotazione inesistente (404)
+      const notFoundRes = await request(app)
+        .get("/api/v1/payments/bookings/661000000000000000009999/transactions")
+        .set("Authorization", `Bearer ${creatorToken}`);
+      expect(notFoundRes.status).toBe(404);
+
+      // ObjectId non valido (400)
+      const badIdRes = await request(app)
+        .get("/api/v1/payments/bookings/not-an-object-id/transactions")
+        .set("Authorization", `Bearer ${creatorToken}`);
+      expect(badIdRes.status).toBe(400);
+    });
+  });
 });

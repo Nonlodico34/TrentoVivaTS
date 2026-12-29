@@ -1,12 +1,20 @@
 <script setup lang="ts">
-import { formatDateRange } from "@/utils/dateFormatter";
 import { onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
+import PaymentHistoryTimeline from "@/components/payments/PaymentHistoryTimeline.vue";
 import BookingReviewPanel from "@/components/reviews/BookingReviewPanel.vue";
 import { useBookingsStore } from "@/stores/bookings.store";
+import { formatDateRange } from "@/utils/dateFormatter";
+import {
+  formatCurrencyEur,
+  getBookingStatusMeta,
+  getPaymentStatusMeta
+} from "@/utils/statusLabels";
 
 const bookingsStore = useBookingsStore();
 const actionMessage = ref<string | null>(null);
+const expandedHistory = ref<Record<string, boolean>>({});
+const loadingHistory = ref<Record<string, boolean>>({});
 
 onMounted(() => {
   void bookingsStore.fetchCreatorBookings();
@@ -17,15 +25,39 @@ async function handleCancel(bookingId: string): Promise<void> {
   await bookingsStore.cancelBooking(bookingId, "Annullamento richiesto dal Creatore");
   actionMessage.value = "Prenotazione annullata e calendario aggiornato.";
 }
+
+async function toggleHistory(bookingId: string): Promise<void> {
+  const isOpen = Boolean(expandedHistory.value[bookingId]);
+  expandedHistory.value = {
+    ...expandedHistory.value,
+    [bookingId]: !isOpen
+  };
+
+  if (!isOpen) {
+    loadingHistory.value = {
+      ...loadingHistory.value,
+      [bookingId]: true
+    };
+    try {
+      await bookingsStore.fetchBookingTransactions(bookingId);
+    } finally {
+      loadingHistory.value = {
+        ...loadingHistory.value,
+        [bookingId]: false
+      };
+    }
+  }
+}
 </script>
 
 <template>
   <div data-testid="creator-bookings-page">
     <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div>
+        <div class="tv-eyebrow mb-1">Area Creatore</div>
         <h1 class="h2 fw-bold mb-1">Le Mie Prenotazioni Flash</h1>
         <p class="text-secondary mb-0">
-          Monitora contratti simulati, pagamenti, ricevute scaricabili, pop-up store e recensioni.
+          Monitora contratti simulati, pagamenti, storico transazioni, ricevute scaricabili, pop-up store e recensioni.
         </p>
       </div>
       <RouterLink to="/explore" class="btn btn-primary">
@@ -35,10 +67,12 @@ async function handleCancel(bookingId: string): Promise<void> {
     </header>
 
     <div v-if="actionMessage" class="alert alert-success" role="status">
+      <i class="bi bi-check-circle-fill me-2" aria-hidden="true" />
       {{ actionMessage }}
     </div>
 
     <div v-if="bookingsStore.errorMessage" class="alert alert-danger" role="alert">
+      <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true" />
       {{ bookingsStore.errorMessage }}
     </div>
 
@@ -64,23 +98,31 @@ async function handleCancel(bookingId: string): Promise<void> {
       >
         <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
           <div>
-            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
-              <span class="tv-meta-tag tv-meta-tag--primary"><span class="rounded-circle d-inline-block" style="width: 6px; height: 6px; background-color: currentColor" aria-hidden="true" />{{ booking.status }}</span>
-              <span class="tv-meta-tag tv-meta-tag--neutral">
-                Pagamento: {{ booking.payment.status }}
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <span class="tv-meta-tag" :class="getBookingStatusMeta(booking.status).tagClass">
+                <i class="bi" :class="getBookingStatusMeta(booking.status).icon" aria-hidden="true" />
+                {{ getBookingStatusMeta(booking.status).label }}
+              </span>
+              <span class="tv-meta-tag" :class="getPaymentStatusMeta(booking.payment.status).tagClass">
+                <i class="bi" :class="getPaymentStatusMeta(booking.payment.status).icon" aria-hidden="true" />
+                Pagamento: {{ getPaymentStatusMeta(booking.payment.status).label }}
               </span>
               <span class="small text-secondary">
+                <i class="bi bi-calendar3 me-1" aria-hidden="true" />
                 {{ formatDateRange(booking.startDate, booking.endDate) }} ({{ booking.durationDays }} gg)
               </span>
             </div>
             <h2 class="h5 fw-bold mb-1">
               {{ booking.space?.title || `Locale #${booking.spaceId.slice(-6)}` }}
             </h2>
-            <p class="small text-secondary mb-0">
-              {{ booking.space?.address }} • Totale Creatore (+10%):
-              <strong>€{{ booking.fees.totalChargedToCreatorEur.toFixed(2) }}</strong>
-              <span v-if="booking.payment.receiptId">
-                - Ricevuta: <code>{{ booking.payment.receiptId }}</code>
+            <p class="small text-secondary mb-0 d-flex flex-wrap align-items-center gap-2">
+              <span v-if="booking.space?.address">{{ booking.space.address }} •</span>
+              <span>
+                Totale Creatore (+10%):
+                <strong class="text-dark">{{ formatCurrencyEur(booking.fees.totalChargedToCreatorEur) }}</strong>
+              </span>
+              <span v-if="booking.payment.receiptId" class="d-inline-flex align-items-center gap-1">
+                • Ricevuta: <code class="receipt-inline">{{ booking.payment.receiptId }}</code>
               </span>
             </p>
           </div>
@@ -89,7 +131,7 @@ async function handleCancel(bookingId: string): Promise<void> {
             <RouterLink
               v-if="booking.status === 'PENDING_SIGNATURE' || booking.status === 'PENDING_PAYMENT'"
               :to="`/spaces/${booking.spaceId}/book?bookingId=${booking.id}`"
-              class="btn btn-sm btn-primary"
+              class="btn btn-sm btn-primary fw-semibold"
             >
               Completa Contratto / Pagamento
             </RouterLink>
@@ -106,8 +148,18 @@ async function handleCancel(bookingId: string): Promise<void> {
             <button
               type="button"
               class="btn btn-sm btn-outline-secondary"
+              @click="toggleHistory(booking.id)"
+            >
+              <i class="bi bi-clock-history me-1" aria-hidden="true" />
+              {{ expandedHistory[booking.id] ? "Nascondi pagamenti" : "Storico pagamenti" }}
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary"
               @click="bookingsStore.triggerDocumentDownload(booking.id, 'contract', 'pdf')"
             >
+              <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true" />
               Contratto PDF
             </button>
 
@@ -117,6 +169,7 @@ async function handleCancel(bookingId: string): Promise<void> {
               class="btn btn-sm btn-outline-success"
               @click="bookingsStore.triggerDocumentDownload(booking.id, 'receipt', 'pdf')"
             >
+              <i class="bi bi-receipt me-1" aria-hidden="true" />
               Ricevuta PDF
             </button>
 
@@ -136,8 +189,29 @@ async function handleCancel(bookingId: string): Promise<void> {
           </div>
         </div>
 
+        <div v-if="expandedHistory[booking.id]" class="mt-3 pt-3 border-top">
+          <div class="small fw-semibold text-secondary mb-2">
+            Storico tentativi di pagamento
+          </div>
+          <PaymentHistoryTimeline
+            :transactions="bookingsStore.transactionsByBooking[booking.id] || []"
+            :loading="Boolean(loadingHistory[booking.id])"
+            compact
+          />
+        </div>
+
         <BookingReviewPanel :booking="booking" counterparty-label="il Locale / Proprietario" />
       </article>
     </div>
   </div>
 </template>
+
+<style scoped lang="scss">
+.receipt-inline {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background-color: #eef2f2;
+  color: #2C4E4E;
+  font-size: 0.78rem;
+}
+</style>

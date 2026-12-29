@@ -101,9 +101,24 @@ const paymentTransactionSchema = new Schema<IPaymentTransaction>(
 paymentTransactionSchema.index({ bookingId: 1, createdAt: -1 });
 paymentTransactionSchema.index(
   { bookingId: 1, idempotencyKey: 1 },
-  { unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } } }
+  {
+    unique: true,
+    partialFilterExpression: {
+      idempotencyKey: { $type: "string" },
+      status: PaymentStatus.PAID
+    }
+  }
 );
-paymentTransactionSchema.index({ receiptId: 1 }, { unique: true, partialFilterExpression: { idempotencyKey: { $type: "string" } } });
+paymentTransactionSchema.index(
+  { receiptId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      receiptId: { $type: "string" },
+      status: PaymentStatus.PAID
+    }
+  }
+);
 
 export const PaymentTransactionModel = mongoose.model<IPaymentTransaction>(
   "PaymentTransaction",

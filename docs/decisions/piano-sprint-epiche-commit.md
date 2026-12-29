@@ -5,11 +5,11 @@
 - **Metodo:** Specification-Driven Development & Agile Sprint (`intent.md` -> `spec.md` -> `oas3.yaml` -> `plan.md` -> TDD con Jest -> codice)
 - **Stack:** TypeScript, Node.js, Express, MongoDB + Mongoose, Vue.js 3 (Pinia + Vue Router), OpenAPI 3, Jest (`./docs/decisions/stack-tecnologico.md`)
 - **Perimetro attivo (D1 V1.6 + AGENTS.md):** RF-01, RF-02, RF-03, RF-04, RF-05, RF-06, RF-08, RF-09, RF-10, RF-11, RF-12 e RNF-02..RNF-07 (escluso per ora RF-07 Gamification / check-in QR / badge)
-- **Struttura:** **6 Sprint** (< 10), **21 Epiche** (3–4 epiche per sprint), **116 Commit** atomici tracciabili con checkbox (`[ ]` / `[x]`).
+- **Struttura:** **8 Sprint** (< 10), **25 Epiche** (2–4 epiche per sprint), **136 Commit** atomici tracciabili con checkbox (`[ ]` / `[x]`).
 
 ---
 
-- **Stato Avanzamento:** **Sprint 0–5 completati — Sprint 6 (Integrazioni Reali & Estensioni Post-MVP) Epica 6.1 completata (4/4)**
+- **Stato Avanzamento:** **Sprint 0–7 completati — Sprint 8 (Integrazione Stripe Test Mode, Webhook & Deploy Render) pianificato (0/10)**
 
 **Nota di perimetro:** RF-07 (Gamification / check-in QR / badge) resta escluso come da `AGENTS.md`; di conseguenza `RF-12` esclude `AC-US06-02` (heatmap check-in) e metriche di afflusso gamification. `RF-11` (`UC-08`) è incluso come ricevuta/resoconto fiscale annuale scaricabile dal Proprietario per il commercialista (Modello 730 / sgravi comunali TARI-IMU).
 
@@ -24,6 +24,8 @@
 | **Sprint 4** | Affitti flash (1–30 gg), prevenzione double-booking, split-fee e contratto simulato | RF-05, RF-09, RF-10, UC-05, US-03, RNF-04, RNF-07 | 4 | 23 (`23/23`) |
 | **Sprint 5** | Pop-Up Store pubblici, preferiti/consigli, recensioni, ricevuta fiscale 730 e cruscotto Comune | RF-05 (pop-up), RF-06, RF-08, RF-11, RF-12 (parziale), RNF-05 | 4 | 16 (`16/16`) |
 | **Sprint 6** | Integrazioni reali (Google OAuth2), Deploy, CI/CD e automazione script (`npm run`) | RF-01, RNF-03, RNF-05 | 2 | 12 (`11/12`) |
+| **Sprint 7** | Hardening pagamenti (indice DB, idempotenza, storico transazioni API) & restyling GUI/UX Checkout 10/10 | RF-09, RF-10, RNF-02, RNF-07 | 2 | 10 (`10/10`) |
+| **Sprint 8** | Integrazione Stripe Checkout (Test Mode), webhook firmato, auto-hook in `npm run dev` e deploy Render | RF-09, RF-10, RNF-03, RNF-07 | 2 | 10 (`0/10`) |
 
 ---
 
@@ -278,4 +280,43 @@
 - [x] `chore(scripts): converte gli script .ps1 in script Node.js cross-platform invocabili con npm run`
 - [x] `chore(scripts): aggiunge comando npm run help per stampare l'elenco leggibile di tutti gli script disponibili`
 - [x] `docs(readme): aggiorna README.md con i comandi npm run, npm run help e la procedura di deploy`
-- [ ] `docs(sprint-6): aggiorna tracciabilità e chiude DoD Sprint 6`
+---
+
+## Sprint 7 — Evoluzione Pagamenti, Storico Transazioni & UX Checkout 10/10
+**Sprint Goal:** Portare il modulo pagamenti a qualità 10/10 sia lato API/DB (fix indice parziale `receiptId`, idempotenza client-side, endpoint storico transazioni per prenotazione) sia lato GUI/UX (stepper visivo, etichette italiane leggibili, card gateway pulita con pannello simulazione richiudibile, riepilogo split-fee gerarchico e timeline tentativi di pagamento).
+
+### Epica 7.1 — Hardening Indici DB, Idempotenza & API Storico Transazioni
+*Riferimento: RF-09, RF-10, RNF-04, RNF-07*
+- [x] `fix(payments): corregge indice unique parziale su receiptId in PaymentTransaction.model.ts per evitare collisioni su storni REFUNDED`
+- [x] `docs(epic-7.1): aggiorna spec e oas3.yaml per GET /api/v1/payments/bookings/:bookingId/transactions`
+- [x] `test(payments): scrive test Jest (red) per storico transazioni prenotazione (ownership Creatore/Proprietario, ordinamento cronologico, 403/404)`
+- [x] `feat(payments): implementa GET /api/v1/payments/bookings/:bookingId/transactions in PaymentService, controller e routes`
+- [x] `feat(ui-payments): genera e invia idempotencyKey univoca in bookings.store.ts e aggiunge action fetchBookingTransactions`
+
+### Epica 7.2 — Restyling GUI/UX Checkout & Storico Tentativi (Frontend)
+*Riferimento: RF-05, RF-09, RF-10, RNF-02, RNF-07*
+- [x] `feat(ui-checkout): aggiunge stepper visivo di avanzamento (Date -> Contratto -> Pagamento -> Conferma) ed etichette stato leggibili in italiano`
+- [x] `style(ui-checkout): rinnova Step 3 con card gateway simulato pulita (RNF-07) e pannello richiudibile "Controlli simulazione (Demo/QA)"`
+- [x] `style(ui-checkout): riorganizza riepilogo economico split-fee (totale Creatore in evidenza, breakdown Proprietario separato) e card successo CONFIRMED`
+- [x] `feat(ui-payments): integra timeline storico tentativi di pagamento (PAID/FAILED/TIMEOUT/REFUNDED) in BookingCheckoutPage e CreatorBookingsPage`
+- [x] `test(sprint-7): verifica suite Jest backend, build/typecheck frontend e chiude DoD Sprint 7`
+---
+
+## Sprint 8 — Integrazione Stripe Checkout (Test Mode), Webhook & Deploy Render
+**Sprint Goal:** Sostituire il flusso di pagamento simulato con **Stripe Checkout (Test Mode)** mantenendo conformità integrale a **RNF-07** (nessun dato carta transita sul frontend/backend TrentoViva), garantendo funzionamento trasparente in locale (`npm run dev` con avvio automatico di `stripe listen` senza port forwarding), nei test Jest (client Stripe mockato/iniettabile) e in produzione su Render (webhook firmato + variabili d'ambiente sicure).
+
+### Epica 8.1 — Backend Stripe Checkout, Webhook Firmato & Rimborsi Anti Double-Booking
+*Riferimento: RF-09, RF-10, RNF-04, RNF-07*
+- [ ] `chore(payments): installa SDK stripe nel backend e configura STRIPE_SECRET_KEY, STRIPE_PUBLISHABLE_KEY, STRIPE_WEBHOOK_SECRET e FRONTEND_URL in env.ts e .env.example`
+- [ ] `feat(payments): implementa StripeGatewayService (Checkout Session, recupero sessione, refund automatico e verifica firma webhook) iniettabile per i test`
+- [ ] `feat(payments): espone GET /api/v1/payments/config, POST /api/v1/payments/stripe/session, POST /api/v1/payments/stripe/confirm-session e POST /api/v1/payments/webhook (raw body)`
+- [ ] `docs(epic-8.1): aggiorna oas3.yaml con gli endpoint Stripe Checkout, config e webhook`
+- [ ] `test(payments): scrive test Jest con stub Stripe iniettato (creazione sessione, conferma PAID, refund automatico su DOUBLE_BOOKING, webhook firmato) mantenendo verdi gli 88 test esistenti`
+
+### Epica 8.2 — Frontend Stripe Checkout, Hook `npm run dev` & Deploy Render
+*Riferimento: RF-05, RF-09, RF-10, RNF-02, RNF-03, RNF-07*
+- [ ] `feat(ui-payments): integra creazione sessione Stripe e conferma automatica al rientro (?stripe_session_id=...) in bookings.store.ts e BookingCheckoutPage.vue`
+- [ ] `style(ui-checkout): imposta Stripe Checkout (Test Mode) come pagamento principale con badge provider e mantiene pannello fallback QA opzionale`
+- [ ] `chore(dev): estende scripts/dev.mjs per avviare automaticamente stripe listen --forward-to :3000/api/v1/payments/webhook e iniettare STRIPE_WEBHOOK_SECRET al backend`
+- [ ] `docs(deploy): aggiorna render.yaml e DEPLOY.md con variabili Stripe e configurazione webhook su Render`
+- [ ] `test(sprint-8): verifica lint, build, suite Jest completa e build frontend chiudendo DoD Sprint 8`

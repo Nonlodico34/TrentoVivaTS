@@ -306,4 +306,32 @@ export class PaymentService {
       transaction: mapTransactionToDto(paidTx)
     };
   }
+
+  async listTransactionsForBooking(
+    bookingId: string,
+    authUser: { userId: string; roles: UserRole[] }
+  ): Promise<{ data: PaymentTransactionDto[] }> {
+    const booking = await BookingModel.findById(bookingId).exec();
+    if (!booking) {
+      throw ApiError.notFound("Prenotazione non trovata");
+    }
+
+    const isCreator = booking.creatorId.toString() === authUser.userId;
+    const isLandlord = booking.landlordId.toString() === authUser.userId;
+    const isAdmin = authUser.roles.includes(UserRole.ADMIN);
+
+    if (!isCreator && !isLandlord && !isAdmin) {
+      throw ApiError.forbidden(
+        "Non sei autorizzato a consultare lo storico pagamenti di questa prenotazione"
+      );
+    }
+
+    const transactions = await PaymentTransactionModel.find({ bookingId: booking._id })
+      .sort({ createdAt: -1 })
+      .exec();
+
+    return {
+      data: transactions.map(mapTransactionToDto)
+    };
+  }
 }
