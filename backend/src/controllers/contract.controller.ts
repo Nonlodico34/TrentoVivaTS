@@ -105,4 +105,26 @@ export class ContractController {
       next(error);
     }
   };
+
+  downloadHandoverReport = async (
+    req: Request,
+    res: Response,
+    next: NextFunction
+  ): Promise<void> => {
+    try {
+      if (!req.authUser?.userId) {
+        throw ApiError.unauthorized();
+      }
+      const bookingId = String(req.params.id);
+      const file = await this.contractService.downloadHandoverReportPdf(bookingId, {
+        userId: req.authUser.userId,
+        roles: req.authUser.roles ?? [req.authUser.role]
+      });
+      res.setHeader("Content-Type", file.contentType);
+      res.setHeader("Content-Disposition", `attachment; filename="${file.filename}"`);
+      res.status(200).send(file.content);
+    } catch (error) {
+      next(error);
+    }
+  };
 }

@@ -100,6 +100,13 @@ export function createBookingRouter(
   );
 
   router.get(
+    "/:id/handover-report.pdf",
+    authenticateJwt,
+    validateRequest({ params: bookingIdParamsSchema }),
+    contractController.downloadHandoverReport
+  );
+
+  router.get(
     "/:id/reviews",
     authenticateJwt,
     validateRequest({ params: bookingIdParamsSchema }),

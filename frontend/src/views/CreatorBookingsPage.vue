@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import PaymentHistoryTimeline from "@/components/payments/PaymentHistoryTimeline.vue";
 import BookingReviewPanel from "@/components/reviews/BookingReviewPanel.vue";
+import { httpClient, HttpClientError } from "@/services/httpClient";
 import { useBookingsStore } from "@/stores/bookings.store";
 import { useToastStore } from "@/stores/toast.store";
 import { formatDateRange } from "@/utils/dateFormatter";
@@ -32,6 +33,24 @@ async function handleCancel(bookingId: string): Promise<void> {
   actionMessage.value = null;
   await bookingsStore.cancelBooking(bookingId, "Annullamento richiesto dal Creatore");
   actionMessage.value = "Prenotazione annullata e calendario aggiornato.";
+}
+
+async function handleDownloadHandoverReport(bookingId: string): Promise<void> {
+  try {
+    const blob = await httpClient.downloadBlob(`/api/v1/bookings/${bookingId}/handover-report.pdf`);
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `Verbale-Consegna-${bookingId.slice(-6).toUpperCase()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (err) {
+    toastStore.error(
+      err instanceof HttpClientError ? err.message : "Errore nel download del verbale di consegna."
+    );
+  }
 }
 
 async function toggleHistory(bookingId: string): Promise<void> {
@@ -168,6 +187,16 @@ async function toggleHistory(bookingId: string): Promise<void> {
             >
               <i class="bi bi-file-earmark-pdf me-1" aria-hidden="true" />
               Contratto PDF
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary"
+              data-testid="download-handover-report-btn"
+              @click="handleDownloadHandoverReport(booking.id)"
+            >
+              <i class="bi bi-clipboard-check me-1" aria-hidden="true" />
+              Verbale Check-in/out
             </button>
 
             <button

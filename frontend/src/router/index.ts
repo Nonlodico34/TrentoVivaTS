@@ -19,7 +19,9 @@ import BookingCheckoutPage from "@/views/BookingCheckoutPage.vue";
 import CreatorBookingsPage from "@/views/CreatorBookingsPage.vue";
 import ManagePopupEventPage from "@/views/ManagePopupEventPage.vue";
 import LandlordBookingsPage from "@/views/LandlordBookingsPage.vue";
+import PrivacyPage from "@/views/PrivacyPage.vue";
 import SpaceDetailPage from "@/views/SpaceDetailPage.vue";
+import TermsPage from "@/views/TermsPage.vue";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -96,6 +98,19 @@ const router = createRouter({
       name: "favorites",
       component: FavoritesPage,
       meta: { requiresAuth: true }
+    },
+
+    // Documenti legali pubblici (dentro AppShell)
+    {
+      path: "/termini",
+      alias: ["/terms"],
+      name: "terms",
+      component: TermsPage
+    },
+    {
+      path: "/privacy",
+      name: "privacy",
+      component: PrivacyPage
     },
 
     // Authenticated account & multi-role settings

@@ -70,6 +70,29 @@ export interface ReceiptTemplateData {
   paidAt: string;
 }
 
+export interface HandoverReportTemplateData {
+  reportNumber: string;
+  bookingId: string;
+  contractNumber?: string;
+  spaceTitle: string;
+  spaceAddress: string;
+  spaceDistrict: string;
+  cadastralData?: string;
+  intendedUse?: string;
+  setupHours?: string;
+  openingHours?: string;
+  handoverHours?: string;
+  securityDepositEur: number;
+  utilitiesIncluded: boolean;
+  landlordName: string;
+  landlordOrganization?: string;
+  creatorName: string;
+  creatorOrganization?: string;
+  startDate: string;
+  endDate: string;
+  durationDays: number;
+}
+
 export interface TaxReceipt730TemplateData {
   receiptNumber: string;
   fiscalYear: number;
@@ -1736,6 +1759,124 @@ export class DocumentRendererService {
       },
       docTitle,
       `Trento Viva • Prospetto fiscale riepilogativo ${data.receiptNumber} • Anno ${data.fiscalYear}`
+    );
+  }
+
+  async renderHandoverReportPdf(data: HandoverReportTemplateData): Promise<Buffer> {
+    const docTitle = `Verbale Consegna/Riconsegna (${data.reportNumber})`;
+
+    return renderPdfBuffer(
+      (doc) => {
+        let y = drawHeroBanner(doc, {
+          docTitle: "VERBALE DI CONSEGNA E RICONSEGNA",
+          subtitle: "Modello operativo check-in / check-out • Locazione commerciale temporanea",
+          refLabel: "N. VERBALE",
+          refCode: data.reportNumber,
+          badgeText: "DA COMPILARE",
+          badgeBg: COLORS.primarySoft,
+          badgeColor: COLORS.primaryDark
+        });
+
+        y = drawMetaStrip(doc, y, [
+          { label: "Prenotazione", value: data.bookingId.slice(-10).toUpperCase() },
+          { label: "Contratto", value: data.contractNumber ?? "N/D" },
+          { label: "Check-in", value: formatDateIt(data.startDate) },
+          { label: "Check-out", value: formatDateIt(data.endDate) }
+        ]);
+        y += 20;
+
+        y = drawSectionHeading(doc, y, "1", "Parti e Dati dell'Immobile");
+        y = drawTwoColumnParties(
+          doc,
+          y,
+          {
+            roleLabel: "Locatore (Proprietario)",
+            name: data.landlordName,
+            lines: [
+              { label: "Ragione sociale", value: data.landlordOrganization ?? "Persona fisica" },
+              { label: "Ruolo", value: "Parte consegnante" }
+            ]
+          },
+          {
+            roleLabel: "Conduttore (Creatore)",
+            name: data.creatorName,
+            lines: [
+              { label: "Ragione sociale", value: data.creatorOrganization ?? "Persona fisica" },
+              { label: "Ruolo", value: "Parte ricevente" }
+            ]
+          }
+        );
+        y += 18;
+
+        y = drawDetailCard(doc, y, [
+          { label: "Locale commerciale", value: data.spaceTitle },
+          { label: "Indirizzo", value: `${data.spaceAddress} (${data.spaceDistrict}, Trento)` },
+          { label: "Dati catastali", value: data.cadastralData ?? "Da verificare in loco" },
+          { label: "Destinazione d'uso", value: data.intendedUse ?? "Commerciale temporaneo" },
+          {
+            label: "Periodo",
+            value: `Dal ${formatDateIt(data.startDate)} al ${formatDateIt(data.endDate)} (${data.durationDays} ${data.durationDays === 1 ? "giorno" : "giorni"})`
+          },
+          {
+            label: "Orari indicati",
+            value: `Allestimento: ${data.setupHours ?? "N/D"} • Apertura: ${data.openingHours ?? "N/D"} • Riconsegna: ${data.handoverHours ?? "N/D"}`
+          },
+          {
+            label: "Deposito cauzionale",
+            value: data.securityDepositEur > 0 ? formatEur(data.securityDepositEur) : "Non previsto (€ 0,00)"
+          },
+          {
+            label: "Utenze",
+            value: data.utilitiesIncluded ? "Incluse nel canone" : "Escluse (da rilevare con contatori)"
+          }
+        ]);
+        y += 20;
+
+        y = drawSectionHeading(doc, y, "2", "Checklist Check-in (Consegna chiavi e stato locale)");
+        y = drawDetailCard(doc, y, [
+          { label: "Chiavi / badge consegnati", value: "N. copie: ________   Tipologia: ____________________________" },
+          { label: "Stato pareti / pavimenti / vetrine", value: "[ ] Conforme   [ ] Note/difetti preesistenti: ________________" },
+          { label: "Impianto elettrico / illuminazione", value: "[ ] Funzionante   [ ] Anomalie: _____________________________" },
+          { label: "Servizi igienici e pulizie iniziali", value: "[ ] Idonei   [ ] Note: _____________________________________" },
+          { label: "Letture contatori (se applicabile)", value: "Luce (kWh): ___________  Gas (m3): ___________  Acqua: ______" },
+          { label: "Data e ora consegna", value: "____/____/202__   ore ____:____" }
+        ]);
+        y += 20;
+
+        y = drawSectionHeading(doc, y, "3", "Checklist Check-out (Riconsegna e deposito cauzionale)");
+        y = drawDetailCard(doc, y, [
+          { label: "Chiavi / badge restituiti", value: "[ ] Tutti restituiti   [ ] Mancanti: _________________________" },
+          { label: "Stato locale e pulizia finale", value: "[ ] Come da consegna   [ ] Danni/criticità: _________________" },
+          { label: "Letture contatori finali", value: "Luce (kWh): ___________  Gas (m3): ___________  Acqua: ______" },
+          { label: "Esito deposito cauzionale", value: "[ ] Integrale   [ ] Trattenuta € __________  [ ] N/A" },
+          { label: "Data e ora riconsegna", value: "____/____/202__   ore ____:____" }
+        ]);
+        y += 24;
+
+        y = drawSectionHeading(doc, y, "4", "Sottoscrizioni delle Parti");
+        drawTwoColumnParties(
+          doc,
+          y,
+          {
+            roleLabel: "Firma Locatore",
+            name: data.landlordName,
+            lines: [
+              { label: "Check-in", value: "___________________________" },
+              { label: "Check-out", value: "___________________________" }
+            ]
+          },
+          {
+            roleLabel: "Firma Conduttore",
+            name: data.creatorName,
+            lines: [
+              { label: "Check-in", value: "___________________________" },
+              { label: "Check-out", value: "___________________________" }
+            ]
+          }
+        );
+      },
+      docTitle,
+      `Trento Viva • Verbale di consegna/riconsegna ${data.reportNumber} • Modello operativo`
     );
   }
 }

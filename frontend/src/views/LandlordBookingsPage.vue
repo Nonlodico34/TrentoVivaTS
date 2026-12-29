@@ -44,6 +44,24 @@ async function handleDownloadTaxReceipt730(bookingId: string): Promise<void> {
       err instanceof HttpClientError ? err.message : "Errore nel download della ricevuta fiscale 730.";
   }
 }
+
+async function handleDownloadHandoverReport(bookingId: string): Promise<void> {
+  downloadError.value = null;
+  try {
+    const blob = await httpClient.downloadBlob(`/api/v1/bookings/${bookingId}/handover-report.pdf`);
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `Verbale-Consegna-${bookingId.slice(-6).toUpperCase()}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (err) {
+    downloadError.value =
+      err instanceof HttpClientError ? err.message : "Errore nel download del verbale di consegna.";
+  }
+}
 </script>
 
 <template>
@@ -116,6 +134,15 @@ async function handleDownloadTaxReceipt730(bookingId: string): Promise<void> {
               @click="bookingsStore.triggerDocumentDownload(booking.id, 'contract', 'pdf')"
             >
               Scarica Contratto PDF
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary"
+              data-testid="download-handover-report-btn"
+              @click="handleDownloadHandoverReport(booking.id)"
+            >
+              <i class="bi bi-clipboard-check me-1" /> Verbale Check-in/out (PDF)
             </button>
 
             <button

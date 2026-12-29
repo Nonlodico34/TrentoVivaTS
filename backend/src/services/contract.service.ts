@@ -17,6 +17,7 @@ import {
   computeContractIntegrityHash,
   ContractTemplateData,
   DocumentRendererService,
+  HandoverReportTemplateData,
   ReceiptTemplateData,
   TaxReceipt730TemplateData
 } from "./documentRenderer.service";
@@ -452,6 +453,47 @@ export class ContractService {
       contentType: "application/pdf",
       filename: `${receiptNumber}.pdf`,
       content: await this.renderer.renderTaxReceipt730Pdf(taxData)
+    };
+  }
+
+  async downloadHandoverReportPdf(
+    bookingId: string,
+    requester: { userId: string; roles: UserRole[] }
+  ): Promise<{ contentType: string; filename: string; content: Buffer }> {
+    const { booking, space, creator, landlord } = await this.loadBookingContext(bookingId);
+    this.assertCanViewBooking(booking, requester);
+
+    const contract = await ContractModel.findOne({ bookingId: booking._id }).exec();
+    const year = new Date(booking.startDate).getUTCFullYear();
+    const reportNumber = `TV-VRB-${year}-${booking._id.toString().slice(-6).toUpperCase()}`;
+
+    const reportData: HandoverReportTemplateData = {
+      reportNumber,
+      bookingId: booking._id.toString(),
+      contractNumber: contract?.contractNumber,
+      spaceTitle: space.title,
+      spaceAddress: space.address,
+      spaceDistrict: space.district,
+      cadastralData: space.contractDetails?.cadastralData,
+      intendedUse: space.contractDetails?.intendedUse,
+      setupHours: space.contractDetails?.setupHours,
+      openingHours: space.contractDetails?.openingHours,
+      handoverHours: space.contractDetails?.handoverHours,
+      securityDepositEur: space.contractDetails?.securityDepositEur ?? 0,
+      utilitiesIncluded: space.contractDetails?.utilitiesIncluded ?? true,
+      landlordName: landlord.fullName,
+      landlordOrganization: landlord.organizationName,
+      creatorName: creator.fullName,
+      creatorOrganization: creator.organizationName,
+      startDate: new Date(booking.startDate).toISOString().slice(0, 10),
+      endDate: new Date(booking.endDate).toISOString().slice(0, 10),
+      durationDays: booking.durationDays
+    };
+
+    return {
+      contentType: "application/pdf",
+      filename: `${reportNumber}.pdf`,
+      content: await this.renderer.renderHandoverReportPdf(reportData)
     };
   }
 }
