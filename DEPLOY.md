@@ -42,13 +42,35 @@ Documento di riferimento per l'architettura di produzione di **Trento Viva** (`N
 - `JWT_SECRET`: chiave segreta JWT di produzione (minimo 32 caratteri)
 - `JWT_EXPIRES_IN`: durata del token (es. `1d`)
 - `GOOGLE_CLIENT_ID`: Client ID OAuth Google
+- `FRONTEND_URL`: URL pubblico del frontend per i redirect di Stripe Checkout (es. `https://trentoviva-frontend.onrender.com`)
+- `STRIPE_SECRET_KEY`: chiave segreta Stripe (`sk_test_...` in Test Mode)
+- `STRIPE_PUBLISHABLE_KEY`: chiave pubblicabile Stripe (`pk_test_...` in Test Mode, esposta via `GET /api/v1/payments/config`)
+- `STRIPE_WEBHOOK_SECRET`: signing secret del webhook Stripe (`whsec_...`) generato dalla Dashboard Stripe per Render
 
 ### 3.2 Frontend (`trentoviva-frontend` su Render)
 - `VITE_API_BASE_URL`: URL pubblico del backend (es. `https://trentoviva-backend.onrender.com`)
 - `VITE_CARTO_API_KEY`: chiave API mappe Carto
 - `VITE_GOOGLE_CLIENT_ID`: stesso Client ID OAuth Google del backend
+- *(Nota Stripe)*: nessuna chiave Stripe va aggiunta al frontend; `BookingCheckoutPage.vue` legge `stripeEnabled` e `publishableKey` da `GET /api/v1/payments/config` (conformità **RNF-07**).
 
-### 3.3 File `.env.deploy.local` (solo locale, non tracciato)
+### 3.3 Configurazione Webhook Stripe (Render & Locale)
+
+#### Produzione su Render (Test Mode)
+1. Apri la **Stripe Dashboard** (interruttore **Test mode** attivo) → **Developers → Webhooks → Add endpoint**.
+2. Imposta l'URL pubblico del backend:
+   `https://trentoviva-backend.onrender.com/api/v1/payments/webhook`
+3. Seleziona gli eventi:
+   - `checkout.session.completed`
+   - `checkout.session.expired`
+   - `checkout.session.async_payment_failed`
+4. Copia il **Signing secret** (`whsec_...`) e salvalo come `STRIPE_WEBHOOK_SECRET` su `trentoviva-backend` (insieme a `FRONTEND_URL`, `STRIPE_SECRET_KEY` e `STRIPE_PUBLISHABLE_KEY`), quindi rilancia il deploy del backend.
+
+#### Sviluppo locale (`npm run dev`, senza port forwarding)
+1. Esegui una volta `stripe login` dal terminale per collegare la **Stripe CLI** al tuo account Test Mode.
+2. Inserisci `STRIPE_SECRET_KEY=sk_test_...`, `STRIPE_PUBLISHABLE_KEY=pk_test_...` e `FRONTEND_URL=http://localhost:5173` in `backend/.env`.
+3. Avvia `npm run dev` dalla root: `scripts/dev.mjs` lancerà automaticamente `stripe listen --forward-to http://localhost:3000/api/v1/payments/webhook` e inietterà il `STRIPE_WEBHOOK_SECRET` efimero al backend. Usa `npm run dev -- --no-stripe` per disabilitare il listener locale.
+
+### 3.4 File `.env.deploy.local` (solo locale, non tracciato)
 Usato dagli script da terminale per leggere credenziali senza scriverle nei comandi:
 - `RENDER_API_KEY`
 - `RENDER_BACKEND_ID`
@@ -201,3 +223,4 @@ In caso di esposizione accidentale di file `.env` o chiavi API:
 - **Render:** Account Settings → API Keys → revoca e rigenera `RENDER_API_KEY`.
 - **MongoDB Atlas:** Database Access → modifica password dell'utente DB e aggiorna `MONGODB_URI` su Render e in `.env.deploy.local`.
 - **Carto / Google OAuth:** rigenera `VITE_CARTO_API_KEY` o il client secret dalla rispettiva console e aggiorna le variabili su Render.
+- **Stripe (Test Mode):** ruota `STRIPE_SECRET_KEY` / `STRIPE_PUBLISHABLE_KEY` da **Developers → API keys**, rigenera il signing secret del webhook (`STRIPE_WEBHOOK_SECRET`) su **Developers → Webhooks** e aggiorna le variabili su Render e in `backend/.env`.
