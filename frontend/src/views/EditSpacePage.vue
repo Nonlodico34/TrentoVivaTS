@@ -113,6 +113,17 @@ const dailyRateEur = ref<number>(90);
 const description = ref<string>("");
 const amenitiesText = ref<string>("");
 
+const cadastralData = ref<string>("");
+const intendedUse = ref<string>("");
+const setupHours = ref<string>("");
+const openingHours = ref<string>("");
+const handoverHours = ref<string>("");
+const securityDepositEur = ref<number>(0);
+const utilitiesIncluded = ref<boolean>(true);
+const rcInsuranceRequired = ref<boolean>(false);
+const rcInsuranceMinCoverageEur = ref<number | "">("");
+const cancellationPenaltyPolicy = ref<string>("");
+
 const unavailablePeriods = ref<Array<{ startDate: string; endDate: string; reason: string }>>([]);
 const newBlockStart = ref<string>("");
 const newBlockEnd = ref<string>("");
@@ -158,6 +169,16 @@ function syncFormFromCurrentSpace(): void {
   dailyRateEur.value = current.dailyRateEur;
   description.value = current.description;
   amenitiesText.value = current.amenities.join(", ");
+  cadastralData.value = current.contractDetails?.cadastralData ?? "";
+  intendedUse.value = current.contractDetails?.intendedUse ?? "";
+  setupHours.value = current.contractDetails?.setupHours ?? "";
+  openingHours.value = current.contractDetails?.openingHours ?? "";
+  handoverHours.value = current.contractDetails?.handoverHours ?? "";
+  securityDepositEur.value = current.contractDetails?.securityDepositEur ?? 0;
+  utilitiesIncluded.value = current.contractDetails?.utilitiesIncluded ?? true;
+  rcInsuranceRequired.value = current.contractDetails?.rcInsuranceRequired ?? false;
+  rcInsuranceMinCoverageEur.value = current.contractDetails?.rcInsuranceMinCoverageEur ?? "";
+  cancellationPenaltyPolicy.value = current.contractDetails?.cancellationPenaltyPolicy ?? "";
   unavailablePeriods.value = current.unavailablePeriods.map((p) => ({
     startDate: p.startDate,
     endDate: p.endDate,
@@ -189,7 +210,21 @@ async function handleSaveDetails(): Promise<void> {
       areaSqm: Number(areaSqm.value),
       dailyRateEur: Number(dailyRateEur.value),
       description: description.value.trim(),
-      amenities: parsedAmenities
+      amenities: parsedAmenities,
+      contractDetails: {
+        cadastralData: cadastralData.value.trim(),
+        intendedUse: intendedUse.value.trim(),
+        setupHours: setupHours.value.trim(),
+        openingHours: openingHours.value.trim(),
+        handoverHours: handoverHours.value.trim(),
+        securityDepositEur: Math.max(0, Number(securityDepositEur.value) || 0),
+        utilitiesIncluded: utilitiesIncluded.value,
+        rcInsuranceRequired: rcInsuranceRequired.value,
+        ...(rcInsuranceRequired.value && Number(rcInsuranceMinCoverageEur.value) > 0
+          ? { rcInsuranceMinCoverageEur: Number(rcInsuranceMinCoverageEur.value) }
+          : {}),
+        cancellationPenaltyPolicy: cancellationPenaltyPolicy.value.trim()
+      }
     });
     syncFormFromCurrentSpace();
     feedbackMessage.value =
@@ -426,6 +461,135 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
             required
             minlength="10"
           ></textarea>
+        </div>
+
+        <hr class="my-4" />
+        <h3 class="h6 fw-bold mb-1">Dati contrattuali e condizioni operative</h3>
+        <p class="small text-secondary mb-3">
+          Riportati nel contratto di locazione transitoria generato per ogni prenotazione.
+        </p>
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label for="edit-cadastral" class="form-label small fw-semibold mb-1">Estremi catastali</label>
+            <input
+              id="edit-cadastral"
+              v-model="cadastralData"
+              type="text"
+              maxlength="200"
+              class="form-control"
+              placeholder="Es. C.C. Trento, P.ed. 120/2, Sub. 4"
+            />
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="edit-intended-use" class="form-label small fw-semibold mb-1">Destinazione d'uso</label>
+            <input
+              id="edit-intended-use"
+              v-model="intendedUse"
+              type="text"
+              maxlength="150"
+              class="form-control"
+              placeholder="Es. C/1 — Negozi e botteghe"
+            />
+          </div>
+          <div class="col-12 col-md-4">
+            <label for="edit-setup-hours" class="form-label small fw-semibold mb-1">Orari allestimento</label>
+            <input
+              id="edit-setup-hours"
+              v-model="setupHours"
+              type="text"
+              maxlength="120"
+              class="form-control"
+              placeholder="Es. 08:00 - 10:00"
+            />
+          </div>
+          <div class="col-12 col-md-4">
+            <label for="edit-opening-hours" class="form-label small fw-semibold mb-1">Orari apertura al pubblico</label>
+            <input
+              id="edit-opening-hours"
+              v-model="openingHours"
+              type="text"
+              maxlength="120"
+              class="form-control"
+              placeholder="Es. 10:00 - 19:30"
+            />
+          </div>
+          <div class="col-12 col-md-4">
+            <label for="edit-handover-hours" class="form-label small fw-semibold mb-1">Orari riconsegna chiavi</label>
+            <input
+              id="edit-handover-hours"
+              v-model="handoverHours"
+              type="text"
+              maxlength="120"
+              class="form-control"
+              placeholder="Es. 19:30 - 21:00"
+            />
+          </div>
+          <div class="col-12 col-md-4">
+            <label for="edit-deposit" class="form-label small fw-semibold mb-1">Deposito cauzionale (EUR)</label>
+            <input
+              id="edit-deposit"
+              v-model.number="securityDepositEur"
+              type="number"
+              min="0"
+              max="100000"
+              step="10"
+              class="form-control"
+            />
+          </div>
+          <div class="col-12 col-md-4 d-flex align-items-end">
+            <div class="form-check form-switch mb-2">
+              <input
+                id="edit-utilities"
+                v-model="utilitiesIncluded"
+                class="form-check-input"
+                type="checkbox"
+              />
+              <label class="form-check-label small fw-semibold" for="edit-utilities">
+                Utenze incluse nel canone
+              </label>
+            </div>
+          </div>
+          <div class="col-12 col-md-4 d-flex align-items-end">
+            <div class="form-check form-switch mb-2">
+              <input
+                id="edit-rc-required"
+                v-model="rcInsuranceRequired"
+                class="form-check-input"
+                type="checkbox"
+              />
+              <label class="form-check-label small fw-semibold" for="edit-rc-required">
+                Polizza RC obbligatoria
+              </label>
+            </div>
+          </div>
+          <div v-if="rcInsuranceRequired" class="col-12 col-md-4">
+            <label for="edit-rc-coverage" class="form-label small fw-semibold mb-1">
+              Massimale minimo RC (EUR)
+            </label>
+            <input
+              id="edit-rc-coverage"
+              v-model="rcInsuranceMinCoverageEur"
+              type="number"
+              min="0"
+              max="10000000"
+              step="10000"
+              class="form-control"
+              placeholder="Es. 500000"
+            />
+          </div>
+          <div class="col-12" :class="rcInsuranceRequired ? 'col-md-8' : ''">
+            <label for="edit-penalty" class="form-label small fw-semibold mb-1">
+              Penali / policy di cancellazione
+            </label>
+            <textarea
+              id="edit-penalty"
+              v-model="cancellationPenaltyPolicy"
+              rows="2"
+              maxlength="500"
+              class="form-control"
+              placeholder="Es. Cancellazione gratuita fino a 7 giorni prima; 50% di penale oltre tale termine."
+            ></textarea>
+          </div>
         </div>
 
         <div class="mt-4 d-flex justify-content-end">

@@ -67,6 +67,7 @@ export interface SpaceSummaryDto {
   areaSqm: number;
   dailyRateEur: number;
   amenities: string[];
+  contractDetails: SpaceContractDetailsDto;
   coverPhotoUrl: string | null;
   status: SpaceStatus;
   averageRating: number;
@@ -110,6 +111,88 @@ export interface PaginatedSpacesResponseDto {
   };
 }
 
+export interface SpaceContractDetailsDto {
+  cadastralData?: string;
+  intendedUse?: string;
+  setupHours?: string;
+  openingHours?: string;
+  handoverHours?: string;
+  securityDepositEur: number;
+  rcInsuranceRequired: boolean;
+  rcInsuranceMinCoverageEur?: number;
+  utilitiesIncluded: boolean;
+  cancellationPenaltyPolicy?: string;
+}
+
+export interface SpaceContractDetailsInput {
+  cadastralData?: string;
+  intendedUse?: string;
+  setupHours?: string;
+  openingHours?: string;
+  handoverHours?: string;
+  securityDepositEur?: number;
+  rcInsuranceRequired?: boolean;
+  rcInsuranceMinCoverageEur?: number;
+  utilitiesIncluded?: boolean;
+  cancellationPenaltyPolicy?: string;
+}
+
+function cleanOptionalText(raw: string | undefined): string | undefined {
+  if (raw === undefined) return undefined;
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function buildSpaceContractDetails(
+  input: SpaceContractDetailsInput | undefined,
+  existing?: Partial<SpaceContractDetailsDto>
+): SpaceContractDetailsDto {
+  const resolveText = (
+    incoming: string | undefined,
+    prev: string | undefined
+  ): string | undefined => {
+    if (incoming === undefined) return cleanOptionalText(prev);
+    return cleanOptionalText(incoming);
+  };
+
+  const cadastralData = resolveText(input?.cadastralData, existing?.cadastralData);
+  const intendedUse = resolveText(input?.intendedUse, existing?.intendedUse);
+  const setupHours = resolveText(input?.setupHours, existing?.setupHours);
+  const openingHours = resolveText(input?.openingHours, existing?.openingHours);
+  const handoverHours = resolveText(input?.handoverHours, existing?.handoverHours);
+  const cancellationPenaltyPolicy = resolveText(
+    input?.cancellationPenaltyPolicy,
+    existing?.cancellationPenaltyPolicy
+  );
+
+  const securityDepositEur = Number(
+    (input?.securityDepositEur ?? existing?.securityDepositEur ?? 0).toFixed(2)
+  );
+  const rcInsuranceRequired = input?.rcInsuranceRequired ?? existing?.rcInsuranceRequired ?? false;
+  const utilitiesIncluded = input?.utilitiesIncluded ?? existing?.utilitiesIncluded ?? true;
+
+  let rcInsuranceMinCoverageEur: number | undefined;
+  if (rcInsuranceRequired) {
+    const candidate = input?.rcInsuranceMinCoverageEur ?? existing?.rcInsuranceMinCoverageEur;
+    if (candidate !== undefined && candidate > 0) {
+      rcInsuranceMinCoverageEur = Number(candidate.toFixed(2));
+    }
+  }
+
+  return {
+    ...(cadastralData ? { cadastralData } : {}),
+    ...(intendedUse ? { intendedUse } : {}),
+    ...(setupHours ? { setupHours } : {}),
+    ...(openingHours ? { openingHours } : {}),
+    ...(handoverHours ? { handoverHours } : {}),
+    securityDepositEur,
+    rcInsuranceRequired,
+    ...(rcInsuranceMinCoverageEur !== undefined ? { rcInsuranceMinCoverageEur } : {}),
+    utilitiesIncluded,
+    ...(cancellationPenaltyPolicy ? { cancellationPenaltyPolicy } : {})
+  };
+}
+
 export interface CreateLandlordSpaceInput {
   title: string;
   description: string;
@@ -123,6 +206,7 @@ export interface CreateLandlordSpaceInput {
   areaSqm: number;
   dailyRateEur: number;
   amenities?: string[];
+  contractDetails?: SpaceContractDetailsInput;
   unavailablePeriods?: Array<{
     startDate: string;
     endDate: string;
@@ -143,6 +227,7 @@ export interface UpdateLandlordSpaceInput {
   areaSqm?: number;
   dailyRateEur?: number;
   amenities?: string[];
+  contractDetails?: SpaceContractDetailsInput;
 }
 
 export interface UnavailablePeriodInputItem {
@@ -206,6 +291,7 @@ function mapToSummaryDto(record: SpaceWithBookedRanges): SpaceSummaryDto {
     areaSqm: space.areaSqm,
     dailyRateEur: space.dailyRateEur,
     amenities: [...(space.amenities ?? [])],
+    contractDetails: buildSpaceContractDetails(space.contractDetails),
     coverPhotoUrl: firstPhoto ? firstPhoto.url : null,
     status: space.status,
     averageRating: space.averageRating,
@@ -451,6 +537,7 @@ export class SpaceService {
       areaSqm: input.areaSqm,
       dailyRateEur: input.dailyRateEur,
       amenities: input.amenities ?? [],
+      contractDetails: buildSpaceContractDetails(input.contractDetails),
       unavailablePeriods: periods
     });
 
@@ -497,6 +584,12 @@ export class SpaceService {
     if (input.areaSqm !== undefined) space.areaSqm = input.areaSqm;
     if (input.dailyRateEur !== undefined) space.dailyRateEur = input.dailyRateEur;
     if (input.amenities !== undefined) space.amenities = input.amenities;
+    if (input.contractDetails !== undefined) {
+      space.contractDetails = buildSpaceContractDetails(
+        input.contractDetails,
+        space.contractDetails
+      );
+    }
 
     // Se l'annuncio era stato rifiutato, la modifica lo rimette automaticamente in coda per nuova validazione
     const wasRejected = space.status === SpaceStatus.REJECTED;

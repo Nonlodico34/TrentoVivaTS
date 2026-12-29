@@ -67,6 +67,7 @@ export const useBookingsStore = defineStore("bookings", () => {
     spaceId: string;
     startDate: string;
     endDate: string;
+    transienceReason?: string;
   }): Promise<BookingDetail> {
     loading.value = true;
     errorMessage.value = null;

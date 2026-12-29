@@ -11,6 +11,33 @@ const geoPointSchema = z.object({
     ])
 });
 
+export const spaceContractDetailsSchema = z
+  .object({
+    cadastralData: z.string().trim().max(200).optional(),
+    intendedUse: z.string().trim().max(150).optional(),
+    setupHours: z.string().trim().max(120).optional(),
+    openingHours: z.string().trim().max(120).optional(),
+    handoverHours: z.string().trim().max(120).optional(),
+    securityDepositEur: z.number().finite().min(0).max(100000).optional(),
+    rcInsuranceRequired: z.boolean().optional(),
+    rcInsuranceMinCoverageEur: z.number().finite().min(0).max(10000000).optional(),
+    utilitiesIncluded: z.boolean().optional(),
+    cancellationPenaltyPolicy: z.string().trim().max(500).optional()
+  })
+  .superRefine((v, ctx) => {
+    if (
+      v.rcInsuranceRequired === false &&
+      v.rcInsuranceMinCoverageEur !== undefined &&
+      v.rcInsuranceMinCoverageEur > 0
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["rcInsuranceMinCoverageEur"],
+        message: "Il massimale RC va indicato solo quando la polizza RC è richiesta"
+      });
+    }
+  });
+
 export const unavailablePeriodItemSchema = z
   .object({
     startDate: z.string().regex(isoDateRegex, "Data inizio non valida (YYYY-MM-DD)"),
@@ -32,6 +59,7 @@ export const createLandlordSpaceSchema = z.object({
   areaSqm: z.number().finite().min(5, "La superficie minima è 5 mq"),
   dailyRateEur: z.number().finite().min(1, "La tariffa giornaliera minima è 1 EUR"),
   amenities: z.array(z.string().trim().min(1).max(80)).max(25).optional(),
+  contractDetails: spaceContractDetailsSchema.optional(),
   unavailablePeriods: z.array(unavailablePeriodItemSchema).max(50).optional()
 });
 
@@ -44,7 +72,8 @@ export const updateLandlordSpaceSchema = z.object({
   location: geoPointSchema.optional(),
   areaSqm: z.number().finite().min(5).optional(),
   dailyRateEur: z.number().finite().min(1).optional(),
-  amenities: z.array(z.string().trim().min(1).max(80)).max(25).optional()
+  amenities: z.array(z.string().trim().min(1).max(80)).max(25).optional(),
+  contractDetails: spaceContractDetailsSchema.optional()
 });
 
 export const setUnavailablePeriodsSchema = z.object({

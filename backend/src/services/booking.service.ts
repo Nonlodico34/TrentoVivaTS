@@ -62,6 +62,7 @@ export interface BookingDetailDto {
     paidAt?: string;
   };
   status: BookingStatus;
+  transienceReason?: string;
   cancellationReason?: string;
   cancelledAt?: string;
   annualThresholdWarning?: AnnualThresholdWarningDto;
@@ -88,6 +89,7 @@ export interface CreateBookingInput {
   spaceId: string;
   startDate: string;
   endDate: string;
+  transienceReason?: string;
 }
 
 function roundEur(value: number): number {
@@ -246,6 +248,7 @@ function mapBookingToDto(
       ...(booking.payment.paidAt ? { paidAt: booking.payment.paidAt.toISOString() } : {})
     },
     status: booking.status,
+    ...(booking.transienceReason ? { transienceReason: booking.transienceReason } : {}),
     ...(booking.cancellationReason ? { cancellationReason: booking.cancellationReason } : {}),
     ...(booking.cancelledAt ? { cancelledAt: booking.cancelledAt.toISOString() } : {}),
     ...(annualThresholdWarning ? { annualThresholdWarning } : {}),
@@ -357,6 +360,7 @@ export class BookingService {
           }
 
           const fees = calculateSplitFees(lockedSpace.dailyRateEur, durationDays);
+          const cleanedTransienceReason = input.transienceReason?.trim();
 
           const booking = await this.bookingRepository.createBooking(
             {
@@ -377,7 +381,8 @@ export class BookingService {
                 status: PaymentStatus.PENDING,
                 provider: "SIMULATED_PCI_GATEWAY"
               },
-              status: BookingStatus.PENDING_SIGNATURE
+              status: BookingStatus.PENDING_SIGNATURE,
+              ...(cleanedTransienceReason ? { transienceReason: cleanedTransienceReason } : {})
             },
             session
           );

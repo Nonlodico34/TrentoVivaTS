@@ -65,7 +65,12 @@ export const createBookingBodySchema = z
       .trim()
       .refine((v) => parseStrictUtcDate(v) !== null, {
         message: "endDate deve essere una data valida YYYY-MM-DD"
-      })
+      }),
+    transienceReason: z
+      .string()
+      .trim()
+      .max(500, "Il motivo di transitorietà non può superare 500 caratteri")
+      .optional()
   })
   .superRefine((data, ctx) => {
     const start = parseStrictUtcDate(data.startDate);

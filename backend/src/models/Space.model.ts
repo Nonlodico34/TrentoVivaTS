@@ -25,6 +25,19 @@ export interface IGeoPoint {
   coordinates: [number, number]; // [longitude, latitude]
 }
 
+export interface ISpaceContractDetails {
+  cadastralData?: string;
+  intendedUse?: string;
+  setupHours?: string;
+  openingHours?: string;
+  handoverHours?: string;
+  securityDepositEur: number;
+  rcInsuranceRequired: boolean;
+  rcInsuranceMinCoverageEur?: number;
+  utilitiesIncluded: boolean;
+  cancellationPenaltyPolicy?: string;
+}
+
 export interface ISpace extends Document {
   _id: Types.ObjectId;
   landlordId: Types.ObjectId;
@@ -37,6 +50,7 @@ export interface ISpace extends Document {
   areaSqm: number;
   dailyRateEur: number;
   amenities: string[];
+  contractDetails: ISpaceContractDetails;
   media: ISpaceMedia[];
   status: SpaceStatus;
   rejectionReason?: string;
@@ -66,6 +80,22 @@ const spaceMediaSchema = new Schema<ISpaceMedia>(
     caption: { type: String, trim: true, maxlength: 140 }
   },
   { _id: true }
+);
+
+const spaceContractDetailsSchema = new Schema<ISpaceContractDetails>(
+  {
+    cadastralData: { type: String, trim: true, maxlength: 200 },
+    intendedUse: { type: String, trim: true, maxlength: 150 },
+    setupHours: { type: String, trim: true, maxlength: 120 },
+    openingHours: { type: String, trim: true, maxlength: 120 },
+    handoverHours: { type: String, trim: true, maxlength: 120 },
+    securityDepositEur: { type: Number, required: true, default: 0, min: 0, max: 100000 },
+    rcInsuranceRequired: { type: Boolean, required: true, default: false },
+    rcInsuranceMinCoverageEur: { type: Number, min: 0, max: 10000000 },
+    utilitiesIncluded: { type: Boolean, required: true, default: true },
+    cancellationPenaltyPolicy: { type: String, trim: true, maxlength: 500 }
+  },
+  { _id: false }
 );
 
 const unavailablePeriodSchema = new Schema<IUnavailablePeriod>(
@@ -138,6 +168,15 @@ const spaceSchema = new Schema<ISpace>(
     amenities: {
       type: [String],
       default: []
+    },
+    contractDetails: {
+      type: spaceContractDetailsSchema,
+      required: true,
+      default: () => ({
+        securityDepositEur: 0,
+        rcInsuranceRequired: false,
+        utilitiesIncluded: true
+      })
     },
     media: {
       type: [spaceMediaSchema],

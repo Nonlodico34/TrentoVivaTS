@@ -13,9 +13,26 @@ export interface ContractTemplateData {
   creatorName: string;
   creatorOrganization?: string;
   creatorFiscalCode?: string;
+  creatorVatNumber?: string;
+  creatorAddress?: string;
+  creatorCountry?: string;
   landlordName: string;
   landlordOrganization?: string;
   landlordFiscalCode?: string;
+  landlordVatNumber?: string;
+  landlordAddress?: string;
+  landlordCountry?: string;
+  transienceReason?: string;
+  spaceCadastralData?: string;
+  spaceIntendedUse?: string;
+  spaceSetupHours?: string;
+  spaceOpeningHours?: string;
+  spaceHandoverHours?: string;
+  spaceSecurityDepositEur?: number;
+  spaceRcInsuranceRequired?: boolean;
+  spaceRcInsuranceMinCoverageEur?: number;
+  spaceUtilitiesIncluded?: boolean;
+  spaceCancellationPenaltyPolicy?: string;
   startDate: string;
   endDate: string;
   durationDays: number;
@@ -229,9 +246,32 @@ export function computeContractIntegrityHash(data: ContractTemplateData): string
     creatorName: data.creatorName,
     creatorOrganization: data.creatorOrganization ?? null,
     creatorFiscalCode: data.creatorFiscalCode ?? null,
+    creatorVatNumber: data.creatorVatNumber ?? null,
+    creatorAddress: data.creatorAddress ?? null,
+    creatorCountry: data.creatorCountry ?? null,
     landlordName: data.landlordName,
     landlordOrganization: data.landlordOrganization ?? null,
     landlordFiscalCode: data.landlordFiscalCode ?? null,
+    landlordVatNumber: data.landlordVatNumber ?? null,
+    landlordAddress: data.landlordAddress ?? null,
+    landlordCountry: data.landlordCountry ?? null,
+    transienceReason: data.transienceReason ?? null,
+    spaceCadastralData: data.spaceCadastralData ?? null,
+    spaceIntendedUse: data.spaceIntendedUse ?? null,
+    spaceSetupHours: data.spaceSetupHours ?? null,
+    spaceOpeningHours: data.spaceOpeningHours ?? null,
+    spaceHandoverHours: data.spaceHandoverHours ?? null,
+    spaceSecurityDepositEur:
+      data.spaceSecurityDepositEur !== undefined
+        ? Number(data.spaceSecurityDepositEur.toFixed(2))
+        : null,
+    spaceRcInsuranceRequired: data.spaceRcInsuranceRequired ?? null,
+    spaceRcInsuranceMinCoverageEur:
+      data.spaceRcInsuranceMinCoverageEur !== undefined
+        ? Number(data.spaceRcInsuranceMinCoverageEur.toFixed(2))
+        : null,
+    spaceUtilitiesIncluded: data.spaceUtilitiesIncluded ?? null,
+    spaceCancellationPenaltyPolicy: data.spaceCancellationPenaltyPolicy ?? null,
     startDate: data.startDate,
     endDate: data.endDate,
     durationDays: data.durationDays,
@@ -1046,20 +1086,31 @@ export class DocumentRendererService {
           <p><strong>${escapeHtml(data.landlordName)}</strong></p>
           ${data.landlordOrganization ? `<p>Organizzazione: ${escapeHtml(data.landlordOrganization)}</p>` : ""}
           <p>CF / P.IVA: ${escapeHtml(formatFiscalCode(data.landlordFiscalCode))}</p>
+          ${data.landlordVatNumber && data.landlordVatNumber !== data.landlordFiscalCode ? `<p>Partita IVA: ${escapeHtml(data.landlordVatNumber)}</p>` : ""}
+          ${data.landlordAddress ? `<p>Residenza / Sede legale: ${escapeHtml(data.landlordAddress)}${data.landlordCountry ? ` (${escapeHtml(data.landlordCountry)})` : ""}</p>` : ""}
         </div>
         <div class="card">
           <p style="font-size:11px;font-weight:700;color:var(--tv-primary);text-transform:uppercase;">Conduttore (Creatore Temporaneo)</p>
           <p><strong>${escapeHtml(data.creatorName)}</strong></p>
           ${data.creatorOrganization ? `<p>Organizzazione: ${escapeHtml(data.creatorOrganization)}</p>` : ""}
           <p>CF / P.IVA: ${escapeHtml(formatFiscalCode(data.creatorFiscalCode))}</p>
+          ${data.creatorVatNumber && data.creatorVatNumber !== data.creatorFiscalCode ? `<p>Partita IVA: ${escapeHtml(data.creatorVatNumber)}</p>` : ""}
+          ${data.creatorAddress ? `<p>Residenza / Sede legale: ${escapeHtml(data.creatorAddress)}${data.creatorCountry ? ` (${escapeHtml(data.creatorCountry)})` : ""}</p>` : ""}
         </div>
       </div>
 
       <h2>2. Oggetto e Durata (1–30 Giorni)</h2>
       <div class="card">
         <p><strong>Locale Commerciale / Spazio:</strong> ${escapeHtml(data.spaceTitle)} — ${escapeHtml(data.spaceAddress)} (${escapeHtml(data.spaceDistrict)}, Trento)</p>
+        ${data.spaceCadastralData ? `<p><strong>Estremi catastali:</strong> ${escapeHtml(data.spaceCadastralData)}</p>` : ""}
         <p><strong>Periodo di Validità:</strong> dal ${escapeHtml(formatDateIt(data.startDate))} al ${escapeHtml(formatDateIt(data.endDate))} (${data.durationDays} giorni inclusi)</p>
-        <p><strong>Destinazione:</strong> utilizzo commerciale temporaneo / pop-up store / esposizione transitoria senza sublocazione.</p>
+        <p><strong>Destinazione d'uso:</strong> ${escapeHtml(data.spaceIntendedUse || "utilizzo commerciale temporaneo / pop-up store / esposizione transitoria senza sublocazione")}.</p>
+        ${data.transienceReason ? `<p><strong>Esigenza di transitorietà (L. 392/1978):</strong> ${escapeHtml(data.transienceReason)}</p>` : ""}
+        ${(data.spaceSetupHours || data.spaceOpeningHours || data.spaceHandoverHours) ? `<p><strong>Orari operativi:</strong> ${[
+          data.spaceSetupHours ? `Allestimento: ${escapeHtml(data.spaceSetupHours)}` : "",
+          data.spaceOpeningHours ? `Apertura al pubblico: ${escapeHtml(data.spaceOpeningHours)}` : "",
+          data.spaceHandoverHours ? `Riconsegna chiavi: ${escapeHtml(data.spaceHandoverHours)}` : ""
+        ].filter(Boolean).join(" • ")}</p>` : ""}
       </div>
 
       <h2>3. Corrispettivo Economico e Split-Fee Piattaforma Trento Viva</h2>
@@ -1075,14 +1126,21 @@ export class DocumentRendererService {
           <tr class="row-success"><td>Netto stimato spettante al Proprietario</td><td>${escapeHtml(formatEur(data.netPayoutToLandlordEur))}</td></tr>
         </tbody>
       </table>
+      <div class="card" style="margin-top:10px;">
+        <p><strong>Deposito cauzionale:</strong> ${data.spaceSecurityDepositEur && data.spaceSecurityDepositEur > 0 ? `${escapeHtml(formatEur(data.spaceSecurityDepositEur))} (regolato direttamente tra le parti alla consegna chiavi)` : "Non previsto (EUR 0,00)"}</p>
+        <p><strong>Utenze e spese accessorie:</strong> ${data.spaceUtilitiesIncluded === false ? "Escluse dal canone (a carico del Conduttore secondo consumi o accordi scritti)" : "Incluse nel canone di locazione temporanea"}</p>
+        <p><strong>Polizza RC responsabilità civile:</strong> ${data.spaceRcInsuranceRequired ? `Obbligatoria a carico del Conduttore${data.spaceRcInsuranceMinCoverageEur && data.spaceRcInsuranceMinCoverageEur > 0 ? ` (massimale minimo: ${escapeHtml(formatEur(data.spaceRcInsuranceMinCoverageEur))})` : ""}` : "Non obbligatoria (consigliata per attività aperte al pubblico)"}</p>
+        ${data.spaceCancellationPenaltyPolicy ? `<p><strong>Penali di cancellazione:</strong> ${escapeHtml(data.spaceCancellationPenaltyPolicy)}</p>` : ""}
+      </div>
 
       <h2>4. Clausole Generali e Condizioni</h2>
       <div class="clauses">
-        <p><strong>4.1 Natura transitoria e durata (L. 392/1978):</strong> la presente locazione ha natura strettamente transitoria e commerciale per il periodo indicato in epigrafe, non superiore a 30 giorni. Ai sensi degli artt. 27, 28, 35 e 41 della L. 392/1978 sono espressamente esclusi il rinnovo tacito nonché eventuali diritti di prelazione o riscatto.</p>
+        <p><strong>4.1 Natura transitoria e durata (L. 392/1978):</strong> la presente locazione ha natura strettamente transitoria e commerciale per il periodo indicato in epigrafe, non superiore a 30 giorni.${data.transienceReason ? ` Esigenza transitoria dichiarata dal Conduttore: "${escapeHtml(data.transienceReason)}".` : ""} Ai sensi degli artt. 27, 28, 35 e 41 della L. 392/1978 sono espressamente esclusi il rinnovo tacito nonché eventuali diritti di prelazione o riscatto.</p>
         <p><strong>4.2 Registrazione fiscale (DPR 131/1986):</strong> le scritture private non autenticate di durata complessiva non superiore a 30 giorni nell'anno solare tra le medesime parti sono soggette a registrazione solo in caso d'uso (Tariffa, Parte II, art. 2-bis). In caso di superamento di tale soglia cumulativa annua, gli obblighi di registrazione restano a carico delle parti nei termini di legge.</p>
         <p><strong>4.3 Adempimenti amministrativi (Comune di Trento):</strong> gli oneri abilitativi connessi all'esercizio dell'attività temporanea (incluse eventuale SCIA SUAP e, per il settore alimentare, notifica sanitaria APSS) restano ad esclusivo carico del Conduttore.</p>
         <p><strong>4.4 Attestazione energetica (APE):</strong> in ragione della durata complessiva non superiore a 30 giorni, la presente locazione è esonerata dagli obblighi di consegna e allegazione dell'Attestato di Prestazione Energetica (art. 6 D.Lgs. 192/2005).</p>
-        <p><strong>4.5 Clausola di Simulazione Prototipale (RF-05):</strong> il presente documento è generato automaticamente da Trento Viva in modalità dimostrativa. L'accettazione abilita il pagamento digitale simulato; la prenotazione diviene confermata esclusivamente al buon esito della transazione.</p>
+        <p><strong>4.5 Sublocazione, cauzione, polizza RC, custodia e riconsegna:</strong> è vietata la sublocazione senza consenso scritto del Locatore. ${data.spaceSecurityDepositEur && data.spaceSecurityDepositEur > 0 ? `Il deposito cauzionale di ${escapeHtml(formatEur(data.spaceSecurityDepositEur))} garantisce eventuali danni eccedenti la normale usura ed è restituito al verbale di riconsegna.` : "Il Conduttore risponde dei danni eccedenti la normale usura."} ${data.spaceRcInsuranceRequired ? `È richiesta idonea polizza RC attiva per l'intera durata${data.spaceRcInsuranceMinCoverageEur && data.spaceRcInsuranceMinCoverageEur > 0 ? ` (massimale minimo ${escapeHtml(formatEur(data.spaceRcInsuranceMinCoverageEur))})` : ""}.` : ""}${data.spaceCancellationPenaltyPolicy ? ` Condizioni di cancellazione: ${escapeHtml(data.spaceCancellationPenaltyPolicy)}.` : ""}</p>
+        <p><strong>4.6 Clausola di Simulazione Prototipale (RF-05):</strong> il presente documento è generato automaticamente da Trento Viva in modalità dimostrativa. L'accettazione abilita il pagamento digitale simulato; la prenotazione diviene confermata esclusivamente al buon esito della transazione.</p>
       </div>
 
       <div class="callout">
@@ -1135,6 +1193,17 @@ export class DocumentRendererService {
                 ? [{ label: "Organizzazione", value: data.landlordOrganization }]
                 : []),
               { label: "CF / P.IVA", value: formatFiscalCode(data.landlordFiscalCode) },
+              ...(data.landlordVatNumber && data.landlordVatNumber !== data.landlordFiscalCode
+                ? [{ label: "Partita IVA", value: data.landlordVatNumber }]
+                : []),
+              ...(data.landlordAddress
+                ? [
+                    {
+                      label: "Residenza / Sede",
+                      value: `${data.landlordAddress}${data.landlordCountry ? ` (${data.landlordCountry})` : ""}`
+                    }
+                  ]
+                : []),
               { label: "Qualifica", value: "Proprietario del locale" }
             ]
           },
@@ -1146,27 +1215,62 @@ export class DocumentRendererService {
                 ? [{ label: "Organizzazione", value: data.creatorOrganization }]
                 : []),
               { label: "CF / P.IVA", value: formatFiscalCode(data.creatorFiscalCode) },
+              ...(data.creatorVatNumber && data.creatorVatNumber !== data.creatorFiscalCode
+                ? [{ label: "Partita IVA", value: data.creatorVatNumber }]
+                : []),
+              ...(data.creatorAddress
+                ? [
+                    {
+                      label: "Residenza / Sede",
+                      value: `${data.creatorAddress}${data.creatorCountry ? ` (${data.creatorCountry})` : ""}`
+                    }
+                  ]
+                : []),
               { label: "Qualifica", value: "Conduttore temporaneo" }
             ]
           }
         );
-        y += 18;
+        y += 16;
 
+        y = ensureSpace(doc, y, 160, contTitle, data.contractNumber);
         y = drawSectionHeading(doc, y, "2", "Oggetto della Locazione e Durata");
         y = drawDetailCard(doc, y, [
           { label: "Locale / Spazio", value: data.spaceTitle },
           { label: "Indirizzo", value: `${data.spaceAddress} (${data.spaceDistrict}, Trento)` },
+          ...(data.spaceCadastralData
+            ? [{ label: "Estremi catastali", value: data.spaceCadastralData }]
+            : []),
           {
             label: "Periodo di validità",
             value: `Dal ${formatDateIt(data.startDate)} al ${formatDateIt(data.endDate)} (${data.durationDays} ${data.durationDays === 1 ? "giorno incluso" : "giorni inclusi"})`
           },
           {
             label: "Destinazione d'uso",
-            value: "Attività commerciale temporanea / pop-up store / esposizione transitoria"
-          }
+            value:
+              data.spaceIntendedUse ||
+              "Attività commerciale temporanea / pop-up store / esposizione transitoria"
+          },
+          ...(data.transienceReason
+            ? [{ label: "Transitorietà (L. 392/78)", value: data.transienceReason }]
+            : []),
+          ...(data.spaceSetupHours || data.spaceOpeningHours || data.spaceHandoverHours
+            ? [
+                {
+                  label: "Orari operativi",
+                  value: [
+                    data.spaceSetupHours ? `Allestimento: ${data.spaceSetupHours}` : "",
+                    data.spaceOpeningHours ? `Apertura: ${data.spaceOpeningHours}` : "",
+                    data.spaceHandoverHours ? `Riconsegna: ${data.spaceHandoverHours}` : ""
+                  ]
+                    .filter(Boolean)
+                    .join("  |  ")
+                }
+              ]
+            : [])
         ]);
-        y += 18;
+        y += 16;
 
+        y = ensureSpace(doc, y, 220, contTitle, data.contractNumber);
         y = drawSectionHeading(doc, y, "3", "Corrispettivo Economico e Split-Fee Trento Viva");
         y = drawMoneyTable(doc, y, "Voce economica", "Importo", [
           {
@@ -1197,6 +1301,7 @@ export class DocumentRendererService {
         ]);
         y += 16;
 
+        y = ensureSpace(doc, y, 90, contTitle, data.contractNumber);
         drawCalloutBox(doc, y, {
           title: "Nota sulla validità del documento",
           body:
@@ -1217,7 +1322,7 @@ export class DocumentRendererService {
           doc,
           y,
           "4.1 Natura transitoria e durata (L. 392/1978)",
-          "La presente locazione ha natura strettamente transitoria e commerciale per il periodo indicato in epigrafe, non superiore a 30 giorni. Ai sensi degli artt. 27, 28, 35 e 41 della L. 392/1978 sono espressamente esclusi il rinnovo tacito nonché eventuali diritti di prelazione o riscatto.",
+          `La presente locazione ha natura strettamente transitoria e commerciale per il periodo indicato in epigrafe, non superiore a 30 giorni.${data.transienceReason ? ` Esigenza transitoria dichiarata dal Conduttore: "${data.transienceReason}".` : ""} Ai sensi degli artt. 27, 28, 35 e 41 della L. 392/1978 sono espressamente esclusi il rinnovo tacito nonché eventuali diritti di prelazione o riscatto.`,
           contTitle,
           data.contractNumber
         );
@@ -1252,8 +1357,17 @@ export class DocumentRendererService {
         y = drawClauseBlock(
           doc,
           y,
-          "4.5 Sublocazione, custodia e riconsegna",
-          "È vietata la sublocazione o la cessione del contratto senza preventivo consenso scritto del Locatore. Il Conduttore custodisce l'immobile con ordinaria diligenza, risponde dei danni eccedenti la normale usura e restituisce chiavi e locali liberi da persone e cose al termine del periodo pattuito.",
+          "4.5 Sublocazione, cauzione, polizza RC, utenze e riconsegna",
+          [
+            "È vietata la sublocazione o la cessione del contratto senza preventivo consenso scritto del Locatore.",
+            `Deposito cauzionale: ${data.spaceSecurityDepositEur && data.spaceSecurityDepositEur > 0 ? `${formatEur(data.spaceSecurityDepositEur)} (regolato direttamente tra le parti alla consegna chiavi e restituito salvo danni eccedenti la normale usura)` : "non previsto (EUR 0,00)"}.`,
+            `Utenze e spese accessorie: ${data.spaceUtilitiesIncluded === false ? "escluse dal canone e a carico del Conduttore secondo consumi o accordi scritti" : "incluse nel canone"}.`,
+            `Polizza RC: ${data.spaceRcInsuranceRequired ? `obbligatoria a carico del Conduttore per l'intera durata${data.spaceRcInsuranceMinCoverageEur && data.spaceRcInsuranceMinCoverageEur > 0 ? ` (massimale minimo ${formatEur(data.spaceRcInsuranceMinCoverageEur)})` : ""}` : "non obbligatoria (raccomandata per attività aperte al pubblico)"}.`,
+            ...(data.spaceCancellationPenaltyPolicy
+              ? [`Penali di cancellazione: ${data.spaceCancellationPenaltyPolicy}.`]
+              : []),
+            "Il Conduttore custodisce l'immobile con ordinaria diligenza e restituisce chiavi e locali liberi da persone e cose al termine del periodo pattuito."
+          ].join(" "),
           contTitle,
           data.contractNumber
         );

@@ -103,6 +103,7 @@ export interface SpaceSummary {
   areaSqm: number;
   dailyRateEur: number;
   amenities: string[];
+  contractDetails: SpaceContractDetails;
   coverPhotoUrl: string | null;
   status: SpaceStatus;
   averageRating: number;
@@ -136,6 +137,32 @@ export interface AdminSpaceDetail extends LandlordSpaceDetail {
   validatedAt?: string;
 }
 
+export interface SpaceContractDetails {
+  cadastralData?: string;
+  intendedUse?: string;
+  setupHours?: string;
+  openingHours?: string;
+  handoverHours?: string;
+  securityDepositEur: number;
+  rcInsuranceRequired: boolean;
+  rcInsuranceMinCoverageEur?: number;
+  utilitiesIncluded: boolean;
+  cancellationPenaltyPolicy?: string;
+}
+
+export interface SpaceContractDetailsInput {
+  cadastralData?: string;
+  intendedUse?: string;
+  setupHours?: string;
+  openingHours?: string;
+  handoverHours?: string;
+  securityDepositEur?: number;
+  rcInsuranceRequired?: boolean;
+  rcInsuranceMinCoverageEur?: number;
+  utilitiesIncluded?: boolean;
+  cancellationPenaltyPolicy?: string;
+}
+
 export interface CreateLandlordSpacePayload {
   title: string;
   description: string;
@@ -146,6 +173,7 @@ export interface CreateLandlordSpacePayload {
   areaSqm: number;
   dailyRateEur: number;
   amenities?: string[];
+  contractDetails?: SpaceContractDetailsInput;
   unavailablePeriods?: Array<{
     startDate: string;
     endDate: string;
@@ -163,6 +191,7 @@ export interface UpdateLandlordSpacePayload {
   areaSqm?: number;
   dailyRateEur?: number;
   amenities?: string[];
+  contractDetails?: SpaceContractDetailsInput;
 }
 
 export interface GeocodeAddressResponse {
@@ -368,6 +397,7 @@ export interface BookingDetail {
   status: BookingStatus;
   fees: BookingFeesBreakdown;
   payment: BookingPaymentSummary;
+  transienceReason?: string;
   cancellationReason?: string;
   cancelledAt?: string;
   annualThresholdWarning?: AnnualThresholdWarning;

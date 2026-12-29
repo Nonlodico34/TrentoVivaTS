@@ -28,6 +28,7 @@ export interface IBooking extends Document {
   fees: IFeeBreakdown;
   payment: IPaymentRecord;
   status: BookingStatus;
+  transienceReason?: string;
   cancellationReason?: string;
   cancelledAt?: Date;
   createdAt: Date;
@@ -105,6 +106,11 @@ const bookingSchema = new Schema<IBooking>(
       enum: Object.values(BookingStatus),
       required: true,
       default: BookingStatus.PENDING_PAYMENT
+    },
+    transienceReason: {
+      type: String,
+      trim: true,
+      maxlength: 500
     },
     cancellationReason: {
       type: String,

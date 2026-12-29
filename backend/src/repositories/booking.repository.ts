@@ -12,6 +12,7 @@ export interface CreateBookingRecordInput {
   fees: IFeeBreakdown;
   payment: IPaymentRecord;
   status: BookingStatus;
+  transienceReason?: string;
 }
 
 export const CUMULATIVE_THRESHOLD_STATUSES: readonly BookingStatus[] = [

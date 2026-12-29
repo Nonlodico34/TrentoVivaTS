@@ -60,6 +60,7 @@ const endDate = ref<string>(
     ? route.query.endDate
     : formatFutureDate(9)
 );
+const transienceReason = ref<string>("");
 const simulatedOutcome = ref<"PAID" | "FAILED" | "TIMEOUT">("PAID");
 const simulationPanelOpen = ref<boolean>(false);
 const rejectionPanelOpen = ref<boolean>(false);
@@ -227,6 +228,7 @@ async function initCheckout(): Promise<void> {
       const { booking } = await bookingsStore.fetchBookingAndContract(existingBookingId);
       startDate.value = booking.startDate;
       endDate.value = booking.endDate;
+      transienceReason.value = booking.transienceReason ?? "";
 
       const returnedSessionId =
         typeof route.query.stripe_session_id === "string"
@@ -284,10 +286,12 @@ async function handleCreateBookingRequest(): Promise<void> {
   }
 
   try {
+    const trimmedReason = transienceReason.value.trim();
     const created = await bookingsStore.createFlashBooking({
       spaceId: space.value.id,
       startDate: startDate.value,
-      endDate: endDate.value
+      endDate: endDate.value,
+      ...(trimmedReason ? { transienceReason: trimmedReason } : {})
     });
     await bookingsStore.fetchBookingAndContract(created.id);
     await router.replace({
@@ -495,6 +499,25 @@ watch(
                 <div class="small text-secondary">Durata</div>
                 <div class="fw-bold text-primary">{{ calculatedDurationDays }} gg</div>
               </div>
+            </div>
+          </div>
+
+          <div class="mt-3">
+            <label for="checkout-transience-reason" class="form-label small fw-semibold mb-1">
+              Motivo specifico di transitorietà (L. 392/1978, opzionale)
+            </label>
+            <input
+              id="checkout-transience-reason"
+              v-model="transienceReason"
+              type="text"
+              maxlength="500"
+              class="form-control"
+              placeholder="Es. Pop-up store natalizio e presentazione nuova collezione"
+              :disabled="Boolean(bookingsStore.activeBooking)"
+              data-testid="transience-reason-input"
+            />
+            <div class="form-text small">
+              Se indicato, verrà inserito nella clausola 4.1 e nell'oggetto del contratto.
             </div>
           </div>
 

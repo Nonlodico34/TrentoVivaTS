@@ -1,6 +1,6 @@
 import { FilterQuery, Types } from "mongoose";
 import { BookingStatus, SpaceStatus } from "../constants/statuses";
-import { BookingModel, ISpace, ISpaceMedia, SpaceModel, UserModel } from "../models";
+import { BookingModel, ISpace, ISpaceContractDetails, ISpaceMedia, SpaceModel, UserModel } from "../models";
 
 export interface BookedDateRange {
   startDate: string;
@@ -63,6 +63,7 @@ export interface CreateSpaceRecordInput {
   areaSqm: number;
   dailyRateEur: number;
   amenities: string[];
+  contractDetails?: ISpaceContractDetails;
   unavailablePeriods: Array<{
     startDate: Date;
     endDate: Date;
@@ -400,6 +401,7 @@ export class SpaceRepository {
       areaSqm: input.areaSqm,
       dailyRateEur: input.dailyRateEur,
       amenities: input.amenities,
+      ...(input.contractDetails ? { contractDetails: input.contractDetails } : {}),
       unavailablePeriods: input.unavailablePeriods,
       status: SpaceStatus.PENDING_VALIDATION,
       isDeleted: false

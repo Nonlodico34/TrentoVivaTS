@@ -113,6 +113,17 @@ const description = ref<string>("");
 const selectedAmenities = ref<string[]>(["Wi-Fi Fibra", "Vetrina su strada"]);
 const customAmenity = ref<string>("");
 
+const cadastralData = ref<string>("");
+const intendedUse = ref<string>("");
+const setupHours = ref<string>("");
+const openingHours = ref<string>("");
+const handoverHours = ref<string>("");
+const securityDepositEur = ref<number>(0);
+const utilitiesIncluded = ref<boolean>(true);
+const rcInsuranceRequired = ref<boolean>(false);
+const rcInsuranceMinCoverageEur = ref<number | "">("");
+const cancellationPenaltyPolicy = ref<string>("");
+
 const unavailablePeriods = ref<Array<{ startDate: string; endDate: string; reason: string }>>([]);
 const blockStart = ref<string>("");
 const blockEnd = ref<string>("");
@@ -214,6 +225,20 @@ async function handleSubmit(): Promise<void> {
       areaSqm: Number(areaSqm.value),
       dailyRateEur: Number(dailyRateEur.value),
       amenities: [...selectedAmenities.value],
+      contractDetails: {
+        cadastralData: cadastralData.value.trim(),
+        intendedUse: intendedUse.value.trim(),
+        setupHours: setupHours.value.trim(),
+        openingHours: openingHours.value.trim(),
+        handoverHours: handoverHours.value.trim(),
+        securityDepositEur: Math.max(0, Number(securityDepositEur.value) || 0),
+        utilitiesIncluded: utilitiesIncluded.value,
+        rcInsuranceRequired: rcInsuranceRequired.value,
+        ...(rcInsuranceRequired.value && Number(rcInsuranceMinCoverageEur.value) > 0
+          ? { rcInsuranceMinCoverageEur: Number(rcInsuranceMinCoverageEur.value) }
+          : {}),
+        cancellationPenaltyPolicy: cancellationPenaltyPolicy.value.trim()
+      },
       ...(unavailablePeriods.value.length > 0
         ? {
             unavailablePeriods: unavailablePeriods.value.map((p) => ({
@@ -541,6 +566,140 @@ async function handleSubmit(): Promise<void> {
             @select-file="handleQueueFile"
             @remove-queued="handleRemoveQueued"
           />
+        </div>
+      </section>
+
+      <section class="tv-card p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h2 class="h5 fw-bold mb-1">Dati contrattuali e condizioni operative</h2>
+            <p class="small text-secondary mb-0">
+              Informazioni riportate nel contratto transitorio (opzionali, consigliate per tutelare entrambe le parti).
+            </p>
+          </div>
+        </div>
+        <div class="row g-3">
+          <div class="col-12 col-md-6">
+            <label for="add-cadastral" class="form-label small fw-semibold mb-1">Estremi catastali</label>
+            <input
+              id="add-cadastral"
+              v-model="cadastralData"
+              type="text"
+              maxlength="200"
+              class="form-control"
+              placeholder="Es. C.C. Trento, P.ed. 120/2, Sub. 4"
+            />
+          </div>
+          <div class="col-12 col-md-6">
+            <label for="add-intended-use" class="form-label small fw-semibold mb-1">Destinazione d'uso</label>
+            <input
+              id="add-intended-use"
+              v-model="intendedUse"
+              type="text"
+              maxlength="150"
+              class="form-control"
+              placeholder="Es. C/1 — Negozi e botteghe / esposizione temporanea"
+            />
+          </div>
+          <div class="col-12 col-md-4">
+            <label for="add-setup-hours" class="form-label small fw-semibold mb-1">Orari allestimento</label>
+            <input
+              id="add-setup-hours"
+              v-model="setupHours"
+              type="text"
+              maxlength="120"
+              class="form-control"
+              placeholder="Es. 08:00 - 10:00"
+            />
+          </div>
+          <div class="col-12 col-md-4">
+            <label for="add-opening-hours" class="form-label small fw-semibold mb-1">Orari apertura al pubblico</label>
+            <input
+              id="add-opening-hours"
+              v-model="openingHours"
+              type="text"
+              maxlength="120"
+              class="form-control"
+              placeholder="Es. 10:00 - 19:30"
+            />
+          </div>
+          <div class="col-12 col-md-4">
+            <label for="add-handover-hours" class="form-label small fw-semibold mb-1">Orari riconsegna chiavi</label>
+            <input
+              id="add-handover-hours"
+              v-model="handoverHours"
+              type="text"
+              maxlength="120"
+              class="form-control"
+              placeholder="Es. 19:30 - 21:00"
+            />
+          </div>
+          <div class="col-12 col-md-4">
+            <label for="add-deposit" class="form-label small fw-semibold mb-1">Deposito cauzionale (EUR)</label>
+            <input
+              id="add-deposit"
+              v-model.number="securityDepositEur"
+              type="number"
+              min="0"
+              max="100000"
+              step="10"
+              class="form-control"
+            />
+          </div>
+          <div class="col-12 col-md-4 d-flex align-items-end">
+            <div class="form-check form-switch mb-2">
+              <input
+                id="add-utilities"
+                v-model="utilitiesIncluded"
+                class="form-check-input"
+                type="checkbox"
+              />
+              <label class="form-check-label small fw-semibold" for="add-utilities">
+                Utenze incluse nel canone
+              </label>
+            </div>
+          </div>
+          <div class="col-12 col-md-4 d-flex align-items-end">
+            <div class="form-check form-switch mb-2">
+              <input
+                id="add-rc-required"
+                v-model="rcInsuranceRequired"
+                class="form-check-input"
+                type="checkbox"
+              />
+              <label class="form-check-label small fw-semibold" for="add-rc-required">
+                Polizza RC obbligatoria
+              </label>
+            </div>
+          </div>
+          <div v-if="rcInsuranceRequired" class="col-12 col-md-4">
+            <label for="add-rc-coverage" class="form-label small fw-semibold mb-1">
+              Massimale minimo RC (EUR)
+            </label>
+            <input
+              id="add-rc-coverage"
+              v-model="rcInsuranceMinCoverageEur"
+              type="number"
+              min="0"
+              max="10000000"
+              step="10000"
+              class="form-control"
+              placeholder="Es. 500000"
+            />
+          </div>
+          <div class="col-12" :class="rcInsuranceRequired ? 'col-md-8' : ''">
+            <label for="add-penalty" class="form-label small fw-semibold mb-1">
+              Penali / policy di cancellazione
+            </label>
+            <textarea
+              id="add-penalty"
+              v-model="cancellationPenaltyPolicy"
+              rows="2"
+              maxlength="500"
+              class="form-control"
+              placeholder="Es. Cancellazione gratuita fino a 7 giorni prima; 50% di penale oltre tale termine."
+            ></textarea>
+          </div>
         </div>
       </section>
 
