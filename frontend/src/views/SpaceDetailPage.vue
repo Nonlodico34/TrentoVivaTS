@@ -6,6 +6,7 @@ import StatusBadge from "@/components/common/StatusBadge.vue";
 import UserAvatar from "@/components/common/UserAvatar.vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
+import { useToastStore } from "@/stores/toast.store";
 import type { ReviewItem, SpaceDetail, SpaceReviewsResponse } from "@/types/api.types";
 import { formatDate, formatDateRange } from "@/utils/dateFormatter";
 
@@ -24,7 +25,14 @@ const reviewSort = ref<"recent" | "highest" | "lowest">("recent");
 const replyingReviewId = ref<string | null>(null);
 const replyDraft = ref<string>("");
 const replySubmitting = ref<boolean>(false);
+const toastStore = useToastStore();
 const replyError = ref<string | null>(null);
+
+watch(replyError, (msg) => {
+  if (!msg) return;
+  toastStore.error(msg);
+  replyError.value = null;
+});
 
 const galleryItems = computed(() => {
   if (!space.value) return [];
@@ -556,9 +564,6 @@ watch(
                     minlength="2"
                     maxlength="500"
                   />
-                  <div v-if="replyError" class="alert alert-danger py-1 px-2 small mb-2">
-                    {{ replyError }}
-                  </div>
                   <div class="d-flex justify-content-end gap-2">
                     <button type="button" class="btn btn-sm btn-light border" @click="cancelReply">
                       Annulla

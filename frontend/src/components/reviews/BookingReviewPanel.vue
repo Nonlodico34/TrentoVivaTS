@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
+import { useToastStore } from "@/stores/toast.store";
 import type { BookingDetail, ReviewItem } from "@/types/api.types";
 
 const props = defineProps<{
@@ -18,8 +19,21 @@ const hoverRating = ref<number>(0);
 const comment = ref<string>("");
 const selectedTags = ref<string[]>([]);
 const submitting = ref<boolean>(false);
+const toastStore = useToastStore();
 const errorMessage = ref<string | null>(null);
 const successMessage = ref<string | null>(null);
+
+watch(errorMessage, (msg) => {
+  if (!msg) return;
+  toastStore.error(msg);
+  errorMessage.value = null;
+});
+
+watch(successMessage, (msg) => {
+  if (!msg) return;
+  toastStore.success(msg);
+  successMessage.value = null;
+});
 
 const RATING_LABELS: Record<number, string> = {
   1: "Critico",
@@ -204,13 +218,6 @@ onMounted(() => {
           </div>
         </div>
       </div>
-    </div>
-
-    <div v-if="successMessage" class="alert alert-success py-1 px-2 small mt-2 mb-0">
-      {{ successMessage }}
-    </div>
-    <div v-if="errorMessage" class="alert alert-danger py-1 px-2 small mt-2 mb-0">
-      {{ errorMessage }}
     </div>
 
     <form v-if="isOpen && (!myReview || isEditing)" class="bg-white rounded-3 p-3 mt-2 border shadow-sm" @submit.prevent="handleSubmit">

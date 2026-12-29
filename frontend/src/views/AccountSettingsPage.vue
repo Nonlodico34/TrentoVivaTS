@@ -6,6 +6,7 @@ import UserAvatar from "@/components/common/UserAvatar.vue";
 import { useAuthStore } from "@/stores/auth.store";
 import { isValidAvatarUrl } from "@/utils/avatar";
 import { useExploreStore } from "@/stores/explore.store";
+import { useToastStore } from "@/stores/toast.store";
 import type { UserRole } from "@/types/api.types";
 
 const authStore = useAuthStore();
@@ -37,8 +38,21 @@ const phoneInputRef = ref<HTMLInputElement | null>(null);
 const orgInputRef = ref<HTMLInputElement | null>(null);
 const vatInputRef = ref<HTMLInputElement | null>(null);
 
+const toastStore = useToastStore();
 const successMessage = ref<string | null>(null);
 const validationError = ref<string | null>(null);
+
+watch(successMessage, (msg) => {
+  if (!msg) return;
+  toastStore.success(msg);
+  successMessage.value = null;
+});
+
+watch(validationError, (msg) => {
+  if (!msg) return;
+  toastStore.warning(msg);
+  validationError.value = null;
+});
 const confirmGdprText = ref<string>("");
 
 const hasPhone = computed<boolean>(() => phone.value.trim().length > 0);
@@ -184,17 +198,6 @@ async function handleDeleteGdpr(): Promise<void> {
             Ruoli attivi: <strong class="text-primary">{{ authStore.activeRoles.join(", ") }}</strong>
           </p>
         </div>
-      </div>
-
-      <div v-if="authStore.errorMessage" class="alert alert-danger py-2 px-3 small" role="alert">
-        {{ authStore.errorMessage }}
-      </div>
-      <div v-if="validationError" class="alert alert-warning py-2 px-3 small" role="alert" data-testid="role-validation-alert">
-        <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true" />
-        {{ validationError }}
-      </div>
-      <div v-if="successMessage" class="alert alert-success py-2 px-3 small" role="status">
-        {{ successMessage }}
       </div>
 
       <form class="d-flex flex-column gap-3" @submit.prevent="handleSaveProfile">

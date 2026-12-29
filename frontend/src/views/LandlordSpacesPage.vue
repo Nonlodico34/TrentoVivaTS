@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import ConfirmModal, { type ConfirmModalTone } from "@/components/common/ConfirmModal.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import { resolveApiUrl } from "@/services/httpClient";
 import { useLandlordSpacesStore } from "@/stores/landlordSpaces.store";
+import { useToastStore } from "@/stores/toast.store";
 import type { LandlordSpaceDetail, SpaceStatus } from "@/types/api.types";
 
 type SpaceLifecycleAction = "SUSPEND" | "REACTIVATE" | "DELETE";
@@ -22,7 +23,14 @@ interface PendingActionState {
 const landlordStore = useLandlordSpacesStore();
 
 const selectedStatusFilter = ref<"ALL" | SpaceStatus>("ALL");
+const toastStore = useToastStore();
 const feedbackMessage = ref<string | null>(null);
+
+watch(feedbackMessage, (msg) => {
+  if (!msg) return;
+  toastStore.success(msg);
+  feedbackMessage.value = null;
+});
 const pendingAction = ref<PendingActionState | null>(null);
 
 const filteredSpaces = computed(() => {
@@ -180,13 +188,6 @@ async function executePendingAction(): Promise<void> {
         <span>Rifiutati</span>
         <span class="tv-seg-count">{{ landlordStore.stats.rejected }}</span>
       </button>
-    </div>
-
-    <div v-if="feedbackMessage" class="alert alert-success py-2 px-3 small mb-0" role="status">
-      {{ feedbackMessage }}
-    </div>
-    <div v-if="landlordStore.errorMessage" class="alert alert-danger py-2 px-3 small mb-0" role="alert">
-      {{ landlordStore.errorMessage }}
     </div>
 
     <div v-if="landlordStore.loading" class="tv-card p-5 text-center text-secondary">

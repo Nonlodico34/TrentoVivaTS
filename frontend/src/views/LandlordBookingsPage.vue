@@ -1,12 +1,20 @@
 <script setup lang="ts">
 import { formatDateRange } from "@/utils/dateFormatter";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import BookingReviewPanel from "@/components/reviews/BookingReviewPanel.vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
 import { useBookingsStore } from "@/stores/bookings.store";
+import { useToastStore } from "@/stores/toast.store";
 
 const bookingsStore = useBookingsStore();
+const toastStore = useToastStore();
 const downloadError = ref<string | null>(null);
+
+watch(downloadError, (msg) => {
+  if (!msg) return;
+  toastStore.error(msg);
+  downloadError.value = null;
+});
 
 onMounted(() => {
   void bookingsStore.fetchLandlordBookings();
@@ -51,10 +59,6 @@ async function handleDownloadTaxReceipt730(bookingId: string): Promise<void> {
         <div class="fs-4 fw-bold text-success">€{{ confirmedNetTotalEur.toFixed(2) }}</div>
       </div>
     </header>
-
-    <div v-if="downloadError" class="alert alert-danger" role="alert">
-      {{ downloadError }}
-    </div>
 
     <div v-if="bookingsStore.loading" class="tv-card p-5 text-center text-secondary">
       <div class="spinner-border text-primary mb-2" role="status" />

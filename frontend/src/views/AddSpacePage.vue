@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { formatDate } from "@/utils/dateFormatter";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { RouterLink, useRouter } from "vue-router";
 import MediaDropzone, { type QueuedMediaFile } from "@/components/landlord/MediaDropzone.vue";
 import { useLandlordSpacesStore } from "@/stores/landlordSpaces.store";
+import { useToastStore } from "@/stores/toast.store";
 import type { SpaceMediaKind } from "@/types/api.types";
 
 const landlordStore = useLandlordSpacesStore();
@@ -55,7 +56,14 @@ const blockEnd = ref<string>("");
 const blockReason = ref<string>("");
 
 const queuedMedia = ref<QueuedMediaFile[]>([]);
+const toastStore = useToastStore();
 const formError = ref<string | null>(null);
+
+watch(formError, (msg) => {
+  if (!msg) return;
+  toastStore.error(msg);
+  formError.value = null;
+});
 const uploadProgressText = ref<string | null>(null);
 
 const queuedPhotos = computed(() => queuedMedia.value.filter((q) => q.kind === "PHOTO"));
@@ -194,9 +202,6 @@ async function handleSubmit(): Promise<void> {
       </RouterLink>
     </header>
 
-    <div v-if="formError" class="alert alert-danger py-2 px-3 small mb-0" role="alert">
-      {{ formError }}
-    </div>
     <div v-if="uploadProgressText" class="alert alert-info py-2 px-3 small mb-0" role="status">
       {{ uploadProgressText }}
     </div>

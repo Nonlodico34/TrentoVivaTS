@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { formatDate } from "@/utils/dateFormatter";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import MediaDropzone from "@/components/landlord/MediaDropzone.vue";
 import { useLandlordSpacesStore } from "@/stores/landlordSpaces.store";
+import { useToastStore } from "@/stores/toast.store";
 import type { SpaceMediaKind, SpaceStatus } from "@/types/api.types";
 
 const route = useRoute();
@@ -54,8 +55,21 @@ const newBlockStart = ref<string>("");
 const newBlockEnd = ref<string>("");
 const newBlockReason = ref<string>("");
 
+const toastStore = useToastStore();
 const feedbackMessage = ref<string | null>(null);
 const localError = ref<string | null>(null);
+
+watch(feedbackMessage, (msg) => {
+  if (!msg) return;
+  toastStore.success(msg);
+  feedbackMessage.value = null;
+});
+
+watch(localError, (msg) => {
+  if (!msg) return;
+  toastStore.error(msg);
+  localError.value = null;
+});
 
 const space = computed(() => landlordStore.currentSpace);
 const photoItems = computed(() => (space.value?.media ?? []).filter((m) => m.kind === "PHOTO"));
@@ -233,13 +247,6 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
         Aggiorna i dati o carica la documentazione integrativa richiesta e salva: l'annuncio tornerà
         automaticamente in validazione.
       </p>
-    </div>
-
-    <div v-if="feedbackMessage" class="alert alert-success py-2 px-3 small mb-0" role="status">
-      {{ feedbackMessage }}
-    </div>
-    <div v-if="localError || landlordStore.errorMessage" class="alert alert-danger py-2 px-3 small mb-0" role="alert">
-      {{ localError || landlordStore.errorMessage }}
     </div>
 
     <div v-if="landlordStore.loading && !space" class="tv-card p-5 text-center text-secondary">

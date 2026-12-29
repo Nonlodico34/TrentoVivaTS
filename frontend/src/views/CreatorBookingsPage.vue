@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import PaymentHistoryTimeline from "@/components/payments/PaymentHistoryTimeline.vue";
 import BookingReviewPanel from "@/components/reviews/BookingReviewPanel.vue";
 import { useBookingsStore } from "@/stores/bookings.store";
+import { useToastStore } from "@/stores/toast.store";
 import { formatDateRange } from "@/utils/dateFormatter";
 import {
   formatCurrencyEur,
@@ -12,7 +13,14 @@ import {
 } from "@/utils/statusLabels";
 
 const bookingsStore = useBookingsStore();
+const toastStore = useToastStore();
 const actionMessage = ref<string | null>(null);
+
+watch(actionMessage, (msg) => {
+  if (!msg) return;
+  toastStore.success(msg);
+  actionMessage.value = null;
+});
 const expandedHistory = ref<Record<string, boolean>>({});
 const loadingHistory = ref<Record<string, boolean>>({});
 
@@ -65,16 +73,6 @@ async function toggleHistory(bookingId: string): Promise<void> {
         Esplora Locali
       </RouterLink>
     </header>
-
-    <div v-if="actionMessage" class="alert alert-success" role="status">
-      <i class="bi bi-check-circle-fill me-2" aria-hidden="true" />
-      {{ actionMessage }}
-    </div>
-
-    <div v-if="bookingsStore.errorMessage" class="alert alert-danger" role="alert">
-      <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true" />
-      {{ bookingsStore.errorMessage }}
-    </div>
 
     <div v-if="bookingsStore.loading" class="tv-card p-5 text-center text-secondary">
       <div class="spinner-border text-primary mb-2" role="status" />

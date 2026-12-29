@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatDateRange } from "@/utils/dateFormatter";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
+import { useToastStore } from "@/stores/toast.store";
 import { RouterLink, useRoute } from "vue-router";
 import TrentoMap from "@/components/map/TrentoMap.vue";
 import { HttpClientError, httpClient } from "@/services/httpClient";
@@ -14,8 +15,21 @@ const space = ref<SpaceDetail | null>(null);
 const existingEvent = ref<EventDetail | null>(null);
 const loading = ref<boolean>(true);
 const saving = ref<boolean>(false);
+const toastStore = useToastStore();
 const errorMessage = ref<string | null>(null);
 const successMessage = ref<string | null>(null);
+
+watch(errorMessage, (msg) => {
+  if (!msg) return;
+  toastStore.error(msg);
+  errorMessage.value = null;
+});
+
+watch(successMessage, (msg) => {
+  if (!msg) return;
+  toastStore.success(msg);
+  successMessage.value = null;
+});
 
 const title = ref<string>("");
 const category = ref<string>("Design & Artigianato");
@@ -166,9 +180,6 @@ onMounted(() => {
           <div v-if="!canPublishOrEdit" class="alert alert-warning" role="alert">
             La scheda Pop-Up Store richiede una prenotazione in stato CONFIRMED o ACTIVE (stato attuale: {{ booking.status }}).
           </div>
-
-          <div v-if="errorMessage" class="alert alert-danger" role="alert" data-testid="popup-form-error">{{ errorMessage }}</div>
-          <div v-if="successMessage" class="alert alert-success" role="status" data-testid="popup-form-success">{{ successMessage }}</div>
 
           <form class="d-flex flex-column gap-3" @submit.prevent="handleSubmit">
             <div>

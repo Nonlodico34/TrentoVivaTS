@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { httpClient } from "@/services/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
+import { useToastStore } from "@/stores/toast.store";
 import type { EventSummary, FavoriteEventsResponse } from "@/types/api.types";
 import { formatDate, formatDateRange } from "@/utils/dateFormatter";
 
@@ -10,7 +11,14 @@ const authStore = useAuthStore();
 
 const favoriteEvents = ref<EventSummary[]>([]);
 const loading = ref<boolean>(true);
+const toastStore = useToastStore();
 const errorMessage = ref<string | null>(null);
+
+watch(errorMessage, (msg) => {
+  if (!msg) return;
+  toastStore.error(msg);
+  errorMessage.value = null;
+});
 const removingId = ref<string | null>(null);
 
 async function loadFavorites(): Promise<void> {
@@ -69,10 +77,6 @@ onMounted(() => {
         <i class="bi bi-compass" aria-hidden="true" />
         <span>Esplora mappa</span>
       </RouterLink>
-    </div>
-
-    <div v-if="errorMessage" class="alert alert-danger py-2 px-3 small" role="alert">
-      {{ errorMessage }}
     </div>
 
     <div v-if="loading" class="text-center py-5">

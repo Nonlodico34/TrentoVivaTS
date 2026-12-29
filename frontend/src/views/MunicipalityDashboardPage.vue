@@ -1,12 +1,20 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
+import { useToastStore } from "@/stores/toast.store";
 import { HttpClientError, httpClient } from "@/services/httpClient";
 import type { MunicipalityDashboardResponse } from "@/types/api.types";
 
 const dashboard = ref<MunicipalityDashboardResponse | null>(null);
 const loading = ref<boolean>(true);
 const exporting = ref<boolean>(false);
+const toastStore = useToastStore();
 const errorMessage = ref<string | null>(null);
+
+watch(errorMessage, (msg) => {
+  if (!msg) return;
+  toastStore.error(msg);
+  errorMessage.value = null;
+});
 
 const fromDate = ref<string>("");
 const toDate = ref<string>("");
@@ -149,10 +157,6 @@ onMounted(() => {
         </div>
       </form>
     </section>
-
-    <div v-if="errorMessage" class="alert alert-danger" role="alert">
-      {{ errorMessage }}
-    </div>
 
     <div v-if="loading" class="tv-card p-5 text-center text-secondary">
       <div class="spinner-border text-primary mb-2" role="status" />

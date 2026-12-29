@@ -1,16 +1,30 @@
 <script setup lang="ts">
 import StatusBadge from "@/components/common/StatusBadge.vue";
-import { computed, onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { httpClient, resolveApiUrl } from "@/services/httpClient";
 import { useAdminSpacesStore } from "@/stores/adminSpaces.store";
+import { useToastStore } from "@/stores/toast.store";
 import type { AdminSpaceDetail, SpaceMediaItem } from "@/types/api.types";
 
 const adminStore = useAdminSpacesStore();
 
 const rejectionReason = ref<string>("");
 const validationInputError = ref<string | null>(null);
+const toastStore = useToastStore();
 const feedbackMessage = ref<string | null>(null);
 const downloadError = ref<string | null>(null);
+
+watch(feedbackMessage, (msg) => {
+  if (!msg) return;
+  toastStore.success(msg);
+  feedbackMessage.value = null;
+});
+
+watch(downloadError, (msg) => {
+  if (!msg) return;
+  toastStore.error(msg);
+  downloadError.value = null;
+});
 
 const current = computed<AdminSpaceDetail | null>(() => adminStore.selectedSpace);
 
@@ -124,18 +138,6 @@ function formatBytes(bytes: number): string {
       </div>
     </header>
 
-    <div
-      v-if="feedbackMessage"
-      class="alert alert-success py-2 px-3 small mb-0"
-      role="status"
-      data-testid="admin-feedback"
-    >
-      {{ feedbackMessage }}
-    </div>
-    <div v-if="adminStore.errorMessage" class="alert alert-danger py-2 px-3 small mb-0" role="alert">
-      {{ adminStore.errorMessage }}
-    </div>
-
     <div v-if="adminStore.loading && adminStore.pendingSpaces.length === 0" class="tv-card p-5 text-center text-secondary">
       <div class="spinner-border text-primary mb-2" role="status" />
       <div>Caricamento coda di validazione...</div>
@@ -241,10 +243,6 @@ function formatBytes(bytes: number): string {
 
           <div class="border-top pt-3 d-flex flex-column gap-3">
             <h3 class="h6 fw-bold mb-0">Revisione Documentazione & Allegati</h3>
-            <div v-if="downloadError" class="alert alert-danger py-2 px-3 small mb-0" role="alert">
-              {{ downloadError }}
-            </div>
-
             <div>
               <h4 class="small fw-bold text-secondary mb-2">
                 Documentazione Tecnica Riservata ({{ technicalDocs.length }})
