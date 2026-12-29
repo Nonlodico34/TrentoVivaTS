@@ -64,14 +64,14 @@ TrentoViva/
 │   │       ├── spec.md
 │   │       └── plan.md
 │   ├── 04-affitti-flash-contratti/
-│   │   ├── intent.md                          # Prenotazioni 1-30gg, anti double-booking ACID, split-fee e OTP
+│   │   ├── intent.md                          # Prenotazioni 1-30gg, anti double-booking ACID e split-fee
 │   │   ├── ep4-1-motore-prenotazioni/
 │   │   │   ├── spec.md
 │   │   │   └── plan.md
 │   │   ├── ep4-2-pagamenti-split-fee/
 │   │   │   ├── spec.md
 │   │   │   └── plan.md
-│   │   └── ep4-3-contratti-firma-otp/
+│   │   └── ep4-3-contratti-firma/
 │   │       ├── spec.md
 │   │       └── plan.md
 │   └── 05-popup-recensioni-analytics/
@@ -127,7 +127,7 @@ TrentoViva/
 │   │   │   ├── User.model.ts                  # Utente, ruolo, credenziali hash, Google ID, preferiti, flag GDPR
 │   │   │   ├── Space.model.ts                 # Locale sfitto, GeoJSON Point (2dsphere), media embedded, tariffa, stato
 │   │   │   ├── Booking.model.ts               # Prenotazione flash (1-30gg), importi split-fee, stato, finestra date
-│   │   │   ├── Contract.model.ts              # Contratto generato, hash OTP, timestamp firma, riferimenti PDF
+│   │   │   ├── Contract.model.ts              # Contratto generato, hash integrità, timestamp firma, riferimenti PDF
 │   │   │   ├── Event.model.ts                 # Scheda pubblica Pop-Up Store collegata a Booking CONFIRMED
 │   │   │   └── Review.model.ts                # Recensione bilaterale post-affitto (1-5 stelle, autore, destinatario)
 │   │   ├── repositories/                      # Accesso dati e query geospaziali/transazionali isolate
@@ -145,7 +145,7 @@ TrentoViva/
 │   │   │   ├── booking.service.ts             # Controllo disponibilità, lock ACID anti double-booking, annullamenti
 │   │   │   ├── feeCalculator.service.ts       # Calcolo deterministico split-fee (+10% Creatore, -5% Proprietario)
 │   │   │   ├── payment.service.ts             # Gateway simulato PCI-DSS safe (solo status e receiptId)
-│   │   │   ├── contract.service.ts            # Generazione HTML/PDF da template, invio e verifica firma OTP
+│   │   │   ├── contract.service.ts            # Generazione HTML/PDF da template e firma elettronica
 │   │   │   ├── event.service.ts               # Pubblicazione pop-up store e filtri mappa/data odierna
 │   │   │   ├── recommendation.service.ts      # Suggerimenti eventi personalizzati su categorie preferite
 │   │   │   ├── review.service.ts              # Vincolo fine contratto (UC-07), unicità e ricalcolo rating medio
@@ -188,7 +188,6 @@ TrentoViva/
 │       │   └── authTestHelper.ts              # Generazione token JWT di test per i 5 ruoli
 │       ├── unit/
 │       │   ├── feeCalculator.service.test.ts  # Verifica calcoli split-fee (RF-10)
-│       │   ├── contractOtp.service.test.ts    # Verifica generazione/scadenza OTP (RF-05)
 │       │   └── recommendation.service.test.ts # Verifica ranking consigli eventi (RF-06)
 │       ├── integration/
 │       │   ├── spaces.api.test.ts             # Test accettazione RF-03, RF-04 (US-02, US-05)
@@ -237,7 +236,7 @@ TrentoViva/
         │   ├── auth.store.ts                  # Utente corrente, JWT, ruolo attivo, login/logout
         │   ├── spaces.store.ts                # Lista spazi, filtri mappa/elenco, spazio selezionato
         │   ├── events.store.ts                # Pop-up attivi, preferiti cittadino, consigliati
-        │   ├── bookings.store.ts              # Flusso checkout, calcolo fee, firma OTP, storico
+        │   ├── bookings.store.ts              # Flusso checkout, calcolo fee, firma contratto, storico
         │   └── toast.store.ts                 # Notifiche feedback utente (successo, errore, avviso)
         ├── router/
         │   ├── index.ts                       # Definizione rotte pubbliche e protette per i 5 ruoli
@@ -268,8 +267,7 @@ TrentoViva/
         │   │   └── MediaDropzone.vue          # Drag & drop foto/planimetrie (max 5 foto, 2MB per AC-US02-02)
         │   └── booking/
         │       ├── AvailabilityCalendar.vue   # Calendario selezione 1-30 gg con date occupate bloccate
-        │       └── OtpSignatureModal.vue      # Modale inserimento codice OTP per firma contratto (RF-05)
-        └── views/                             # Pagine dell'applicazione organizzate per dominio/attore
+                └── views/                             # Pagine dell'applicazione organizzate per dominio/attore
             ├── HomeView.vue                   # Landing / entry point esplorazione rapida
             ├── explore/
             │   ├── ExploreMapView.vue         # Mappa interattiva con filtri rapidi (MU-Fig.1)

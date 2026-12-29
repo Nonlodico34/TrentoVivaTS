@@ -45,8 +45,8 @@
 
 ### Ciclo di Vita della Prenotazione (`BookingStatus`)
 1. `PENDING_PAYMENT`: slot bloccato in transazione ACID in attesa di esito pagamento (`RF-05`, `RNF-04`).
-2. `PENDING_SIGNATURE`: pagamento `PAID` confermato (`RF-09`), contratto generato in attesa di firma OTP.
-3. `CONFIRMED`: codice OTP verificato con successo; calendario bloccato e pubblicazione pop-up abilitata.
+2. `PENDING_SIGNATURE`: contratto generato in attesa di accettazione/firma del Creatore.
+3. `CONFIRMED`: contratto accettato e pagamento `PAID` confermato; calendario bloccato e pubblicazione pop-up abilitata.
 4. `ACTIVE` -> `COMPLETED`: finestra temporale in corso / conclusa (sblocca recensioni `RF-08`).
 5. `CANCELLED` / `EXPIRED`: annullamento o rollback automatico in caso di pagamento rifiutato/scaduto.
 

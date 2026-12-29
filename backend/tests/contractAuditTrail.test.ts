@@ -151,11 +151,13 @@ describe("ContractModel — audit trail immutabile della firma elettronica (TODO
       await expect(fresh!.save()).rejects.toThrow(/Impossibile modificare i campi di audit/);
     }
 
-    // 7. I campi non di audit (es. otpAttempts per futuro OTP) restano aggiornabili
-    const freshForOtp = await ContractModel.findById(stored!._id).exec();
-    expect(freshForOtp).not.toBeNull();
-    freshForOtp!.otpAttempts = 1;
-    const updatedOtp = await freshForOtp!.save();
-    expect(updatedOtp.otpAttempts).toBe(1);
+    // 7. I campi non di audit (es. contractNumber) restano aggiornabili
+    const freshForUpdate = await ContractModel.findById(signedContract.id).exec();
+    expect(freshForUpdate).not.toBeNull();
+    const nextContractNumber = `${freshForUpdate!.contractNumber}-REV`;
+    freshForUpdate!.contractNumber = nextContractNumber;
+    await freshForUpdate!.save();
+    const updatedContract = await ContractModel.findById(signedContract.id).exec();
+    expect(updatedContract!.contractNumber).toBe(nextContractNumber);
   });
 });

@@ -5,9 +5,6 @@ export interface IContract extends Document {
   bookingId: Types.ObjectId;
   contractNumber: string;
   renderedHtml: string;
-  otpCodeHash?: string;
-  otpExpiresAt?: Date;
-  otpAttempts: number;
   isSigned: boolean;
   signedAt?: Date;
   signedByUserId?: Types.ObjectId;
@@ -41,18 +38,6 @@ const contractSchema = new Schema<IContract>(
     renderedHtml: {
       type: String,
       required: true
-    },
-    otpCodeHash: {
-      type: String,
-      select: false
-    },
-    otpExpiresAt: {
-      type: Date
-    },
-    otpAttempts: {
-      type: Number,
-      default: 0,
-      min: 0
     },
     isSigned: {
       type: Boolean,

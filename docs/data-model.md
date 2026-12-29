@@ -21,7 +21,7 @@
    - Indici: `{ spaceId: 1, status: 1, startDate: 1, endDate: 1 }`, `{ creatorId: 1, createdAt: -1 }`, `{ landlordId: 1, createdAt: -1 }`.
 
 4. **`contracts` (`ContractModel`)**
-   - Campi chiave: `_id`, `bookingId` (ref `Booking`, unique), `contractNumber` (unique), `renderedHtml`, `otpCodeHash` (`select: false`), `otpExpiresAt`, `otpAttempts`, `isSigned`, `signedAt`, `signerIp`.
+   - Campi chiave: `_id`, `bookingId` (ref `Booking`, unique), `contractNumber` (unique), `renderedHtml`, `isSigned`, `signedAt`, `signerIp`, `signedByUserId`, `integrityHash`.
    - Indici: `{ bookingId: 1 }` (unique), `{ contractNumber: 1 }` (unique).
 
 5. **`events` (`EventModel`)**
