@@ -14,6 +14,7 @@ import {
 } from "../models";
 import { BookingDetailDto, BookingService } from "./booking.service";
 import {
+  computeContractIntegrityHash,
   ContractTemplateData,
   DocumentRendererService,
   ReceiptTemplateData,
@@ -27,6 +28,9 @@ export interface BookingContractDto {
   renderedHtml: string;
   isSigned: boolean;
   signedAt?: string;
+  signedByUserId?: string;
+  signerIp?: string;
+  integrityHash?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -44,6 +48,9 @@ function mapContractToDto(contract: IContract): BookingContractDto {
     renderedHtml: contract.renderedHtml,
     isSigned: contract.isSigned,
     ...(contract.signedAt ? { signedAt: contract.signedAt.toISOString() } : {}),
+    ...(contract.signedByUserId ? { signedByUserId: contract.signedByUserId.toString() } : {}),
+    ...(contract.signerIp ? { signerIp: contract.signerIp } : {}),
+    ...(contract.integrityHash ? { integrityHash: contract.integrityHash } : {}),
     createdAt: contract.createdAt.toISOString(),
     updatedAt: contract.updatedAt.toISOString()
   };
@@ -244,26 +251,37 @@ export class ContractService {
           throw ApiError.notFound("Prenotazione o contratto non trovato");
         }
 
+        if (contractInTx.isSigned) {
+          if (bookingInTx.status === BookingStatus.PENDING_PAYMENT) {
+            return;
+          }
+          throw ApiError.conflict("Il contratto risulta già firmato e non può essere modificato");
+        }
+
         await this.bookingService.assertSpaceAvailabilityForConfirmation(bookingInTx, session);
 
         const signedAt = new Date();
+        const signerIp = requester.ipAddress?.trim() || undefined;
+        const signedTemplateData = this.buildContractTemplateData(
+          bookingInTx,
+          space,
+          creator,
+          landlord,
+          contractInTx.contractNumber,
+          true,
+          signedAt,
+          signerIp
+        );
+        const integrityHash = computeContractIntegrityHash(signedTemplateData);
+
         contractInTx.isSigned = true;
         contractInTx.signedAt = signedAt;
-        if (requester.ipAddress) {
-          contractInTx.signerIp = requester.ipAddress;
+        contractInTx.signedByUserId = new mongoose.Types.ObjectId(requester.userId);
+        if (signerIp) {
+          contractInTx.signerIp = signerIp;
         }
-        contractInTx.renderedHtml = this.renderer.renderContractHtml(
-          this.buildContractTemplateData(
-            bookingInTx,
-            space,
-            creator,
-            landlord,
-            contractInTx.contractNumber,
-            true,
-            signedAt,
-            contractInTx.signerIp
-          )
-        );
+        contractInTx.integrityHash = integrityHash;
+        contractInTx.renderedHtml = this.renderer.renderContractHtml(signedTemplateData);
         await contractInTx.save({ session });
 
         bookingInTx.status = BookingStatus.PENDING_PAYMENT;
@@ -296,7 +314,6 @@ export class ContractService {
     this.assertCanViewBooking(booking, requester);
 
     const contractDto = await this.getOrCreateContractForBooking(bookingId, requester);
-    const contractDoc = await ContractModel.findOne({ bookingId: booking._id }).exec();
     const templateData = this.buildContractTemplateData(
       booking,
       space,
@@ -305,7 +322,7 @@ export class ContractService {
       contractDto.contractNumber,
       contractDto.isSigned,
       contractDto.signedAt ? new Date(contractDto.signedAt) : undefined,
-      contractDoc?.signerIp
+      contractDto.signerIp
     );
 
     if (format === "html") {
