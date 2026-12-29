@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getSpaceStatusLabel } from "@/utils/statusLabels";
 import { formatDate } from "@/utils/dateFormatter";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
@@ -6,7 +7,7 @@ import StatusBadge from "@/components/common/StatusBadge.vue";
 import MediaDropzone from "@/components/landlord/MediaDropzone.vue";
 import { useLandlordSpacesStore } from "@/stores/landlordSpaces.store";
 import { useToastStore } from "@/stores/toast.store";
-import type { SpaceMediaKind, SpaceStatus } from "@/types/api.types";
+import type { SpaceMediaKind } from "@/types/api.types";
 
 const route = useRoute();
 const landlordStore = useLandlordSpacesStore();
@@ -31,13 +32,7 @@ const districts = [
   "Solteri"
 ];
 
-const statusLabels: Record<SpaceStatus, string> = {
-  PENDING_VALIDATION: "In validazione Admin",
-  FREE: "Pubblicato",
-  OCCUPIED: "Occupato",
-  SUSPENDED: "Sospeso",
-  REJECTED: "Rifiutato (richiede modifiche)"
-};
+
 
 const title = ref<string>("");
 const category = ref<string>(categories[0]);
@@ -226,7 +221,7 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
         <h1 class="h3 fw-bold mb-2">{{ space?.title || "Modifica Locale" }}</h1>
         <p v-if="space" class="small text-secondary mb-0 d-inline-flex align-items-center gap-2">
           <span>Stato attuale:</span>
-          <StatusBadge :status="space.status" :custom-label="statusLabels[space.status]" />
+          <StatusBadge :status="space.status" :custom-label="getSpaceStatusLabel(space.status, true)" />
         </p>
       </div>
       <RouterLink to="/landlord/spaces" class="btn btn-outline-secondary fw-semibold">

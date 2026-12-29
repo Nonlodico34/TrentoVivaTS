@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getCategoryLabel } from "@/utils/statusLabels";
 import { computed, onMounted } from "vue";
 import { RouterLink } from "vue-router";
 import ExploreActionBar from "@/components/explore/ExploreActionBar.vue";
@@ -134,7 +135,7 @@ async function handleToggleFavorite(event: MouseEvent, pin: MapPinItem): Promise
                     :class="pin.kind === 'EVENT' ? 'tv-meta-tag--primary' : 'tv-meta-tag--success'"
                     style="font-size: 0.65rem; max-width: 65%"
                   >
-                    {{ pin.kind === "EVENT" ? pin.category : "Locale sfitto" }}
+                    {{ pin.kind === "EVENT" ? getCategoryLabel(pin.category) : "Locale sfitto" }}
                   </span>
                   <span class="small text-secondary text-truncate flex-shrink-1" style="font-size: 0.72rem">
                     {{ pin.district }}

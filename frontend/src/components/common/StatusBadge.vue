@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getSpaceStatusLabel } from "@/utils/statusLabels";
 import { computed } from "vue";
 import type { SpaceStatus } from "@/types/api.types";
 
@@ -14,13 +15,7 @@ const props = withDefaults(
   }
 );
 
-const defaultLabels: Record<SpaceStatus, string> = {
-  PENDING_VALIDATION: "In validazione",
-  FREE: "Pubblicato",
-  OCCUPIED: "Occupato",
-  SUSPENDED: "Sospeso",
-  REJECTED: "Rifiutato"
-};
+
 
 const variantClasses: Record<SpaceStatus, string> = {
   PENDING_VALIDATION: "status-badge--pending",
@@ -30,7 +25,7 @@ const variantClasses: Record<SpaceStatus, string> = {
   REJECTED: "status-badge--rejected"
 };
 
-const resolvedLabel = computed<string>(() => props.customLabel ?? defaultLabels[props.status]);
+const resolvedLabel = computed<string>(() => props.customLabel ?? getSpaceStatusLabel(props.status));
 const resolvedVariant = computed<string>(() => variantClasses[props.status]);
 </script>
 

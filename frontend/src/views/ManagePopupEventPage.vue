@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getBookingStatusMeta } from "@/utils/statusLabels";
 import { formatDateRange } from "@/utils/dateFormatter";
 import { computed, onMounted, ref, watch } from "vue";
 import { useToastStore } from "@/stores/toast.store";
@@ -178,7 +179,7 @@ onMounted(() => {
           </div>
 
           <div v-if="!canPublishOrEdit" class="alert alert-warning" role="alert">
-            La scheda Pop-Up Store richiede una prenotazione in stato CONFIRMED o ACTIVE (stato attuale: {{ booking.status }}).
+            La scheda Pop-Up Store richiede una prenotazione in stato «{{ getBookingStatusMeta("CONFIRMED").label }}» o «{{ getBookingStatusMeta("ACTIVE").label }}» (stato attuale: {{ getBookingStatusMeta(booking.status).label }}).
           </div>
 
           <form class="d-flex flex-column gap-3" @submit.prevent="handleSubmit">

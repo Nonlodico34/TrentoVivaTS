@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getUserRoleLabel } from "@/utils/statusLabels";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import StarRating from "@/components/common/StarRating.vue";
@@ -126,7 +127,7 @@ watch(
                 :key="r"
                 class="tv-meta-tag tv-meta-tag--primary"
               >
-                {{ r }}
+                {{ getUserRoleLabel(r) }}
               </span>
             </div>
             <h1 class="h3 fw-bold mb-1 text-break">{{ profile.displayName }}</h1>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getCategoryLabel } from "@/utils/statusLabels";
 import { onMounted, ref, watch } from "vue";
 import { useToastStore } from "@/stores/toast.store";
 import { HttpClientError, httpClient } from "@/services/httpClient";
@@ -270,7 +271,7 @@ onMounted(() => {
           >
             <div class="border rounded-3 p-3 bg-light h-100">
               <div class="fw-semibold small text-dark">{{ pt.title }}</div>
-              <div class="small text-secondary">{{ pt.district }} • {{ pt.category }}</div>
+              <div class="small text-secondary">{{ pt.district }} • {{ getCategoryLabel(pt.category) }}</div>
               <div class="small text-muted mt-1">
                 Lat {{ pt.lat.toFixed(4) }}, Lng {{ pt.lng.toFixed(4) }}
               </div>

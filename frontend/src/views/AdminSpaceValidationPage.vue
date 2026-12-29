@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getCategoryLabel } from "@/utils/statusLabels";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { httpClient, resolveApiUrl } from "@/services/httpClient";
@@ -166,7 +167,7 @@ function formatBytes(bytes: number): string {
               :data-testid="`pending-space-item-${item.id}`"
               @click="handleSelectQueueItem(item)"
             >
-              <span class="small fw-bold text-primary text-uppercase">{{ item.category }}</span>
+              <span class="small fw-bold text-primary text-uppercase">{{ getCategoryLabel(item.category) }}</span>
               <strong class="text-dark">{{ item.title }}</strong>
               <span class="small text-secondary">{{ item.district }} • {{ item.areaSqm }} mq</span>
               <span class="small text-secondary">Proponente: {{ item.landlord.fullName }}</span>
@@ -222,7 +223,7 @@ function formatBytes(bytes: number): string {
           <div>
             <h3 class="h6 fw-bold mb-2">Caratteristiche & Descrizione</h3>
             <p class="small text-secondary mb-2">
-              Categoria: <strong class="text-dark">{{ current.category }}</strong> • Superficie:
+              Categoria: <strong class="text-dark">{{ getCategoryLabel(current.category) }}</strong> • Superficie:
               <strong class="text-dark">{{ current.areaSqm }} mq</strong> • Coordinate:
               <code>
                 {{ current.location.coordinates[1].toFixed(4) }},

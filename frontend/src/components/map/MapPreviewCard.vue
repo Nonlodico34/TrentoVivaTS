@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getCategoryLabel } from "@/utils/statusLabels";
 import { RouterLink } from "vue-router";
 import type { MapPinItem } from "@/types/api.types";
 
@@ -50,7 +51,7 @@ const emit = defineEmits<{
               :class="pin.kind === 'EVENT' ? 'tv-meta-tag--primary' : 'tv-meta-tag--success'"
               style="font-size: 0.65rem; max-width: 100%"
             >
-              {{ pin.kind === "EVENT" ? `${pin.category} · ${pin.badgeText}` : `LOCALE SFITTO · ${pin.metaSecondary}` }}
+              {{ pin.kind === "EVENT" ? `${getCategoryLabel(pin.category)} · ${pin.badgeText}` : `LOCALE SFITTO · ${pin.metaSecondary}` }}
             </span>
           </div>
 

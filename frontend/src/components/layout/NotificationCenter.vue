@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { getNotificationTypeLabel } from "@/utils/statusLabels";
 import { formatDateTime } from "@/utils/dateFormatter";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth.store";
 import { useNotificationsStore } from "@/stores/notifications.store";
-import type { NotificationItem, NotificationType } from "@/types/api.types";
+import type { NotificationItem } from "@/types/api.types";
 
 const authStore = useAuthStore();
 const notificationsStore = useNotificationsStore();
@@ -14,12 +15,7 @@ const isOpen = ref<boolean>(false);
 const containerRef = ref<HTMLElement | null>(null);
 let pollingTimer: number | null = null;
 
-const typeLabels: Record<NotificationType, string> = {
-  SPACE_SUBMITTED: "Nuova Richiesta Validazione",
-  SPACE_APPROVED: "Locale Approvato",
-  SPACE_REJECTED: "Locale Rifiutato",
-  SYSTEM: "Avviso di Sistema"
-};
+
 
 function stopPolling(): void {
   if (pollingTimer !== null) {
@@ -177,7 +173,7 @@ async function handleMarkAllRead(): Promise<void> {
         >
           <div class="d-flex justify-content-between align-items-center mb-1">
             <span class="tv-meta-tag tv-meta-tag--primary" style="font-size: 0.68rem">
-              {{ typeLabels[item.type] ?? item.type }}
+              {{ getNotificationTypeLabel(item.type) }}
             </span>
             <span class="text-secondary" style="font-size: 0.72rem">
               {{ formatDateTime(item.createdAt) }}

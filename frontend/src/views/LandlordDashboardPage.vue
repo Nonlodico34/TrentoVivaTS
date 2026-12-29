@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getCategoryLabel } from "@/utils/statusLabels";
 import { computed, onMounted } from "vue";
 import { RouterLink } from "vue-router";
 import StatusBadge from "@/components/common/StatusBadge.vue";
@@ -124,7 +125,7 @@ onMounted(async () => {
           <article class="border rounded-4 p-3 h-100 d-flex flex-column gap-2 bg-light-subtle">
             <div class="d-flex justify-content-between align-items-center gap-2">
               <span class="tv-meta-tag tv-meta-tag--neutral text-truncate d-inline-block" style="max-width: 130px">
-                {{ space.category }}
+                {{ getCategoryLabel(space.category) }}
               </span>
               <StatusBadge :status="space.status" size="sm" />
             </div>

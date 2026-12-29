@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getCategoryLabel } from "@/utils/statusLabels";
 import { onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import { httpClient } from "@/services/httpClient";
@@ -151,7 +152,7 @@ onMounted(() => {
           <div class="p-3 d-flex flex-column gap-1 flex-grow-1 min-w-0">
             <div class="d-flex align-items-center justify-content-between gap-2 small">
               <span class="text-primary fw-semibold text-uppercase text-truncate" style="font-size: 0.72rem; letter-spacing: 0.03em">
-                {{ fav.category }}
+                {{ getCategoryLabel(fav.category) }}
               </span>
               <span class="text-secondary text-truncate" style="font-size: 0.78rem">
                 {{ fav.district }}

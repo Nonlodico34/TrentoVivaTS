@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getCategoryLabel } from "@/utils/statusLabels";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import StarRating from "@/components/common/StarRating.vue";
@@ -226,7 +227,7 @@ watch(
           <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
             <span class="tv-meta-tag tv-meta-tag--success">Locale Commerciale Sfitto</span>
             <StatusBadge :status="space.status" size="sm" />
-            <span class="tv-meta-tag tv-meta-tag--neutral text-uppercase">{{ space.category }}</span>
+            <span class="tv-meta-tag tv-meta-tag--neutral text-uppercase">{{ getCategoryLabel(space.category) }}</span>
             <button
               type="button"
               class="btn btn-link p-0 text-decoration-none"

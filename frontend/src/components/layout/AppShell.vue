@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getUserRoleLabel } from "@/utils/statusLabels";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import LogoTrentoViva from "@/components/common/LogoTrentoViva.vue";
@@ -24,13 +25,7 @@ const userMenuOpen = ref<boolean>(false);
 const userMenuRef = ref<HTMLElement | null>(null);
 const mainViewportRef = ref<HTMLElement | null>(null);
 
-const roleLabels: Record<UserRole, string> = {
-  CITIZEN: "Cittadino",
-  CREATOR: "Creatore",
-  LANDLORD: "Proprietario",
-  ADMIN: "Admin",
-  PUBLIC_ENTITY: "Comune"
-};
+
 
 const sections = computed(() =>
   getNavigationSections(authStore.isAuthenticated, (role) => authStore.hasRole(role))
@@ -260,7 +255,7 @@ async function handleLogout(): Promise<void> {
                       :key="r"
                       class="tv-meta-tag tv-meta-tag--primary"
                     >
-                      {{ roleLabels[r] ?? r }}
+                      {{ getUserRoleLabel(r) }}
                     </span>
                   </div>
                 </div>

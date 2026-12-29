@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getUserRoleLabel } from "@/utils/statusLabels";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import AvatarUrlField from "@/components/common/AvatarUrlField.vue";
@@ -195,7 +196,7 @@ async function handleDeleteGdpr(): Promise<void> {
           <h1 class="h3 fw-bold mb-1">Impostazioni Account & Profilo</h1>
           <p class="text-secondary small mb-0">
             Email registrata: <strong class="text-dark">{{ authStore.user.email }}</strong> •
-            Ruoli attivi: <strong class="text-primary">{{ authStore.activeRoles.join(", ") }}</strong>
+            Ruoli attivi: <strong class="text-primary">{{ authStore.activeRoles.map(getUserRoleLabel).join(", ") }}</strong>
           </p>
         </div>
       </div>

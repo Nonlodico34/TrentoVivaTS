@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getCategoryLabel } from "@/utils/statusLabels";
 import { formatDate } from "@/utils/dateFormatter";
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
@@ -103,7 +104,7 @@ onMounted(async () => {
             >
               <div>
                 <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                  <span class="tv-meta-tag tv-meta-tag--neutral text-uppercase">{{ rec.category }}</span>
+                  <span class="tv-meta-tag tv-meta-tag--neutral text-uppercase">{{ getCategoryLabel(rec.category) }}</span>
                   <button
                     v-if="authStore.isAuthenticated"
                     type="button"
@@ -202,7 +203,7 @@ onMounted(async () => {
                   {{ item.kind === "EVENT" ? "Pop-Up / Evento" : "Locale Sfitto" }}
                 </span>
                 <span class="small text-secondary fw-semibold text-uppercase text-truncate" style="font-size: 0.72rem">
-                  {{ item.category }}
+                  {{ getCategoryLabel(item.category) }}
                 </span>
               </div>
 

@@ -1,4 +1,11 @@
-import type { BookingStatus, PaymentStatus } from "@/types/api.types";
+import type {
+  BookingStatus,
+  NotificationType,
+  PaymentStatus,
+  SpaceMediaKind,
+  SpaceStatus,
+  UserRole
+} from "@/types/api.types";
 
 export interface StatusDisplayMeta {
   label: string;
@@ -16,6 +23,92 @@ const eurFormatter = new Intl.NumberFormat("it-IT", {
 
 export function formatCurrencyEur(amount: number): string {
   return eurFormatter.format(Number.isFinite(amount) ? amount : 0);
+}
+
+function humanizeFallbackCode(raw: string): string {
+  const cleaned = raw.trim();
+  if (!cleaned) return "";
+  if (/^[A-Z0-9_]+$/.test(cleaned)) {
+    const words = cleaned.toLowerCase().split("_").filter(Boolean);
+    return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  }
+  return cleaned;
+}
+
+const userRoleMap: Record<UserRole, string> = {
+  CITIZEN: "Cittadino",
+  CREATOR: "Creatore",
+  LANDLORD: "Proprietario",
+  ADMIN: "Amministratore",
+  PUBLIC_ENTITY: "Ente Pubblico"
+};
+
+export function getUserRoleLabel(role: UserRole | string): string {
+  return userRoleMap[role as UserRole] ?? humanizeFallbackCode(role);
+}
+
+const spaceStatusMap: Record<SpaceStatus, string> = {
+  PENDING_VALIDATION: "In validazione",
+  FREE: "Pubblicato",
+  OCCUPIED: "Occupato",
+  SUSPENDED: "Sospeso",
+  REJECTED: "Rifiutato"
+};
+
+const spaceStatusDetailedMap: Record<SpaceStatus, string> = {
+  PENDING_VALIDATION: "In validazione amministratore",
+  FREE: "Pubblicato",
+  OCCUPIED: "Occupato",
+  SUSPENDED: "Sospeso",
+  REJECTED: "Rifiutato (richiede modifiche)"
+};
+
+export function getSpaceStatusLabel(status: SpaceStatus | string, detailed = false): string {
+  const map = detailed ? spaceStatusDetailedMap : spaceStatusMap;
+  return map[status as SpaceStatus] ?? humanizeFallbackCode(status);
+}
+
+const notificationTypeMap: Record<NotificationType, string> = {
+  SPACE_SUBMITTED: "Nuova richiesta di validazione",
+  SPACE_APPROVED: "Locale approvato",
+  SPACE_REJECTED: "Locale rifiutato",
+  SYSTEM: "Avviso di sistema"
+};
+
+export function getNotificationTypeLabel(type: NotificationType | string): string {
+  return notificationTypeMap[type as NotificationType] ?? humanizeFallbackCode(type);
+}
+
+const mediaKindMap: Record<SpaceMediaKind, string> = {
+  PHOTO: "Foto",
+  FLOORPLAN: "Planimetria",
+  TECHNICAL_DOC: "Documento tecnico"
+};
+
+export function getMediaKindLabel(kind: SpaceMediaKind | string): string {
+  return mediaKindMap[kind as SpaceMediaKind] ?? humanizeFallbackCode(kind);
+}
+
+const categoryLabelMap: Record<string, string> = {
+  RETAIL: "Negozio / Retail",
+  GALLERY: "Galleria / Esposizione",
+  WORKSHOP: "Laboratorio artigianale",
+  SHOWROOM: "Showroom",
+  FOOD_POPUP: "Food & Pop-Up",
+  FOOD: "Food & Degustazioni",
+  ARTIGIANATO: "Artigianato",
+  DESIGN: "Design",
+  CULTURA: "Cultura",
+  POPUP: "Pop-Up Store",
+  POP_UP: "Pop-Up Store",
+  OFFICE: "Ufficio / Coworking",
+  COWORKING: "Ufficio / Coworking",
+  EVENT_SPACE: "Spazio Eventi / Cultura"
+};
+
+export function getCategoryLabel(category: string): string {
+  const normalized = category.trim().toUpperCase();
+  return categoryLabelMap[normalized] ?? humanizeFallbackCode(category);
 }
 
 const bookingStatusMap: Record<BookingStatus, StatusDisplayMeta> = {
@@ -89,17 +182,17 @@ const paymentStatusMap: Record<PaymentStatus, StatusDisplayMeta> = {
   }
 };
 
-export function getBookingStatusMeta(status: BookingStatus): StatusDisplayMeta {
-  return bookingStatusMap[status] ?? {
-    label: status,
+export function getBookingStatusMeta(status: BookingStatus | string): StatusDisplayMeta {
+  return bookingStatusMap[status as BookingStatus] ?? {
+    label: humanizeFallbackCode(status),
     tagClass: "tv-meta-tag--neutral",
     icon: "bi-circle"
   };
 }
 
-export function getPaymentStatusMeta(status: PaymentStatus): StatusDisplayMeta {
-  return paymentStatusMap[status] ?? {
-    label: status,
+export function getPaymentStatusMeta(status: PaymentStatus | string): StatusDisplayMeta {
+  return paymentStatusMap[status as PaymentStatus] ?? {
+    label: humanizeFallbackCode(status),
     tagClass: "tv-meta-tag--neutral",
     icon: "bi-circle"
   };
@@ -112,5 +205,5 @@ export function getProviderLabel(provider: string): string {
   if (provider === "SIMULATED_PCI_GATEWAY") {
     return "Gateway PCI Simulato";
   }
-  return provider;
+  return humanizeFallbackCode(provider);
 }

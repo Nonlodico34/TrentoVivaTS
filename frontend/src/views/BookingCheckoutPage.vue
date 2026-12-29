@@ -8,12 +8,7 @@ import { useBookingsStore } from "@/stores/bookings.store";
 import { useToastStore } from "@/stores/toast.store";
 import type { SpaceDetail } from "@/types/api.types";
 import { formatDateRange, formatDateTime } from "@/utils/dateFormatter";
-import {
-  formatCurrencyEur,
-  getBookingStatusMeta,
-  getPaymentStatusMeta,
-  getProviderLabel
-} from "@/utils/statusLabels";
+import { formatCurrencyEur, getBookingStatusMeta, getPaymentStatusMeta, getProviderLabel } from "@/utils/statusLabels";
 
 const route = useRoute();
 const router = useRouter();
@@ -808,9 +803,9 @@ watch(
                   v-model="simulatedOutcome"
                   class="form-select form-select-sm"
                 >
-                  <option value="PAID">PAID — Pagamento approvato</option>
-                  <option value="FAILED">FAILED — Autorizzazione negata (simulata)</option>
-                  <option value="TIMEOUT">TIMEOUT — Timeout gateway (simulato)</option>
+                  <option value="PAID">Pagamento approvato (simulato)</option>
+                  <option value="FAILED">Autorizzazione negata (simulata)</option>
+                  <option value="TIMEOUT">Timeout del gateway (simulato)</option>
                 </select>
                 <div class="small text-secondary mt-1">
                   Esito selezionato: <strong>{{ simulatedOutcomeLabel }}</strong>. Ogni chiamata usa una chiave di idempotenza univoca.
@@ -952,7 +947,7 @@ watch(
           <div v-else class="locked-step-box small">
             <i class="bi bi-info-circle me-2" aria-hidden="true" />
             Pagamento non disponibile per una prenotazione in stato
-            <strong>{{ currentBookingMeta?.label || bookingsStore.activeBooking.status }}</strong>.
+            <strong>{{ currentBookingMeta?.label ?? getBookingStatusMeta(bookingsStore.activeBooking.status).label }}</strong>.
           </div>
 
           <!-- Storico tentativi di pagamento -->

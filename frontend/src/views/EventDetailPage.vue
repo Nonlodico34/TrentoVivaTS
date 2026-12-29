@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getCategoryLabel } from "@/utils/statusLabels";
 import { formatDate, formatDateRange } from "@/utils/dateFormatter";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
@@ -132,7 +133,7 @@ watch(
               />
               {{ eventItem.isActiveToday ? "Attivo oggi" : `Dal ${formatDate(eventItem.startDate)}` }}
             </span>
-            <span class="tv-meta-tag tv-meta-tag--neutral text-uppercase">{{ eventItem.category }}</span>
+            <span class="tv-meta-tag tv-meta-tag--neutral text-uppercase">{{ getCategoryLabel(eventItem.category) }}</span>
           </div>
           <h1 class="h2 fw-bold mb-1">{{ eventItem.title }}</h1>
           <p class="text-secondary mb-0">

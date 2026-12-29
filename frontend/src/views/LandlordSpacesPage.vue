@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { getCategoryLabel } from "@/utils/statusLabels";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
 import ConfirmModal, { type ConfirmModalTone } from "@/components/common/ConfirmModal.vue";
@@ -230,7 +231,7 @@ async function executePendingAction(): Promise<void> {
           <div class="col-12 col-md-9 d-flex flex-column gap-2">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
               <span class="tv-meta-tag">
-                {{ space.category }} • {{ space.district }}
+                {{ getCategoryLabel(space.category) }} • {{ space.district }}
               </span>
               <StatusBadge
                 :status="space.status"
