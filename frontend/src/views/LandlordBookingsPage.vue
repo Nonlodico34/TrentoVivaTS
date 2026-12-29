@@ -98,6 +98,15 @@ async function handleDownloadTaxReceipt730(bookingId: string): Promise<void> {
                 Netto Proprietario: €{{ booking.fees.netPayoutToLandlordEur.toFixed(2) }}
               </strong>
             </p>
+            <div
+              v-if="booking.annualThresholdWarning"
+              class="alert alert-warning py-2 px-3 small mb-0 mt-2"
+              role="alert"
+              data-testid="annual-threshold-warning"
+            >
+              <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true" />
+              {{ booking.annualThresholdWarning.message }}
+            </div>
           </div>
 
           <div class="d-flex flex-wrap gap-2">

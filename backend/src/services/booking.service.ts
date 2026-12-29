@@ -1,5 +1,7 @@
 import mongoose, { ClientSession, Types } from "mongoose";
 import {
+  ANNUAL_CUMULATIVE_DAYS_THRESHOLD,
+  CONTRACT_REGISTRATION_MIN_TAX_EUR,
   CREATOR_SERVICE_FEE_RATE,
   LANDLORD_PLATFORM_FEE_RATE,
   MAX_BOOKING_DAYS,
@@ -10,8 +12,15 @@ import { BookingStatus, PaymentStatus, SpaceStatus } from "../constants/statuses
 import { ApiError } from "../errors/ApiError";
 import { ErrorCode } from "../errors/errorCodes";
 import { IBooking, ISpaceMedia, SpaceModel } from "../models";
-import { BookingRepository } from "../repositories/booking.repository";
-import { computeInclusiveDays, parseStrictUtcDate } from "../validators/booking.validator";
+import {
+  BookingRepository,
+  CUMULATIVE_THRESHOLD_STATUSES
+} from "../repositories/booking.repository";
+import {
+  computeDaysByCalendarYear,
+  computeInclusiveDays,
+  parseStrictUtcDate
+} from "../validators/booking.validator";
 
 export interface FeeBreakdownDto {
   baseRentEur: number;
@@ -55,11 +64,24 @@ export interface BookingDetailDto {
   status: BookingStatus;
   cancellationReason?: string;
   cancelledAt?: string;
+  annualThresholdWarning?: AnnualThresholdWarningDto;
   space?: BookingSpaceRefDto;
   creator?: BookingUserRefDto;
   landlord?: BookingUserRefDto;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AnnualThresholdExceededYearDto {
+  year: number;
+  cumulativeDays: number;
+}
+
+export interface AnnualThresholdWarningDto {
+  thresholdDays: number;
+  minRegistrationTaxEur: number;
+  exceededYears: AnnualThresholdExceededYearDto[];
+  message: string;
 }
 
 export interface CreateBookingInput {
@@ -119,7 +141,31 @@ function extractId(field: unknown): string {
   return String(field);
 }
 
-function mapBookingToDto(booking: IBooking): BookingDetailDto {
+const COUNTABLE_STATUS_SET = new Set<BookingStatus>(CUMULATIVE_THRESHOLD_STATUSES);
+
+function buildAnnualThresholdWarning(
+  exceededYears: AnnualThresholdExceededYearDto[]
+): AnnualThresholdWarningDto | undefined {
+  if (exceededYears.length === 0) {
+    return undefined;
+  }
+  const minTaxFormatted = CONTRACT_REGISTRATION_MIN_TAX_EUR.toFixed(2).replace(".", ",");
+  const message =
+    exceededYears.length === 1
+      ? `Superata la soglia di ${ANNUAL_CUMULATIVE_DAYS_THRESHOLD} giorni cumulativi nell'anno ${exceededYears[0].year} tra le stesse parti (${exceededYears[0].cumulativeDays} giorni totali). Ai sensi del DPR 131/1986 è prevista la registrazione del contratto entro 30 giorni (imposta minima € ${minTaxFormatted}).`
+      : `Superata la soglia di ${ANNUAL_CUMULATIVE_DAYS_THRESHOLD} giorni cumulativi tra le stesse parti (${exceededYears.map((item) => `${item.year}: ${item.cumulativeDays} gg`).join("; ")}). Ai sensi del DPR 131/1986 è prevista la registrazione del contratto entro 30 giorni (imposta minima € ${minTaxFormatted}).`;
+  return {
+    thresholdDays: ANNUAL_CUMULATIVE_DAYS_THRESHOLD,
+    minRegistrationTaxEur: CONTRACT_REGISTRATION_MIN_TAX_EUR,
+    exceededYears,
+    message
+  };
+}
+
+function mapBookingToDto(
+  booking: IBooking,
+  annualThresholdWarning?: AnnualThresholdWarningDto
+): BookingDetailDto {
   const spaceField = booking.spaceId as unknown;
   const creatorField = booking.creatorId as unknown;
   const landlordField = booking.landlordId as unknown;
@@ -202,6 +248,7 @@ function mapBookingToDto(booking: IBooking): BookingDetailDto {
     status: booking.status,
     ...(booking.cancellationReason ? { cancellationReason: booking.cancellationReason } : {}),
     ...(booking.cancelledAt ? { cancelledAt: booking.cancelledAt.toISOString() } : {}),
+    ...(annualThresholdWarning ? { annualThresholdWarning } : {}),
     ...(spaceDto ? { space: spaceDto } : {}),
     ...(creatorDto ? { creator: creatorDto } : {}),
     ...(landlordDto ? { landlord: landlordDto } : {}),
@@ -369,7 +416,8 @@ export class BookingService {
       throw ApiError.notFound("Prenotazione appena creata non trovata");
     }
 
-    return mapBookingToDto(hydrated);
+    const [dto] = await this.attachAnnualThresholdWarnings([hydrated]);
+    return dto;
   }
 
   async assertSpaceAvailabilityForConfirmation(
@@ -446,14 +494,79 @@ export class BookingService {
     }
   }
 
+  private async attachAnnualThresholdWarnings(bookings: IBooking[]): Promise<BookingDetailDto[]> {
+    if (bookings.length === 0) {
+      return [];
+    }
+
+    const pairMap = new Map<string, { creatorId: string; landlordId: string }>();
+    let minYear = Number.POSITIVE_INFINITY;
+    let maxYear = Number.NEGATIVE_INFINITY;
+
+    for (const booking of bookings) {
+      if (!COUNTABLE_STATUS_SET.has(booking.status)) {
+        continue;
+      }
+      const creatorId = extractId(booking.creatorId);
+      const landlordId = extractId(booking.landlordId);
+      pairMap.set(`${creatorId}:${landlordId}`, { creatorId, landlordId });
+
+      const startYear = new Date(booking.startDate).getUTCFullYear();
+      const endYear = new Date(booking.endDate).getUTCFullYear();
+      if (startYear < minYear) minYear = startYear;
+      if (endYear > maxYear) maxYear = endYear;
+    }
+
+    if (pairMap.size === 0 || !Number.isFinite(minYear) || !Number.isFinite(maxYear)) {
+      return bookings.map((booking) => mapBookingToDto(booking));
+    }
+
+    const windowStart = new Date(Date.UTC(minYear, 0, 1));
+    const windowEnd = new Date(Date.UTC(maxYear, 11, 31, 23, 59, 59, 999));
+    const countable = await this.bookingRepository.findCountableBookingsForPairs(
+      Array.from(pairMap.values()),
+      windowStart,
+      windowEnd
+    );
+
+    const totalsByPairYear = new Map<string, number>();
+    for (const row of countable) {
+      const pairKey = `${row.creatorId.toString()}:${row.landlordId.toString()}`;
+      const daysByYear = computeDaysByCalendarYear(new Date(row.startDate), new Date(row.endDate));
+      for (const [year, days] of daysByYear.entries()) {
+        const key = `${pairKey}:${year}`;
+        totalsByPairYear.set(key, (totalsByPairYear.get(key) ?? 0) + days);
+      }
+    }
+
+    return bookings.map((booking) => {
+      if (!COUNTABLE_STATUS_SET.has(booking.status)) {
+        return mapBookingToDto(booking);
+      }
+      const pairKey = `${extractId(booking.creatorId)}:${extractId(booking.landlordId)}`;
+      const daysByYear = computeDaysByCalendarYear(
+        new Date(booking.startDate),
+        new Date(booking.endDate)
+      );
+      const exceededYears: AnnualThresholdExceededYearDto[] = [];
+      for (const year of Array.from(daysByYear.keys()).sort((a, b) => a - b)) {
+        const total = totalsByPairYear.get(`${pairKey}:${year}`) ?? 0;
+        if (total > ANNUAL_CUMULATIVE_DAYS_THRESHOLD) {
+          exceededYears.push({ year, cumulativeDays: total });
+        }
+      }
+      return mapBookingToDto(booking, buildAnnualThresholdWarning(exceededYears));
+    });
+  }
+
   async listCreatorBookings(creatorId: string): Promise<BookingDetailDto[]> {
     const items = await this.bookingRepository.findByCreatorId(creatorId);
-    return items.map(mapBookingToDto);
+    return this.attachAnnualThresholdWarnings(items);
   }
 
   async listLandlordBookings(landlordId: string): Promise<BookingDetailDto[]> {
     const items = await this.bookingRepository.findByLandlordId(landlordId);
-    return items.map(mapBookingToDto);
+    return this.attachAnnualThresholdWarnings(items);
   }
 
   async getBookingByIdForUser(
@@ -473,7 +586,8 @@ export class BookingService {
       throw ApiError.forbidden("Non sei autorizzato a consultare questa prenotazione");
     }
 
-    return mapBookingToDto(booking);
+    const [dto] = await this.attachAnnualThresholdWarnings([booking]);
+    return dto;
   }
 
   async cancelBookingForUser(

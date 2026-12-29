@@ -14,6 +14,14 @@ export interface CreateBookingRecordInput {
   status: BookingStatus;
 }
 
+export const CUMULATIVE_THRESHOLD_STATUSES: readonly BookingStatus[] = [
+  BookingStatus.PENDING_SIGNATURE,
+  BookingStatus.PENDING_PAYMENT,
+  BookingStatus.CONFIRMED,
+  BookingStatus.ACTIVE,
+  BookingStatus.COMPLETED
+];
+
 const ACTIVE_HOLD_TTL_MS = 15 * 60 * 1000;
 
 export class BookingRepository {
@@ -51,6 +59,30 @@ export class BookingRepository {
       q.session(options.session);
     }
     return q.exec();
+  }
+
+  async findCountableBookingsForPairs(
+    pairs: Array<{ creatorId: string | Types.ObjectId; landlordId: string | Types.ObjectId }>,
+    windowStart: Date,
+    windowEnd: Date
+  ): Promise<IBooking[]> {
+    if (pairs.length === 0) {
+      return [];
+    }
+
+    const orFilters = pairs.map((pair) => ({
+      creatorId: new Types.ObjectId(pair.creatorId.toString()),
+      landlordId: new Types.ObjectId(pair.landlordId.toString())
+    }));
+
+    return BookingModel.find({
+      $or: orFilters,
+      status: { $in: [...CUMULATIVE_THRESHOLD_STATUSES] },
+      startDate: { $lte: windowEnd },
+      endDate: { $gte: windowStart }
+    })
+      .select("creatorId landlordId startDate endDate status")
+      .exec();
   }
 
   async createBooking(

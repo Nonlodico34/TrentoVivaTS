@@ -23,6 +23,30 @@ export function computeInclusiveDays(startDate: Date, endDate: Date): number {
   return Math.round((endDate.getTime() - startDate.getTime()) / MS_PER_DAY) + 1;
 }
 
+export function computeDaysByCalendarYear(startDate: Date, endDate: Date): Map<number, number> {
+  const result = new Map<number, number>();
+  const start = new Date(
+    Date.UTC(startDate.getUTCFullYear(), startDate.getUTCMonth(), startDate.getUTCDate())
+  );
+  const end = new Date(
+    Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth(), endDate.getUTCDate())
+  );
+  if (end.getTime() < start.getTime()) {
+    return result;
+  }
+
+  for (let year = start.getUTCFullYear(); year <= end.getUTCFullYear(); year += 1) {
+    const yearStart = new Date(Date.UTC(year, 0, 1));
+    const yearEnd = new Date(Date.UTC(year, 11, 31));
+    const segStart = start.getTime() > yearStart.getTime() ? start : yearStart;
+    const segEnd = end.getTime() < yearEnd.getTime() ? end : yearEnd;
+    if (segEnd.getTime() >= segStart.getTime()) {
+      result.set(year, (result.get(year) ?? 0) + computeInclusiveDays(segStart, segEnd));
+    }
+  }
+  return result;
+}
+
 export const bookingIdParamsSchema = z.object({
   id: z.string().regex(objectIdRegex, "id deve essere un ObjectId MongoDB valido")
 });

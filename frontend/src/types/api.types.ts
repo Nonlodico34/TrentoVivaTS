@@ -355,9 +355,22 @@ export interface BookingDetail {
   payment: BookingPaymentSummary;
   cancellationReason?: string;
   cancelledAt?: string;
+  annualThresholdWarning?: AnnualThresholdWarning;
   space?: BookingSpaceRef;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface AnnualThresholdExceededYear {
+  year: number;
+  cumulativeDays: number;
+}
+
+export interface AnnualThresholdWarning {
+  thresholdDays: number;
+  minRegistrationTaxEur: number;
+  exceededYears: AnnualThresholdExceededYear[];
+  message: string;
 }
 
 export interface BookingContractDetail {

@@ -596,6 +596,16 @@ watch(
           </div>
 
           <div
+            v-if="bookingsStore.activeBooking.annualThresholdWarning"
+            class="alert alert-warning py-2 px-3 small mb-3"
+            role="alert"
+            data-testid="annual-threshold-warning"
+          >
+            <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true" />
+            {{ bookingsStore.activeBooking.annualThresholdWarning.message }}
+          </div>
+
+          <div
             class="contract-preview-frame overflow-auto"
             data-testid="contract-preview-html"
             v-html="bookingsStore.activeContract.renderedHtml"
