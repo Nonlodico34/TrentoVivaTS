@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { useToastStore } from "@/stores/toast.store";
 import { HttpClientError, httpClient } from "@/services/httpClient";
 import type {
   CreateLandlordSpacePayload,
@@ -15,6 +16,10 @@ export const useLandlordSpacesStore = defineStore("landlordSpaces", () => {
   const loading = ref<boolean>(false);
   const actionLoading = ref<boolean>(false);
   const errorMessage = ref<string | null>(null);
+  const toastStore = useToastStore();
+  watch(errorMessage, (msg) => {
+    if (msg) toastStore.error(msg);
+  });
 
   const stats = computed(() => {
     const all = spaces.value;

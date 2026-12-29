@@ -132,9 +132,6 @@ onMounted(async () => {
         </div>
       </section>
 
-      <div v-if="store.errorMessage" class="alert alert-danger" role="alert">
-        {{ store.errorMessage }}
-      </div>
 
       <div v-if="store.loading" class="tv-card p-5 text-center text-secondary">
         <div class="spinner-border text-primary mb-2" role="status" />

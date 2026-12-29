@@ -47,13 +47,6 @@ async function handleToggleFavorite(event: MouseEvent, pin: MapPinItem): Promise
   <div class="tv-explore-layout" data-testid="explore-map-page">
     <ExploreActionBar mode="map" />
 
-    <div
-      v-if="store.errorMessage"
-      class="alert alert-danger rounded-0 mb-0 py-2 px-4 small"
-      role="alert"
-    >
-      {{ store.errorMessage }}
-    </div>
 
     <!-- Split View on Desktop (List + Map) / Full-Screen Map on Mobile -->
     <div class="tv-explore-split flex-grow-1 position-relative">

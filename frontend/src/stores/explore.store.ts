@@ -1,6 +1,7 @@
 import { formatDate, formatDateRange } from "@/utils/dateFormatter";
 import { defineStore } from "pinia";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
+import { useToastStore } from "@/stores/toast.store";
 import { HttpClientError, httpClient } from "@/services/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
 import type {
@@ -31,6 +32,10 @@ export const useExploreStore = defineStore("explore", () => {
   const spaces = ref<SpaceSummary[]>([]);
   const loading = ref<boolean>(false);
   const errorMessage = ref<string | null>(null);
+  const toastStore = useToastStore();
+  watch(errorMessage, (msg) => {
+    if (msg) toastStore.error(msg);
+  });
   const lastFetchDurationMs = ref<number | null>(null);
   const selectedPin = ref<MapPinItem | null>(null);
   const searchQuery = ref<string>("");

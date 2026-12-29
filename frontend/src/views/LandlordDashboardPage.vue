@@ -49,9 +49,6 @@ onMounted(async () => {
       </div>
     </header>
 
-    <div v-if="landlordStore.errorMessage" class="alert alert-danger py-2 px-3 small mb-0" role="alert">
-      {{ landlordStore.errorMessage }}
-    </div>
 
     <div class="row g-3">
       <div class="col-12 col-sm-6 col-lg-3">

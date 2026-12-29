@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { ref, watch } from "vue";
+import { useToastStore } from "@/stores/toast.store";
 import { HttpClientError, httpClient } from "@/services/httpClient";
 import type {
   AcceptContractResponse,
@@ -28,6 +29,10 @@ export const useBookingsStore = defineStore("bookings", () => {
   const paymentConfig = ref<PaymentConfigResponse | null>(null);
   const loading = ref<boolean>(false);
   const errorMessage = ref<string | null>(null);
+  const toastStore = useToastStore();
+  watch(errorMessage, (msg) => {
+    if (msg) toastStore.error(msg);
+  });
 
   function extractError(err: unknown, fallback: string): string {
     if (err instanceof HttpClientError) {
