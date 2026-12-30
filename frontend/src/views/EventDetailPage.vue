@@ -263,7 +263,7 @@ watch(
         </div>
       </header>
     <div
-      v-if="eventItem && (eventItem.isHiddenByAdmin || !eventItem.isPublished)"
+      v-if="eventItem && eventItem.isHiddenByAdmin"
       class="alert alert-danger border-danger d-flex align-items-start gap-2 rounded-4 mb-4"
       role="alert"
     >
@@ -275,6 +275,19 @@ watch(
           <span v-if="eventItem.hiddenReason">
             <strong>Motivazione:</strong> {{ eventItem.hiddenReason }}
           </span>
+        </div>
+      </div>
+    </div>
+    <div
+      v-else-if="eventItem && !eventItem.isPublished"
+      class="alert alert-warning border-warning d-flex align-items-start gap-2 rounded-4 mb-4"
+      role="alert"
+    >
+      <i class="bi bi-eye-slash fs-5 mt-1" aria-hidden="true" />
+      <div>
+        <div class="fw-bold">Evento nascosto dal catalogo pubblico</div>
+        <div class="small">
+          Questo evento non è attualmente visibile al pubblico, ma resta accessibile al creatore e agli amministratori.
         </div>
       </div>
     </div>

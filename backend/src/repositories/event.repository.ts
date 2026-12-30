@@ -63,7 +63,8 @@ export class EventRepository {
     const todayEnd = endOfUtcDay(now);
 
     const filter: FilterQuery<IEvent> = {
-      isPublished: true
+      isPublished: true,
+      isHiddenByAdmin: { $ne: true }
     };
 
     if (criteria.category) {

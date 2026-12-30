@@ -214,7 +214,7 @@ export function mapEventRecordToSummaryDto(record: EnrichedEventRecord): EventSu
     startDate: toIsoDateOnly(event.startDate),
     endDate: toIsoDateOnly(event.endDate),
     isPublished: event.isPublished,
-    ...(event.isHiddenByAdmin || !event.isPublished ? { isHiddenByAdmin: true } : {}),
+    ...(event.isHiddenByAdmin ? { isHiddenByAdmin: true } : {}),
     ...(event.hiddenReason ? { hiddenReason: event.hiddenReason } : {}),
     isActiveToday
   };

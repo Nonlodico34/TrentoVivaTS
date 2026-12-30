@@ -23,7 +23,7 @@ export class PopupService {
     if (!ev) {
       throw new ApiError(404, ErrorCode.EVENT_NOT_FOUND, "Nessuna scheda Pop-Up Store associata a questa prenotazione");
     }
-    return this.eventService.getPublicEventById(ev._id.toString());
+    return this.eventService.getPublicEventById(ev._id.toString(), { userId: creatorId });
   }
 
   async createPopupForBooking(bookingId: string, creatorId: string, input: CreatePopupInput): Promise<EventDetailDto> {
@@ -63,7 +63,7 @@ export class PopupService {
       endDate: booking.endDate,
       isPublished: true
     });
-    return this.eventService.getPublicEventById(created._id.toString());
+    return this.eventService.getPublicEventById(created._id.toString(), { userId: creatorId });
   }
 
   async updatePopupForBooking(bookingId: string, creatorId: string, input: UpdatePopupInput): Promise<EventDetailDto> {
@@ -86,7 +86,15 @@ export class PopupService {
     if (input.category !== undefined) ev.category = input.category;
     if (input.openingHours !== undefined) ev.openingHours = input.openingHours;
     if (input.coverImageUrl !== undefined) ev.coverImageUrl = input.coverImageUrl;
+    if (input.isPublished !== undefined) {
+      if (input.isPublished && ev.isHiddenByAdmin) {
+        throw ApiError.forbidden(
+          "Questo Pop-Up Store è stato sospeso da un amministratore e non può essere ripubblicato autonomamente."
+        );
+      }
+      ev.isPublished = input.isPublished;
+    }
     await ev.save();
-    return this.eventService.getPublicEventById(ev._id.toString());
+    return this.eventService.getPublicEventById(ev._id.toString(), { userId: creatorId });
   }
 }

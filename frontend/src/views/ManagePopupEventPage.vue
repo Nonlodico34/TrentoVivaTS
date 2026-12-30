@@ -136,6 +136,25 @@ async function handleSubmit(): Promise<void> {
   }
 }
 
+async function togglePopupVisibility(): Promise<void> {
+  if (!booking.value || !existingEvent.value || !canPublishOrEdit.value || existingEvent.value.isHiddenByAdmin) return;
+  const nextPublished = !existingEvent.value.isPublished;
+  saving.value = true;
+  errorMessage.value = null;
+  successMessage.value = null;
+  try {
+    const endpoint = "/api/v1/bookings/" + bookingId.value + "/popup";
+    existingEvent.value = await httpClient.patch<EventDetail>(endpoint, { isPublished: nextPublished });
+    successMessage.value = nextPublished
+      ? "Pop-Up Store nuovamente visibile nel calendario pubblico."
+      : "Pop-Up Store nascosto dal calendario pubblico senza eliminarlo.";
+  } catch (err) {
+    errorMessage.value = err instanceof HttpClientError ? err.message : "Errore durante l'aggiornamento della visibilità del Pop-Up Store.";
+  } finally {
+    saving.value = false;
+  }
+}
+
 onMounted(() => {
   void loadPopupWorkspace();
 });
@@ -165,7 +184,7 @@ onMounted(() => {
               <h1 class="h3 fw-bold mb-1">{{ existingEvent ? "Aggiorna Scheda Pop-Up Store" : "Pubblica il tuo Pop-Up Store" }}</h1>
               <p class="small text-secondary mb-0">Date vincolate alla prenotazione: <strong>{{ formatDateRange(booking.startDate, booking.endDate) }}</strong> ({{ booking.durationDays }} gg)</p>
               <div
-                v-if="existingEvent && (existingEvent.isHiddenByAdmin || !existingEvent.isPublished)"
+                v-if="existingEvent && existingEvent.isHiddenByAdmin"
                 class="alert alert-danger border border-danger-subtle rounded-4 p-3 mt-3 mb-0 d-flex align-items-start gap-2"
                 role="alert"
               >
@@ -180,17 +199,47 @@ onMounted(() => {
                   </div>
                 </div>
               </div>
+              <div
+                v-else-if="existingEvent && !existingEvent.isPublished"
+                class="alert alert-warning border border-warning-subtle rounded-4 p-3 mt-3 mb-0 d-flex align-items-start gap-2"
+                role="alert"
+                data-testid="popup-unlisted-banner"
+              >
+                <i class="bi bi-eye-slash fs-5 mt-1 flex-shrink-0" aria-hidden="true" />
+                <div>
+                  <div class="fw-bold">Pop-Up Store nascosto dal catalogo pubblico</div>
+                  <div class="small">
+                    La scheda è salvata ma non compare sulla mappa o nell'elenco eventi. Puoi ripubblicarla in qualsiasi momento.
+                  </div>
+                </div>
+              </div>
             </div>
             <span
               class="tv-meta-tag"
-              :class="existingEvent ? 'tv-meta-tag--success' : 'tv-meta-tag--warning'"
+              :class="
+                !existingEvent
+                  ? 'tv-meta-tag--warning'
+                  : existingEvent.isHiddenByAdmin
+                    ? 'tv-meta-tag--danger'
+                    : existingEvent.isPublished
+                      ? 'tv-meta-tag--success'
+                      : 'tv-meta-tag--neutral'
+              "
             >
               <span
                 class="rounded-circle d-inline-block"
                 :style="{ width: '6px', height: '6px', backgroundColor: 'currentColor' }"
                 aria-hidden="true"
               />
-              {{ existingEvent ? "Pubblicato" : "Bozza da pubblicare" }}
+              {{
+                !existingEvent
+                  ? "Bozza da pubblicare"
+                  : existingEvent.isHiddenByAdmin
+                    ? "Sospeso"
+                    : existingEvent.isPublished
+                      ? "Pubblicato"
+                      : "Nascosto"
+              }}
             </span>
           </div>
 
@@ -230,6 +279,18 @@ onMounted(() => {
             <div class="d-flex flex-wrap gap-2 pt-2">
               <button type="submit" class="btn btn-primary fw-semibold" :disabled="!canPublishOrEdit || saving" data-testid="save-popup-btn">
                 {{ saving ? "Salvataggio..." : existingEvent ? "Salva Aggiornamenti" : "Pubblica Pop-Up Store" }}
+              </button>
+              <button
+                v-if="existingEvent && !existingEvent.isHiddenByAdmin && canPublishOrEdit"
+                type="button"
+                class="btn"
+                :class="existingEvent.isPublished ? 'btn-outline-warning' : 'btn-outline-success'"
+                :disabled="saving"
+                data-testid="toggle-popup-visibility-btn"
+                @click="togglePopupVisibility"
+              >
+                <i class="bi me-1" :class="existingEvent.isPublished ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true" />
+                {{ existingEvent.isPublished ? "Nascondi dal catalogo" : "Ripubblica nel catalogo" }}
               </button>
               <RouterLink v-if="existingEvent" :to="'/events/' + existingEvent.id" class="btn btn-outline-secondary">
                 Apri Scheda Pubblica

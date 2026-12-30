@@ -344,6 +344,21 @@ watch(
           </div>
           
     <div
+      v-if="space && space.isUnlisted && !space.isHiddenByAdmin && space.status !== 'SUSPENDED'"
+      class="alert alert-warning border-warning d-flex align-items-start gap-2 rounded-4 mb-4"
+      role="alert"
+      data-testid="space-unlisted-banner"
+    >
+      <i class="bi bi-pause-circle-fill fs-5 mt-1" aria-hidden="true" />
+      <div>
+        <div class="fw-bold">Locale non in elenco (in pausa)</div>
+        <div class="small">
+          Il proprietario ha nascosto temporaneamente questo locale dal catalogo pubblico. Le prenotazioni già confermate restano valide, ma non è possibile effettuarne di nuove.
+        </div>
+      </div>
+    </div>
+
+    <div
       v-if="space && (space.isHiddenByAdmin || space.status === 'SUSPENDED')"
       class="alert alert-danger border-danger d-flex align-items-start gap-2 rounded-4 mb-4"
       role="alert"
@@ -535,12 +550,22 @@ watch(
                 <span class="fs-5 text-primary">€{{ estimatedRentEur.toFixed(2) }}</span>
               </div>
               <RouterLink
+                v-if="space.status === 'FREE' && !space.isUnlisted && !space.isHiddenByAdmin"
                 :to="`/spaces/${space.id}/book`"
                 class="btn btn-primary w-100 fw-semibold"
                 data-testid="go-to-booking-checkout-btn"
               >
                 Prenota questo Spazio (Affitto Flash)
               </RouterLink>
+              <button
+                v-else
+                type="button"
+                class="btn btn-secondary w-100 fw-semibold"
+                disabled
+                data-testid="booking-unavailable-btn"
+              >
+                {{ space.isUnlisted ? "Locale non prenotabile (in pausa)" : "Locale attualmente non prenotabile" }}
+              </button>
             </div>
           </div>
         </aside>

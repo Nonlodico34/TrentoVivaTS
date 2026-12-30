@@ -223,7 +223,8 @@ describe("Sprint 4 E2E & Concurrency Gate — Affitto Flash, Split-Fee, Contratt
       .patch(`/api/v1/landlord/spaces/${manciSpaceId}/suspend`)
       .set("Authorization", `Bearer ${landlordToken}`);
     expect(suspendRes.status).toBe(200);
-    expect(suspendRes.body.status).toBe(SpaceStatus.SUSPENDED);
+    expect(suspendRes.body.status).toBe(SpaceStatus.FREE);
+    expect(suspendRes.body.isUnlisted).toBe(true);
 
     const deleteBlockedRes = await request(app)
       .delete(`/api/v1/landlord/spaces/${manciSpaceId}`)

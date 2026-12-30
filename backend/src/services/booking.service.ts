@@ -297,7 +297,7 @@ export class BookingService {
             .session(session)
             .exec();
 
-          if (!space || space.status !== SpaceStatus.FREE) {
+          if (!space || space.status !== SpaceStatus.FREE || space.isUnlisted || space.isHiddenByAdmin) {
             throw new ApiError(
               404,
               ErrorCode.SPACE_NOT_FOUND,
@@ -316,7 +316,9 @@ export class BookingService {
               _id: space._id,
               __v: space.__v,
               status: SpaceStatus.FREE,
-              isDeleted: false
+              isDeleted: false,
+              isUnlisted: { $ne: true },
+              isHiddenByAdmin: { $ne: true }
             },
             { $inc: { __v: 1 } },
             { session, new: true }

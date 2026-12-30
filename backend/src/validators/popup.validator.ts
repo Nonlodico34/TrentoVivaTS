@@ -13,7 +13,8 @@ export const updatePopupBodySchema = z.object({
   description: z.string().trim().min(10).max(2000).optional(),
   category: z.string().trim().min(2).max(80).optional(),
   openingHours: z.string().trim().min(3).max(120).optional(),
-  coverImageUrl: z.string().trim().max(500).optional()
+  coverImageUrl: z.string().trim().max(500).optional(),
+  isPublished: z.boolean().optional()
 }).refine((data) => Object.keys(data).length > 0, {
   message: "Specifica almeno un campo da aggiornare"
 });

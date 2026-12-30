@@ -325,7 +325,8 @@ describe("Epica 3.1 — Inserimento & Gestione Locali Proprietario (TDD Red -> G
         .patch(`/api/v1/landlord/spaces/${spaceId}/suspend`)
         .set("Authorization", `Bearer ${ownerToken}`);
       expect(suspendRes.status).toBe(200);
-      expect(suspendRes.body.status).toBe(SpaceStatus.SUSPENDED);
+      expect(suspendRes.body.status).toBe(SpaceStatus.FREE);
+      expect(suspendRes.body.isUnlisted).toBe(true);
 
       const bookingAfterSuspend = await BookingModel.findById(booking._id).exec();
       expect(bookingAfterSuspend?.status).toBe(BookingStatus.CONFIRMED);
