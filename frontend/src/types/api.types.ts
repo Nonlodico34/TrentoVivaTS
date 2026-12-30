@@ -237,11 +237,16 @@ export interface EventSpaceSummary {
   district: string;
 }
 
+export type EventSourceType = "POPUP_BOOKING" | "ADMIN_CUSTOM";
+
 export interface EventSummary {
   id: string;
-  bookingId: string;
-  spaceId: string;
-  creatorId: string;
+  sourceType?: EventSourceType;
+  bookingId: string | null;
+  spaceId: string | null;
+  creatorId: string | null;
+  organizerName?: string | null;
+  venueName?: string | null;
   title: string;
   description: string;
   category: string;

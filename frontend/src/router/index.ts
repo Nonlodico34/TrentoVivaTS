@@ -2,6 +2,8 @@ import { createRouter, createWebHistory } from "vue-router";
 import { roleNavigationGuard } from "@/router/roleGuard";
 import AccountSettingsPage from "@/views/AccountSettingsPage.vue";
 import AddSpacePage from "@/views/AddSpacePage.vue";
+import AdminEventFormPage from "@/views/AdminEventFormPage.vue";
+import AdminEventsPage from "@/views/AdminEventsPage.vue";
 import AdminSpaceValidationPage from "@/views/AdminSpaceValidationPage.vue";
 import MunicipalityDashboardPage from "@/views/MunicipalityDashboardPage.vue";
 import EditSpacePage from "@/views/EditSpacePage.vue";
@@ -162,6 +164,26 @@ const router = createRouter({
       name: "municipality-dashboard",
       component: MunicipalityDashboardPage,
       meta: { requiresAuth: true, allowedRoles: ["PUBLIC_ENTITY", "ADMIN"] }
+    },
+
+    // Admin custom events workspace
+    {
+      path: "/admin/events",
+      name: "admin-events",
+      component: AdminEventsPage,
+      meta: { requiresAuth: true, allowedRoles: ["ADMIN"] }
+    },
+    {
+      path: "/admin/events/new",
+      name: "admin-event-new",
+      component: AdminEventFormPage,
+      meta: { requiresAuth: true, allowedRoles: ["ADMIN"] }
+    },
+    {
+      path: "/admin/events/:id/edit",
+      name: "admin-event-edit",
+      component: AdminEventFormPage,
+      meta: { requiresAuth: true, allowedRoles: ["ADMIN"] }
     },
 
     // Admin validation workspace

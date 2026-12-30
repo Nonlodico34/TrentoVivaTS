@@ -63,7 +63,7 @@ const modeSwitchAction = computed<{ to: string; label: string; icon: string } | 
     return { to: "/", label: "Torna a Esplora", icon: "bi-compass" };
   }
   if (authStore.hasRole("ADMIN")) {
-    return { to: "/admin/validation", label: "Validazione Admin", icon: "bi-shield-check" };
+    return { to: "/admin/validation", label: "Area Admin", icon: "bi-shield-check" };
   }
   if (authStore.hasRole("PUBLIC_ENTITY")) {
     return { to: "/municipality/dashboard", label: "Osservatorio Comune", icon: "bi-bar-chart-line" };
@@ -336,7 +336,17 @@ async function handleLogout(): Promise<void> {
                     data-testid="nav-section-admin"
                   >
                     <i class="bi bi-shield-check text-primary" aria-hidden="true" />
-                    <span>Validazione Admin</span>
+                    <span>Validazione Locali</span>
+                  </RouterLink>
+
+                  <RouterLink
+                    v-if="authStore.hasRole('ADMIN')"
+                    class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
+                    to="/admin/events"
+                    data-testid="nav-section-admin-events"
+                  >
+                    <i class="bi bi-calendar-event text-primary" aria-hidden="true" />
+                    <span>Eventi Cittadini</span>
                   </RouterLink>
 
                   <RouterLink

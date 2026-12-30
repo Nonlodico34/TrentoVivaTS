@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { resolveApiUrl } from "@/services/httpClient";
 import { getCategoryLabel } from "@/utils/statusLabels";
 import { computed, onMounted } from "vue";
 import { RouterLink } from "vue-router";
@@ -100,7 +101,7 @@ async function handleToggleFavorite(event: MouseEvent, pin: MapPinItem): Promise
               <div class="tv-explore-card-thumb rounded-3 bg-light flex-shrink-0 position-relative overflow-hidden">
                 <img
                   v-if="pin.coverImageUrl"
-                  :src="pin.coverImageUrl"
+                  :src="resolveApiUrl(pin.coverImageUrl)"
                   :alt="pin.title"
                   class="w-100 h-100 object-fit-cover"
                   loading="lazy"

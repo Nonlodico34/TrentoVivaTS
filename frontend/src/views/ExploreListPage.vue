@@ -4,7 +4,7 @@ import { formatDate } from "@/utils/dateFormatter";
 import { computed, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import ExploreActionBar from "@/components/explore/ExploreActionBar.vue";
-import { httpClient } from "@/services/httpClient";
+import {  httpClient , resolveApiUrl } from "@/services/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
 import { useExploreStore } from "@/stores/explore.store";
 import type { EventSummary, RecommendedEventsResponse } from "@/types/api.types";
@@ -167,7 +167,7 @@ onMounted(async () => {
             >
               <img
                 v-if="item.coverImageUrl"
-                :src="item.coverImageUrl"
+                :src="resolveApiUrl(item.coverImageUrl)"
                 :alt="item.title"
                 class="w-100 h-100 object-fit-cover"
                 loading="lazy"

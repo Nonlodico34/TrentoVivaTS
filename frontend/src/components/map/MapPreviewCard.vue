@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { resolveApiUrl } from "@/services/httpClient";
 import { getCategoryLabel } from "@/utils/statusLabels";
 import { RouterLink } from "vue-router";
 import type { MapPinItem } from "@/types/api.types";
@@ -31,7 +32,7 @@ const emit = defineEmits<{
         >
           <img
             v-if="pin.coverImageUrl"
-            :src="pin.coverImageUrl"
+            :src="resolveApiUrl(pin.coverImageUrl)"
             :alt="pin.title"
             class="w-100 h-100 object-fit-cover"
             loading="lazy"

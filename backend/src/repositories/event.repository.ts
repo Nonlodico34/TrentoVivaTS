@@ -100,23 +100,32 @@ export class EventRepository {
       };
     }
 
-    const bookingIds = candidateEvents.map((e) => e.bookingId);
-    const validBookings = await BookingModel.find({
-      _id: { $in: bookingIds },
-      status: {
-        $in: [BookingStatus.CONFIRMED, BookingStatus.ACTIVE, BookingStatus.COMPLETED]
-      }
-    })
-      .select("_id")
-      .lean()
-      .exec();
+    const bookingIds = candidateEvents
+      .filter((e) => e.sourceType !== "ADMIN_CUSTOM" && e.bookingId)
+      .map((e) => e.bookingId as Types.ObjectId);
 
-    const validBookingSet = new Set(validBookings.map((b) => b._id.toString()));
+    const validBookingSet = new Set<string>();
+    if (bookingIds.length > 0) {
+      const validBookings = await BookingModel.find({
+        _id: { $in: bookingIds },
+        status: {
+          $in: [BookingStatus.CONFIRMED, BookingStatus.ACTIVE, BookingStatus.COMPLETED]
+        }
+      })
+        .select("_id")
+        .lean()
+        .exec();
+      for (const b of validBookings) {
+        validBookingSet.add(b._id.toString());
+      }
+    }
 
     const activeRecords: EnrichedEventRecord[] = [];
     for (const ev of candidateEvents) {
-      if (!validBookingSet.has(ev.bookingId.toString())) {
-        continue;
+      if (ev.sourceType !== "ADMIN_CUSTOM") {
+        if (!ev.bookingId || !validBookingSet.has(ev.bookingId.toString())) {
+          continue;
+        }
       }
       activeRecords.push({
         event: ev,
@@ -154,29 +163,39 @@ export class EventRepository {
       return null;
     }
 
-    const validBooking = await BookingModel.findOne({
-      _id: event.bookingId,
-      status: {
-        $in: [BookingStatus.CONFIRMED, BookingStatus.ACTIVE, BookingStatus.COMPLETED]
+    const isAdminCustom = event.sourceType === "ADMIN_CUSTOM";
+    if (!isAdminCustom) {
+      if (!event.bookingId) {
+        return null;
       }
-    })
-      .select("_id")
-      .lean()
-      .exec();
+      const validBooking = await BookingModel.findOne({
+        _id: event.bookingId,
+        status: {
+          $in: [BookingStatus.CONFIRMED, BookingStatus.ACTIVE, BookingStatus.COMPLETED]
+        }
+      })
+        .select("_id")
+        .lean()
+        .exec();
 
-    if (!validBooking) {
-      return null;
+      if (!validBooking) {
+        return null;
+      }
     }
 
     const [creatorDoc, spaceDoc] = await Promise.all([
-      UserModel.findById(event.creatorId)
-        .select("_id fullName organizationName")
-        .lean()
-        .exec(),
-      SpaceModel.findById(event.spaceId)
-        .select("_id title address district")
-        .lean()
-        .exec()
+      event.creatorId
+        ? UserModel.findById(event.creatorId)
+            .select("_id fullName organizationName")
+            .lean()
+            .exec()
+        : Promise.resolve(null),
+      event.spaceId
+        ? SpaceModel.findById(event.spaceId)
+            .select("_id title address district")
+            .lean()
+            .exec()
+        : Promise.resolve(null)
     ]);
 
     const now = new Date();
@@ -206,5 +225,22 @@ export class EventRepository {
           }
         : null
     };
+  }
+
+  async findAllAdminCustomEvents(): Promise<EnrichedEventRecord[]> {
+    const now = new Date();
+    const todayStart = startOfUtcDay(now);
+    const todayEnd = endOfUtcDay(now);
+
+    const events = await EventModel.find({ sourceType: "ADMIN_CUSTOM" })
+      .sort({ startDate: -1, createdAt: -1 })
+      .exec();
+
+    return events.map((ev) => ({
+      event: ev,
+      isActiveToday: computeIsActiveOnDay(ev.startDate, ev.endDate, todayStart, todayEnd),
+      creator: null,
+      space: null
+    }));
   }
 }

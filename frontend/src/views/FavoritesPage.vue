@@ -2,7 +2,7 @@
 import { getCategoryLabel } from "@/utils/statusLabels";
 import { onMounted, ref, watch } from "vue";
 import { RouterLink } from "vue-router";
-import { httpClient } from "@/services/httpClient";
+import {  httpClient , resolveApiUrl } from "@/services/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
 import { useToastStore } from "@/stores/toast.store";
 import type { EventSummary, FavoriteEventsResponse } from "@/types/api.types";
@@ -121,7 +121,7 @@ onMounted(() => {
           <div class="tv-fav-cover position-relative bg-light">
             <img
               v-if="fav.coverImageUrl"
-              :src="fav.coverImageUrl"
+              :src="resolveApiUrl(fav.coverImageUrl)"
               :alt="fav.title"
               class="w-100 h-100 object-fit-cover"
               loading="lazy"

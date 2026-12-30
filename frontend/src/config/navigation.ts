@@ -115,7 +115,20 @@ export function getNavigationSections(
       icon: "bi-shield-check",
       to: "/admin/validation",
       matchPrefixes: ["/admin"],
-      items: []
+      items: [
+        {
+          to: "/admin/validation",
+          label: "Validazione Locali",
+          icon: "bi-clipboard-check",
+          matchPrefixes: ["/admin/validation", "/admin/spaces"]
+        },
+        {
+          to: "/admin/events",
+          label: "Eventi Cittadini",
+          icon: "bi-calendar-event",
+          matchPrefixes: ["/admin/events"]
+        }
+      ]
     });
   }
 

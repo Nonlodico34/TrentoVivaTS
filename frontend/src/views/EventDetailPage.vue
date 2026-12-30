@@ -4,7 +4,7 @@ import { formatDate, formatDateRange } from "@/utils/dateFormatter";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
 import TrentoMap from "@/components/map/TrentoMap.vue";
-import { HttpClientError, httpClient } from "@/services/httpClient";
+import { HttpClientError, httpClient, resolveApiUrl } from "@/services/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
 import type { EventDetail, MapPinItem } from "@/types/api.types";
 
@@ -36,7 +36,7 @@ const singlePin = computed<MapPinItem[]>(() => {
       latitude: ev.location.coordinates[1],
       longitude: ev.location.coordinates[0],
       badgeText: ev.isActiveToday ? "Attivo oggi" : `Dal ${formatDate(ev.startDate)}`,
-      coverImageUrl: ev.coverImageUrl,
+      coverImageUrl: ev.coverImageUrl ? resolveApiUrl(ev.coverImageUrl) : null,
       detailRoute: `/events/${ev.id}`,
       metaPrimary: formatDateRange(ev.startDate, ev.endDate),
       metaSecondary: ev.openingHours
@@ -121,7 +121,7 @@ watch(
       <header class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-4 border-bottom">
         <div>
           <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-            <span class="tv-meta-tag tv-meta-tag--primary">Pop-Up Store & Evento</span>
+            <span class="tv-meta-tag tv-meta-tag--primary">{{ eventItem.sourceType === "ADMIN_CUSTOM" ? "Evento Cittadino" : "Pop-Up Store & Evento" }}</span>
             <span
               class="tv-meta-tag"
               :class="eventItem.isActiveToday ? 'tv-meta-tag--success' : 'tv-meta-tag--neutral'"
@@ -177,7 +177,7 @@ watch(
 
       <div v-if="eventItem.coverImageUrl" class="my-4 rounded-4 overflow-hidden" style="max-height: 360px">
         <img
-          :src="eventItem.coverImageUrl"
+          :src="resolveApiUrl(eventItem.coverImageUrl)"
           :alt="eventItem.title"
           class="w-100 object-fit-cover"
           style="height: 340px"
@@ -191,7 +191,7 @@ watch(
 
           <h3 class="h6 fw-bold mt-4">Dove trovarci</h3>
           <p class="small text-secondary mb-3">
-            <strong class="text-dark">{{ eventItem.space?.title || "Spazio temporaneo Trento Viva" }}</strong><br />
+            <strong class="text-dark">{{ eventItem.space?.title || eventItem.venueName || "Spazio temporaneo Trento Viva" }}</strong><br />
             {{ eventItem.address }} ({{ eventItem.district }})
           </p>
 
@@ -202,7 +202,7 @@ watch(
           <div class="bg-light rounded-4 p-4 border" data-testid="event-creator-card">
             <h2 class="h6 text-uppercase text-secondary fw-bold mb-2">Organizzato da</h2>
             <div class="fs-5 fw-bold text-dark mb-1">
-              {{ eventItem.creator?.fullName || "Creatore Trento Viva" }}
+              {{ eventItem.creator?.fullName || eventItem.organizerName || "Comune di Trento" }}
             </div>
             <div v-if="eventItem.creator?.organizationName" class="fw-semibold text-primary small mb-2">
               {{ eventItem.creator.organizationName }}
