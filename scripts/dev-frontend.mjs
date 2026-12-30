@@ -15,5 +15,5 @@ if (!fs.existsSync(path.join(frontendDir, "node_modules"))) {
 }
 
 console.log("[OK] Frontend disponibile su http://localhost:5173 (proxy /api -> :3000)");
-const child = spawn(npmCmd, ["run", "dev"], { cwd: frontendDir, stdio: "inherit", shell: isWin });
+const child = spawn(npmCmd, ["run", "dev", "--", "--host"], { cwd: frontendDir, stdio: "inherit", shell: isWin });
 child.on("exit", (code) => process.exit(code ?? 0));

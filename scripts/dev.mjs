@@ -161,7 +161,7 @@ async function main() {
   }
 
   const b = spawn(npmCmd, ["run", "dev"], { cwd: backendDir, env: backendEnv, shell: isWin });
-  const f = spawn(npmCmd, ["run", "dev"], { cwd: frontendDir, shell: isWin });
+  const f = spawn(npmCmd, ["run", "dev", "--", "--host"], { cwd: frontendDir, shell: isWin });
 
   prefixStream(b.stdout, "[BACKEND] ");
   prefixStream(b.stderr, "[BACKEND] ");
