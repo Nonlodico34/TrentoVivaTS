@@ -281,3 +281,10 @@
   font-size: 0.82rem;
   color: $secondary;
 }
+
+.tv-fullscreen-scroll {
+  height: 100dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+}

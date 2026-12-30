@@ -9,7 +9,9 @@ const isFullScreenLayout = computed(() => Boolean(route.meta.fullScreenLayout));
 </script>
 
 <template>
-  <RouterView v-if="isFullScreenLayout" />
+  <div v-if="isFullScreenLayout" class="tv-fullscreen-scroll">
+    <RouterView />
+  </div>
   <AppShell v-else>
     <RouterView />
   </AppShell>

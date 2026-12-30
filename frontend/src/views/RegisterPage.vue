@@ -180,10 +180,11 @@ function initGoogleSignUp(): boolean {
     }
   });
 
+  const containerWidth = googleButtonContainer.value.clientWidth || 320;
   googleId.renderButton(googleButtonContainer.value, {
     theme: "outline",
     size: "large",
-    width: 350,
+    width: Math.min(350, Math.max(220, Math.floor(containerWidth))),
     text: "signup_with",
     locale: "it"
   });
@@ -227,10 +228,10 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="min-vh-100 d-flex flex-column justify-content-center align-items-center p-3 p-md-4"
+    class="min-vh-100 d-flex flex-column align-items-center p-3 p-md-4"
     data-testid="register-page"
   >
-    <div class="mb-3">
+    <div class="mt-auto mb-3">
       <RouterLink to="/" class="text-decoration-none">
         <LogoTrentoViva :size="44" />
       </RouterLink>
@@ -414,7 +415,7 @@ onBeforeUnmount(() => {
       </p>
     </section>
 
-    <div class="mt-3">
+    <div class="mt-3 mb-auto">
       <RouterLink to="/" class="small text-secondary text-decoration-none">
         <i class="bi bi-arrow-left me-1" aria-hidden="true" /> Torna alla mappa di Trento
       </RouterLink>
