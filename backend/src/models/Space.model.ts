@@ -61,6 +61,11 @@ export interface ISpace extends Document {
   reviewsCount: number;
   isDeleted: boolean;
   deletedAt?: Date;
+  isUnlisted: boolean;
+  unlistedAt?: Date;
+  isHiddenByAdmin: boolean;
+  hiddenAt?: Date;
+  hiddenReason?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -221,6 +226,25 @@ const spaceSchema = new Schema<ISpace>(
     },
     deletedAt: {
       type: Date
+    },
+    isUnlisted: {
+      type: Boolean,
+      default: false
+    },
+    unlistedAt: {
+      type: Date
+    },
+    isHiddenByAdmin: {
+      type: Boolean,
+      default: false
+    },
+    hiddenAt: {
+      type: Date
+    },
+    hiddenReason: {
+      type: String,
+      trim: true,
+      maxlength: 500
     }
   },
   {

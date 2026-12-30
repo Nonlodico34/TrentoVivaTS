@@ -149,15 +149,31 @@ export class EventRepository {
     };
   }
 
-  async findPublicEventById(id: string): Promise<EnrichedEventRecord | null> {
+  async findPublicEventById(
+    id: string,
+    viewer?: { userId?: string; isAdmin?: boolean }
+  ): Promise<EnrichedEventRecord | null> {
     if (!Types.ObjectId.isValid(id)) {
       return null;
     }
 
-    const event = await EventModel.findOne({
-      _id: new Types.ObjectId(id),
-      isPublished: true
-    }).exec();
+    const filter: FilterQuery<IEvent> = {
+      _id: new Types.ObjectId(id)
+    };
+
+    if (!viewer?.isAdmin) {
+      if (viewer?.userId && Types.ObjectId.isValid(viewer.userId)) {
+        filter.$or = [
+          { isPublished: true, isHiddenByAdmin: { $ne: true } },
+          { creatorId: new Types.ObjectId(viewer.userId) }
+        ];
+      } else {
+        filter.isPublished = true;
+        filter.isHiddenByAdmin = { $ne: true };
+      }
+    }
+
+    const event = await EventModel.findOne(filter).exec();
 
     if (!event) {
       return null;

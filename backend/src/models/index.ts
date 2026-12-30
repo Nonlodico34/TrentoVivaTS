@@ -6,3 +6,4 @@ export * from "./Event.model";
 export * from "./Review.model";
 export * from "./Notification.model";
 export * from "./PaymentTransaction.model";
+export * from "./ModerationLog.model";

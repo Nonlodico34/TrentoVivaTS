@@ -4,6 +4,7 @@ import AccountSettingsPage from "@/views/AccountSettingsPage.vue";
 import AddSpacePage from "@/views/AddSpacePage.vue";
 import AdminEventFormPage from "@/views/AdminEventFormPage.vue";
 import AdminEventsPage from "@/views/AdminEventsPage.vue";
+import AdminModerationPage from "@/views/AdminModerationPage.vue";
 import AdminSpaceValidationPage from "@/views/AdminSpaceValidationPage.vue";
 import MunicipalityDashboardPage from "@/views/MunicipalityDashboardPage.vue";
 import EditSpacePage from "@/views/EditSpacePage.vue";
@@ -167,6 +168,12 @@ const router = createRouter({
     },
 
     // Admin custom events workspace
+    {
+      path: "/admin/moderation",
+      name: "admin-moderation",
+      component: AdminModerationPage,
+      meta: { requiresAuth: true, allowedRoles: ["ADMIN"] }
+    },
     {
       path: "/admin/events",
       name: "admin-events",

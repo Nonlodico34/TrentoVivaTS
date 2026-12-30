@@ -17,6 +17,9 @@ export interface IReview extends Document {
   tags: string[];
   publishedAt?: Date;
   landlordReply?: ILandlordReply;
+  isHiddenByAdmin: boolean;
+  hiddenAt?: Date;
+  hiddenReason?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -79,6 +82,18 @@ const reviewSchema = new Schema<IReview>(
     landlordReply: {
       type: landlordReplySchema,
       required: false
+    },
+    isHiddenByAdmin: {
+      type: Boolean,
+      default: false
+    },
+    hiddenAt: {
+      type: Date
+    },
+    hiddenReason: {
+      type: String,
+      trim: true,
+      maxlength: 500
     }
   },
   {

@@ -17,6 +17,8 @@ export interface ReviewDto {
   comment: string;
   tags: string[];
   isPublished: boolean;
+  isHiddenByAdmin?: boolean;
+  hiddenReason?: string;
   publishedAt?: string;
   landlordReply?: {
     comment: string;
@@ -64,6 +66,8 @@ export class ReviewService {
       comment: rev.comment ?? "",
       tags: Array.isArray(rev.tags) ? rev.tags : [],
       isPublished: published,
+      ...(rev.isHiddenByAdmin ? { isHiddenByAdmin: true } : {}),
+      ...(rev.hiddenReason ? { hiddenReason: rev.hiddenReason } : {}),
       ...(rev.publishedAt ? { publishedAt: rev.publishedAt.toISOString() } : {}),
       ...(rev.landlordReply
         ? {
@@ -84,6 +88,7 @@ export class ReviewService {
         $match: {
           spaceId,
           direction: "CREATOR_TO_SPACE",
+          isHiddenByAdmin: { $ne: true },
           $or: [
             { publishedAt: { $exists: true, $ne: null } },
             { createdAt: { $lte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) } }
@@ -268,35 +273,68 @@ export class ReviewService {
       .exec();
 
     const visible = reviews.filter((rev) => {
+      const isAuthor = Boolean(viewerUserId && rev.authorId.toString() === viewerUserId);
+      if (rev.isHiddenByAdmin && !isAuthor) return false;
       if (rev.publishedAt || isDoubleBlindExpired(rev.createdAt)) return true;
-      return Boolean(viewerUserId && rev.authorId.toString() === viewerUserId);
+      return isAuthor;
     });
 
     const data = await this.enrichReviews(visible);
     return { data };
   }
 
-  async listSpaceReviews(spaceId: string): Promise<SpaceReviewsResponse> {
+  async listSpaceReviews(
+    spaceId: string,
+    viewer?: { userId: string; isAdmin: boolean }
+  ): Promise<SpaceReviewsResponse> {
     if (!Types.ObjectId.isValid(spaceId)) {
       throw ApiError.badRequest("ID locale non valido");
     }
-    const reviews = await ReviewModel.find({
-      spaceId: new Types.ObjectId(spaceId),
-      direction: "CREATOR_TO_SPACE",
+
+    const publishedCondition = {
       $or: [
         { publishedAt: { $exists: true, $ne: null } },
         { createdAt: { $lte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) } }
       ]
-    })
+    };
+
+    const filter: Record<string, unknown> = {
+      spaceId: new Types.ObjectId(spaceId),
+      direction: "CREATOR_TO_SPACE"
+    };
+
+    if (!viewer?.isAdmin) {
+      if (viewer?.userId && Types.ObjectId.isValid(viewer.userId)) {
+        filter.$or = [
+          { authorId: new Types.ObjectId(viewer.userId) },
+          {
+            $and: [
+              publishedCondition,
+              { isHiddenByAdmin: { $ne: true } }
+            ]
+          }
+        ];
+      } else {
+        filter.$and = [
+          publishedCondition,
+          { isHiddenByAdmin: { $ne: true } }
+        ];
+      }
+    }
+
+    const reviews = await ReviewModel.find(filter)
       .sort({ createdAt: -1 })
       .limit(100)
       .exec();
 
+    const visibleForStats = reviews.filter(
+      (r) => !r.isHiddenByAdmin && (Boolean(r.publishedAt) || isDoubleBlindExpired(r.createdAt))
+    );
     const distribution: Record<number, number> = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
     const tagCounts = new Map<string, number>();
     let sum = 0;
 
-    for (const r of reviews) {
+    for (const r of visibleForStats) {
       sum += r.rating;
       distribution[r.rating] = (distribution[r.rating] ?? 0) + 1;
       for (const t of r.tags ?? []) {
@@ -310,7 +348,7 @@ export class ReviewService {
       .slice(0, 6);
 
     const data = await this.enrichReviews(reviews);
-    const reviewsCount = reviews.length;
+    const reviewsCount = visibleForStats.length;
     const averageRating = reviewsCount > 0 ? Number((sum / reviewsCount).toFixed(2)) : 0;
 
     return { averageRating, reviewsCount, distribution, topTags, data };
@@ -322,6 +360,7 @@ export class ReviewService {
     }
     const reviews = await ReviewModel.find({
       targetUserId: new Types.ObjectId(targetUserId),
+      isHiddenByAdmin: { $ne: true },
       $or: [
         { publishedAt: { $exists: true, $ne: null } },
         { createdAt: { $lte: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000) } }

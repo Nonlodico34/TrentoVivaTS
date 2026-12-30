@@ -350,6 +350,16 @@ async function handleLogout(): Promise<void> {
                   </RouterLink>
 
                   <RouterLink
+                    v-if="authStore.hasRole('ADMIN')"
+                    class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
+                    to="/admin/moderation"
+                    data-testid="nav-section-admin-moderation"
+                  >
+                    <i class="bi bi-shield-exclamation text-primary" aria-hidden="true" />
+                    <span>Moderazione</span>
+                  </RouterLink>
+
+                  <RouterLink
                     v-if="authStore.hasRole('PUBLIC_ENTITY')"
                     class="dropdown-item px-3 py-2 d-flex align-items-center gap-2"
                     to="/municipality/dashboard"

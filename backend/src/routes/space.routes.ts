@@ -178,13 +178,14 @@ export function createSpaceRouter(
   router.get(
     "/:id",
     optionalJwt,
+    optionalJwt,
     requireCreatorCatalogAccess,
     validateRequest({ params: spaceIdParamsSchema }),
     controller.getSpaceById
   );
 
     const reviewController = new ReviewController();
-  router.get("/:id/reviews", reviewController.listSpaceReviews);
+  router.get("/:id/reviews", optionalJwt, reviewController.listSpaceReviews);
   return router;
 }
 

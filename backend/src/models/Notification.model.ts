@@ -6,7 +6,7 @@ export type NotificationType =
   | "SPACE_REJECTED"
   | "SYSTEM";
 
-export type NotificationRelatedEntityType = "SPACE" | "BOOKING" | "USER";
+export type NotificationRelatedEntityType = "SPACE" | "BOOKING" | "USER" | "EVENT" | "REVIEW";
 
 export interface INotification extends Document {
   _id: Types.ObjectId;
@@ -16,6 +16,7 @@ export interface INotification extends Document {
   message: string;
   relatedEntityType?: NotificationRelatedEntityType;
   relatedEntityId?: Types.ObjectId;
+  actionUrl?: string;
   isRead: boolean;
   readAt?: Date;
   createdAt: Date;
@@ -49,10 +50,15 @@ const notificationSchema = new Schema<INotification>(
     },
     relatedEntityType: {
       type: String,
-      enum: ["SPACE", "BOOKING", "USER"]
+      enum: ["SPACE", "BOOKING", "USER", "EVENT", "REVIEW"]
     },
     relatedEntityId: {
       type: Schema.Types.ObjectId
+    },
+    actionUrl: {
+      type: String,
+      trim: true,
+      maxlength: 300
     },
     isRead: {
       type: Boolean,

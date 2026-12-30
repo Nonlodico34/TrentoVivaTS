@@ -2,14 +2,24 @@
 import { getCategoryLabel } from "@/utils/statusLabels";
 import { formatDate, formatDateRange } from "@/utils/dateFormatter";
 import { computed, onMounted, ref, watch } from "vue";
-import { RouterLink, useRoute } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
+import ConfirmModal from "@/components/common/ConfirmModal.vue";
 import TrentoMap from "@/components/map/TrentoMap.vue";
 import { HttpClientError, httpClient, resolveApiUrl } from "@/services/httpClient";
 import { useAuthStore } from "@/stores/auth.store";
+import { useToastStore } from "@/stores/toast.store";
 import type { EventDetail, MapPinItem } from "@/types/api.types";
 
 const route = useRoute();
+const router = useRouter();
 const authStore = useAuthStore();
+const toastStore = useToastStore();
+
+const isAdmin = computed<boolean>(() => authStore.hasRole("ADMIN"));
+const adminBusy = ref<boolean>(false);
+const confirmDeleteOpen = ref<boolean>(false);
+const confirmVisibilityOpen = ref<boolean>(false);
+const eventModReason = ref<string>("");
 
 const eventItem = ref<EventDetail | null>(null);
 const loading = ref<boolean>(true);
@@ -66,10 +76,60 @@ async function loadEventDetail(): Promise<void> {
     if (err instanceof HttpClientError) {
       errorMessage.value = err.message;
     } else {
-      errorMessage.value = "Errore durante il caricamento della scheda dell\x27evento.";
+      errorMessage.value = "Errore durante il caricamento della scheda dell'evento.";
     }
   } finally {
     loading.value = false;
+  }
+}
+
+function adminToggleVisibility(): void {
+  if (!eventItem.value || !isAdmin.value || adminBusy.value) return;
+  eventModReason.value = "";
+  confirmVisibilityOpen.value = true;
+}
+
+async function adminConfirmToggleVisibility(): Promise<void> {
+  if (!eventItem.value || !isAdmin.value || adminBusy.value) return;
+  const nextPublished = !eventItem.value.isPublished;
+  const reason = eventModReason.value.trim() || undefined;
+  adminBusy.value = true;
+  try {
+    await httpClient.patch(`/api/v1/admin/moderation/events/${eventItem.value.id}/visibility`, {
+      isPublished: nextPublished,
+      ...(reason ? { reason } : {})
+    });
+    eventItem.value = { ...eventItem.value, isPublished: nextPublished, isHiddenByAdmin: !nextPublished, hiddenReason: nextPublished ? undefined : reason };
+    confirmVisibilityOpen.value = false;
+    eventModReason.value = "";
+  } catch (err) {
+    toastStore.error(
+      err instanceof HttpClientError ? err.message : "Impossibile aggiornare la visibilità dell'evento."
+    );
+  } finally {
+    adminBusy.value = false;
+  }
+}
+
+async function adminConfirmDelete(): Promise<void> {
+  if (!eventItem.value || !isAdmin.value || adminBusy.value) return;
+  const trimmed = eventModReason.value.trim();
+  const url = trimmed
+    ? `/api/v1/admin/moderation/events/${eventItem.value.id}?reason=${encodeURIComponent(trimmed)}`
+    : `/api/v1/admin/moderation/events/${eventItem.value.id}`;
+  adminBusy.value = true;
+  try {
+    await httpClient.delete(url);
+    toastStore.success("Evento eliminato definitivamente.");
+    confirmDeleteOpen.value = false;
+    eventModReason.value = "";
+    await router.push("/admin/moderation");
+  } catch (err) {
+    toastStore.error(
+      err instanceof HttpClientError ? err.message : "Impossibile eliminare l'evento."
+    );
+  } finally {
+    adminBusy.value = false;
   }
 }
 
@@ -140,6 +200,34 @@ watch(
             <i class="bi bi-geo-alt me-1 text-primary" aria-hidden="true" />
             {{ eventItem.address }} • {{ eventItem.district }}
           </p>
+          <div v-if="isAdmin" class="d-flex flex-wrap align-items-center gap-2 mt-2" data-testid="event-admin-actions">
+            <RouterLink
+              v-if="eventItem.sourceType === 'ADMIN_CUSTOM'"
+              :to="`/admin/events/${eventItem.id}/edit`"
+              class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
+            >
+              <i class="bi bi-pencil" aria-hidden="true" />
+              <span>Modifica</span>
+            </RouterLink>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-warning d-inline-flex align-items-center gap-1"
+              :disabled="adminBusy"
+              @click="adminToggleVisibility"
+            >
+              <i class="bi" :class="eventItem.isPublished ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true" />
+              <span>{{ eventItem.isPublished ? "Sospendi" : "Pubblica" }}</span>
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-danger d-inline-flex align-items-center gap-1"
+              :disabled="adminBusy"
+              @click="eventModReason = ''; confirmDeleteOpen = true"
+            >
+              <i class="bi bi-trash" aria-hidden="true" />
+              <span>Elimina</span>
+            </button>
+          </div>
         </div>
 
         <div class="d-flex flex-wrap align-items-center gap-3">
@@ -174,6 +262,22 @@ watch(
           </div>
         </div>
       </header>
+    <div
+      v-if="eventItem && (eventItem.isHiddenByAdmin || !eventItem.isPublished)"
+      class="alert alert-danger border-danger d-flex align-items-start gap-2 rounded-4 mb-4"
+      role="alert"
+    >
+      <i class="bi bi-eye-slash-fill fs-5 mt-1" aria-hidden="true" />
+      <div>
+        <div class="fw-bold">Questo evento è stato Sospeso da un amministratore</div>
+        <div class="small">
+          Non è più visibile nel calendario pubblico.
+          <span v-if="eventItem.hiddenReason">
+            <strong>Motivazione:</strong> {{ eventItem.hiddenReason }}
+          </span>
+        </div>
+      </div>
+    </div>
 
       <div v-if="eventItem.coverImageUrl" class="my-4 rounded-4 overflow-hidden" style="max-height: 360px">
         <img
@@ -186,7 +290,7 @@ watch(
 
       <div class="row g-4 mt-2">
         <section class="col-12 col-lg-7">
-          <h2 class="h5 fw-bold">Informazioni sull\x27iniziativa</h2>
+          <h2 class="h5 fw-bold">Informazioni sull'iniziativa</h2>
           <p class="text-secondary lh-lg">{{ eventItem.description }}</p>
 
           <h3 class="h6 fw-bold mt-4">Dove trovarci</h3>
@@ -231,5 +335,53 @@ watch(
         </aside>
       </div>
     </article>
+
+    <ConfirmModal
+      :open="confirmDeleteOpen"
+      title="Eliminare questo evento?"
+      :message="eventItem ? `L'evento '${eventItem.title}' verrà rimosso definitivamente dal calendario pubblico.` : ''"
+      confirm-label="Elimina evento"
+      cancel-label="Annulla"
+      tone="danger"
+      :loading="adminBusy"
+      @cancel="confirmDeleteOpen = false"
+      @confirm="adminConfirmDelete"
+    >
+      <label for="ev-delete-reason" class="form-label small fw-semibold text-dark mb-1">
+        Motivazione <span class="text-secondary fw-normal">(opzionale)</span>
+      </label>
+      <textarea
+        id="ev-delete-reason"
+        v-model="eventModReason"
+        class="form-control form-control-sm"
+        rows="2"
+        maxlength="500"
+        placeholder="Motivo della rimozione inviato all'organizzatore..."
+      />
+    </ConfirmModal>
+
+    <ConfirmModal
+      :open="confirmVisibilityOpen"
+      :title="eventItem?.isPublished ? 'Sospendere questo evento?' : 'Ripristinare questo evento?'"
+      :message="eventItem?.isPublished ? 'L\'evento non sarà più visibile nel calendario pubblico.' : 'L\'evento tornerà visibile nel calendario pubblico.'"
+      :confirm-label="eventItem?.isPublished ? 'Sospendi evento' : 'Ripristina evento'"
+      cancel-label="Annulla"
+      :tone="eventItem?.isPublished ? 'danger' : 'primary'"
+      :loading="adminBusy"
+      @cancel="confirmVisibilityOpen = false"
+      @confirm="adminConfirmToggleVisibility"
+    >
+      <label for="ev-vis-reason" class="form-label small fw-semibold text-dark mb-1">
+        Motivazione <span class="text-secondary fw-normal">(opzionale)</span>
+      </label>
+      <textarea
+        id="ev-vis-reason"
+        v-model="eventModReason"
+        class="form-control form-control-sm"
+        rows="2"
+        maxlength="500"
+        placeholder="Motivo inviato all'organizzatore..."
+      />
+    </ConfirmModal>
   </div>
 </template>

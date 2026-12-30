@@ -39,6 +39,8 @@ export interface EventSummaryDto {
   startDate: string;
   endDate: string;
   isPublished: boolean;
+  isHiddenByAdmin?: boolean;
+  hiddenReason?: string;
   isActiveToday: boolean;
 }
 
@@ -212,6 +214,8 @@ export function mapEventRecordToSummaryDto(record: EnrichedEventRecord): EventSu
     startDate: toIsoDateOnly(event.startDate),
     endDate: toIsoDateOnly(event.endDate),
     isPublished: event.isPublished,
+    ...(event.isHiddenByAdmin || !event.isPublished ? { isHiddenByAdmin: true } : {}),
+    ...(event.hiddenReason ? { hiddenReason: event.hiddenReason } : {}),
     isActiveToday
   };
 }
@@ -251,8 +255,11 @@ export class EventService {
     };
   }
 
-  async getPublicEventById(id: string): Promise<EventDetailDto> {
-    const record = await this.eventRepository.findPublicEventById(id);
+  async getPublicEventById(
+    id: string,
+    viewer?: { userId?: string; isAdmin?: boolean }
+  ): Promise<EventDetailDto> {
+    const record = await this.eventRepository.findPublicEventById(id, viewer);
     if (!record) {
       throw new ApiError(
         404,

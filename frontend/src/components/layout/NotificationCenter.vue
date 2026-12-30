@@ -74,6 +74,9 @@ async function toggleDropdown(): Promise<void> {
 }
 
 function resolveNotificationTarget(item: NotificationItem): string | null {
+  if (item.actionUrl) {
+    return item.actionUrl;
+  }
   if (item.type === "SPACE_SUBMITTED") {
     return "/admin/validation";
   }
@@ -82,6 +85,12 @@ function resolveNotificationTarget(item: NotificationItem): string | null {
   }
   if (item.type === "SPACE_APPROVED" && item.relatedEntityId) {
     return `/spaces/${item.relatedEntityId}`;
+  }
+  if (item.relatedEntityType === "SPACE" && item.relatedEntityId) {
+    return `/spaces/${item.relatedEntityId}`;
+  }
+  if (item.relatedEntityType === "EVENT" && item.relatedEntityId) {
+    return `/events/${item.relatedEntityId}`;
   }
   return null;
 }

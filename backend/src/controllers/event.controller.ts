@@ -1,3 +1,4 @@
+import { UserRole } from "../constants/roles";
 import { NextFunction, Request, Response } from "express";
 import { EventSearchCriteria } from "../repositories/event.repository";
 import { EventService } from "../services/event.service";
@@ -36,7 +37,15 @@ export class EventController {
     const startNs = process.hrtime.bigint();
     try {
       const id = String(req.params.id);
-      const detail = await this.eventService.getPublicEventById(id);
+      const isAdmin = Boolean(
+        req.authUser &&
+          (req.authUser.role === UserRole.ADMIN ||
+            (Array.isArray(req.authUser.roles) && req.authUser.roles.includes(UserRole.ADMIN)))
+      );
+      const viewer = req.authUser?.userId
+        ? { userId: req.authUser.userId, isAdmin }
+        : undefined;
+      const detail = await this.eventService.getPublicEventById(id, viewer);
       const elapsedMs = Number(process.hrtime.bigint() - startNs) / 1_000_000;
       res.setHeader("X-Response-Time-Ms", elapsedMs.toFixed(2));
       res.status(200).json(detail);

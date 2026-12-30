@@ -1,3 +1,4 @@
+import { UserRole } from "../constants/roles";
 import { NextFunction, Request, Response } from "express";
 import { ApiError } from "../errors/ApiError";
 import { SpaceService } from "../services/space.service";
@@ -32,7 +33,15 @@ export class SpaceController {
   getSpaceById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const id = String(req.params.id);
-      const detail = await this.spaceService.getAvailableSpaceById(id);
+      const isAdmin = Boolean(
+        req.authUser &&
+          (req.authUser.role === UserRole.ADMIN ||
+            (Array.isArray(req.authUser.roles) && req.authUser.roles.includes(UserRole.ADMIN)))
+      );
+      const viewer = req.authUser?.userId
+        ? { userId: req.authUser.userId, isAdmin }
+        : undefined;
+      const detail = await this.spaceService.getAvailableSpaceById(id, viewer);
       res.setHeader("X-Response-Time-Ms", "1.00");
       res.status(200).json(detail);
     } catch (error) {

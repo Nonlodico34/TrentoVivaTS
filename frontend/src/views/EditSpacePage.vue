@@ -322,8 +322,38 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
         <h1 class="h3 fw-bold mb-2">{{ space?.title || "Modifica Locale" }}</h1>
         <p v-if="space" class="small text-secondary mb-0 d-inline-flex align-items-center gap-2">
           <span>Stato attuale:</span>
-          <StatusBadge :status="space.status" :custom-label="getSpaceStatusLabel(space.status, true)" />
+          <span
+            v-if="space.isHiddenByAdmin"
+            class="badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1"
+          >
+            <i class="bi bi-eye-slash-fill" aria-hidden="true" />
+            Sospeso (Admin)
+          </span>
+          <span
+            v-else-if="space.isUnlisted"
+            class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1"
+          >
+            <i class="bi bi-pause-circle-fill" aria-hidden="true" />
+            In pausa
+          </span>
+          <StatusBadge v-else :status="space.status" :custom-label="getSpaceStatusLabel(space.status, true)" />
         </p>
+        <div
+          v-if="space && space.isHiddenByAdmin"
+          class="alert alert-danger border border-danger-subtle rounded-4 p-3 mt-3 mb-0 d-flex align-items-start gap-2"
+          role="alert"
+        >
+          <i class="bi bi-eye-slash-fill fs-5 mt-1 flex-shrink-0" aria-hidden="true" />
+          <div>
+            <div class="fw-bold">Locale Sospeso da un amministratore</div>
+            <div class="small">
+              Questo annuncio non è visibile nel catalogo pubblico e non può essere riattivato autonomamente.
+            </div>
+            <div v-if="space.hiddenReason" class="small mt-1">
+              <strong>Motivazione:</strong> {{ space.hiddenReason }}
+            </div>
+          </div>
+        </div>
       </div>
       <RouterLink to="/landlord/spaces" class="btn btn-outline-secondary fw-semibold">
         <i class="bi bi-arrow-left me-1" aria-hidden="true" /> Torna ai Miei Locali

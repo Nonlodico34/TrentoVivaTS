@@ -18,6 +18,7 @@ export interface NotificationDto {
   message: string;
   relatedEntityType?: NotificationRelatedEntityType;
   relatedEntityId?: string;
+  actionUrl?: string;
   isRead: boolean;
   readAt?: string;
   createdAt: string;
@@ -37,6 +38,7 @@ function mapNotificationDto(doc: INotification): NotificationDto {
     message: doc.message,
     ...(doc.relatedEntityType ? { relatedEntityType: doc.relatedEntityType } : {}),
     ...(doc.relatedEntityId ? { relatedEntityId: doc.relatedEntityId.toString() } : {}),
+    ...(doc.actionUrl ? { actionUrl: doc.actionUrl } : {}),
     isRead: doc.isRead,
     ...(doc.readAt ? { readAt: doc.readAt.toISOString() } : {}),
     createdAt: doc.createdAt.toISOString()
@@ -104,6 +106,36 @@ export class NotificationService {
       relatedEntityId: spaceId,
       isRead: false
     });
+  }
+
+  async notifyUsersOfModeration(params: {
+    recipientUserIds: Types.ObjectId[];
+    title: string;
+    message: string;
+    relatedEntityType?: NotificationRelatedEntityType;
+    relatedEntityId?: Types.ObjectId;
+    actionUrl?: string;
+  }): Promise<void> {
+    const uniqueIds = Array.from(
+      new Set(params.recipientUserIds.map((id) => id.toString()))
+    ).map((id) => new Types.ObjectId(id));
+
+    if (uniqueIds.length === 0) {
+      return;
+    }
+
+    await NotificationModel.insertMany(
+      uniqueIds.map((recipientUserId) => ({
+        recipientUserId,
+        type: "SYSTEM" as NotificationType,
+        title: params.title.slice(0, 160),
+        message: params.message.slice(0, 1000),
+        ...(params.relatedEntityType ? { relatedEntityType: params.relatedEntityType } : {}),
+        ...(params.relatedEntityId ? { relatedEntityId: params.relatedEntityId } : {}),
+        ...(params.actionUrl ? { actionUrl: params.actionUrl } : {}),
+        isRead: false
+      }))
+    );
   }
 
   async listUserNotifications(userId: string): Promise<UserNotificationsResponseDto> {

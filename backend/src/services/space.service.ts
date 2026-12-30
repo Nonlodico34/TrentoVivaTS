@@ -73,6 +73,9 @@ export interface SpaceSummaryDto {
   averageRating: number;
   reviewsCount: number;
   bookedRanges: BookedDateRange[];
+  isUnlisted?: boolean;
+  isHiddenByAdmin?: boolean;
+  hiddenReason?: string;
 }
 
 export interface SpaceDetailDto extends SpaceSummaryDto {
@@ -296,7 +299,10 @@ function mapToSummaryDto(record: SpaceWithBookedRanges): SpaceSummaryDto {
     status: space.status,
     averageRating: space.averageRating,
     reviewsCount: space.reviewsCount,
-    bookedRanges
+    bookedRanges,
+    ...(space.isUnlisted ? { isUnlisted: true } : {}),
+    ...(space.isHiddenByAdmin ? { isHiddenByAdmin: true } : {}),
+    ...(space.hiddenReason ? { hiddenReason: space.hiddenReason } : {})
   };
 }
 
@@ -394,8 +400,11 @@ export class SpaceService {
     };
   }
 
-  async getAvailableSpaceById(id: string): Promise<SpaceDetailDto> {
-    const record = await this.spaceRepository.findValidatedSpaceById(id);
+  async getAvailableSpaceById(
+    id: string,
+    viewer?: { userId?: string; isAdmin?: boolean }
+  ): Promise<SpaceDetailDto> {
+    const record = await this.spaceRepository.findValidatedSpaceById(id, viewer);
     if (!record) {
       throw new ApiError(
         404,
@@ -623,11 +632,12 @@ export class SpaceService {
     }
     if (space.status !== SpaceStatus.FREE) {
       throw ApiError.conflict(
-        `Impossibile sospendere un locale in stato ${space.status}; solo i locali pubblicati (FREE) possono essere sospesi`
+        `Impossibile mettere in pausa un locale in stato ${space.status}; solo i locali pubblicati (FREE) possono essere messi in pausa`
       );
     }
 
-    space.status = SpaceStatus.SUSPENDED;
+    space.isUnlisted = true;
+    space.unlistedAt = new Date();
     const saved = await this.spaceRepository.saveSpace(space);
     return mapToLandlordDetailDto(saved);
   }
@@ -643,13 +653,14 @@ export class SpaceService {
     if (space.landlordId.toString() !== landlordId) {
       throw ApiError.forbidden("Non sei autorizzato a riattivare questo locale");
     }
-    if (space.status !== SpaceStatus.SUSPENDED) {
-      throw ApiError.conflict(
-        `Impossibile riattivare un locale in stato ${space.status}; solo i locali sospesi (SUSPENDED) possono essere riattivati`
+    if (space.isHiddenByAdmin) {
+      throw ApiError.forbidden(
+        "Questo locale è stato nascosto da un amministratore e non può essere riattivato autonomamente."
       );
     }
 
-    space.status = SpaceStatus.FREE;
+    space.isUnlisted = false;
+    space.unlistedAt = undefined;
     const saved = await this.spaceRepository.saveSpace(space);
     return mapToLandlordDetailDto(saved);
   }

@@ -52,7 +52,7 @@ function openActionModal(type: SpaceLifecycleAction, space: LandlordSpaceDetail)
       type,
       space,
       title: "Sospendi annuncio locale",
-      message: `Vuoi sospendere "${space.title}"? Il locale verrà temporaneamente nascosto dal catalogo pubblico dei Creatori senza annullare eventuali prenotazioni già confermate.`,
+      message: `Vuoi sospendere "${space.title}"? Il locale verrà temporaneamente Sospeso dal catalogo pubblico dei Creatori senza annullare eventuali prenotazioni già confermate.`,
       confirmLabel: "Conferma Sospensione",
       tone: "warning",
       confirmTestId: "confirm-suspend-space-btn"
@@ -96,7 +96,7 @@ async function executePendingAction(): Promise<void> {
   try {
     if (action.type === "SUSPEND") {
       await landlordStore.suspendSpace(action.space.id);
-      feedbackMessage.value = `Il locale "${action.space.title}" è stato sospeso e nascosto dal catalogo pubblico.`;
+      feedbackMessage.value = `Il locale "${action.space.title}" è stato sospeso e Sospeso dal catalogo pubblico.`;
     } else if (action.type === "REACTIVATE") {
       await landlordStore.reactivateSpace(action.space.id);
       feedbackMessage.value = `Il locale "${action.space.title}" è stato riattivato ed è nuovamente visibile.`;
@@ -233,7 +233,24 @@ async function executePendingAction(): Promise<void> {
               <span class="tv-meta-tag">
                 {{ getCategoryLabel(space.category) }} • {{ space.district }}
               </span>
+              <span
+                v-if="space.isHiddenByAdmin"
+                class="badge rounded-pill bg-danger-subtle text-danger border border-danger-subtle px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1"
+                :data-testid="`space-status-badge-${space.id}`"
+              >
+                <i class="bi bi-eye-slash-fill" aria-hidden="true" />
+                Sospeso (Admin)
+              </span>
+              <span
+                v-else-if="space.isUnlisted"
+                class="badge rounded-pill bg-warning-subtle text-warning-emphasis border border-warning-subtle px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1"
+                :data-testid="`space-status-badge-${space.id}`"
+              >
+                <i class="bi bi-pause-circle-fill" aria-hidden="true" />
+                In pausa
+              </span>
               <StatusBadge
+                v-else
                 :status="space.status"
                 :data-testid="`space-status-badge-${space.id}`"
               />
@@ -267,7 +284,7 @@ async function executePendingAction(): Promise<void> {
               </RouterLink>
 
               <button
-                v-if="space.status === 'FREE'"
+                v-if="space.status === 'FREE' && !space.isUnlisted && !space.isHiddenByAdmin"
                 type="button"
                 class="btn btn-sm btn-outline-warning fw-semibold"
                 :disabled="landlordStore.actionLoading"
@@ -278,7 +295,7 @@ async function executePendingAction(): Promise<void> {
               </button>
 
               <button
-                v-if="space.status === 'SUSPENDED'"
+                v-if="(space.isUnlisted || space.status === 'SUSPENDED') && !space.isHiddenByAdmin"
                 type="button"
                 class="btn btn-sm btn-outline-success fw-semibold"
                 :disabled="landlordStore.actionLoading"

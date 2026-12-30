@@ -23,6 +23,9 @@ export interface IEvent extends Document {
   startDate: Date;
   endDate: Date;
   isPublished: boolean;
+  isHiddenByAdmin: boolean;
+  hiddenAt?: Date;
+  hiddenReason?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -131,6 +134,18 @@ const eventSchema = new Schema<IEvent>(
     isPublished: {
       type: Boolean,
       default: true
+    },
+    isHiddenByAdmin: {
+      type: Boolean,
+      default: false
+    },
+    hiddenAt: {
+      type: Date
+    },
+    hiddenReason: {
+      type: String,
+      trim: true,
+      maxlength: 500
     }
   },
   {

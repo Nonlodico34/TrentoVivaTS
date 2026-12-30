@@ -164,6 +164,22 @@ onMounted(() => {
             <div>
               <h1 class="h3 fw-bold mb-1">{{ existingEvent ? "Aggiorna Scheda Pop-Up Store" : "Pubblica il tuo Pop-Up Store" }}</h1>
               <p class="small text-secondary mb-0">Date vincolate alla prenotazione: <strong>{{ formatDateRange(booking.startDate, booking.endDate) }}</strong> ({{ booking.durationDays }} gg)</p>
+              <div
+                v-if="existingEvent && (existingEvent.isHiddenByAdmin || !existingEvent.isPublished)"
+                class="alert alert-danger border border-danger-subtle rounded-4 p-3 mt-3 mb-0 d-flex align-items-start gap-2"
+                role="alert"
+              >
+                <i class="bi bi-eye-slash-fill fs-5 mt-1 flex-shrink-0" aria-hidden="true" />
+                <div>
+                  <div class="fw-bold">Evento Sospeso da un amministratore</div>
+                  <div class="small">
+                    Questo evento non è più visibile nel calendario pubblico.
+                  </div>
+                  <div v-if="existingEvent.hiddenReason" class="small mt-1">
+                    <strong>Motivazione:</strong> {{ existingEvent.hiddenReason }}
+                  </div>
+                </div>
+              </div>
             </div>
             <span
               class="tv-meta-tag"

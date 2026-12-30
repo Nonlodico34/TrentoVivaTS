@@ -2,6 +2,7 @@
 import { getCategoryLabel } from "@/utils/statusLabels";
 import { computed, onMounted, ref, watch } from "vue";
 import { RouterLink, useRoute } from "vue-router";
+import ConfirmModal from "@/components/common/ConfirmModal.vue";
 import StarRating from "@/components/common/StarRating.vue";
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import UserAvatar from "@/components/common/UserAvatar.vue";
@@ -14,6 +15,12 @@ import { formatDate, formatDateRange } from "@/utils/dateFormatter";
 
 const route = useRoute();
 const authStore = useAuthStore();
+
+const isAdmin = computed<boolean>(() => authStore.hasRole("ADMIN"));
+const adminBusy = ref<boolean>(false);
+const reviewToDelete = ref<ReviewItem | null>(null);
+const confirmSpaceStatusOpen = ref<boolean>(false);
+const spaceModReason = ref<string>("");
 
 const space = ref<SpaceDetail | null>(null);
 
@@ -117,6 +124,66 @@ function canReplyToReview(rev: ReviewItem): boolean {
   );
 }
 
+function adminToggleSpaceStatus(): void {
+  if (!space.value || !isAdmin.value || adminBusy.value) return;
+  spaceModReason.value = "";
+  confirmSpaceStatusOpen.value = true;
+}
+
+async function adminConfirmToggleSpaceStatus(): Promise<void> {
+  if (!space.value || !isAdmin.value || adminBusy.value) return;
+  const nextStatus = space.value.status === "SUSPENDED" ? "FREE" : "SUSPENDED";
+  const reason = spaceModReason.value.trim() || undefined;
+  adminBusy.value = true;
+  try {
+    await httpClient.patch(`/api/v1/admin/moderation/spaces/${space.value.id}/status`, {
+      status: nextStatus,
+      ...(reason ? { reason } : {})
+    });
+    space.value = { ...space.value, status: nextStatus, isHiddenByAdmin: nextStatus === 'SUSPENDED', hiddenReason: nextStatus === 'SUSPENDED' ? reason : undefined };
+    confirmSpaceStatusOpen.value = false;
+    spaceModReason.value = "";
+  } catch (err) {
+    toastStore.error(
+      err instanceof HttpClientError ? err.message : "Impossibile aggiornare lo stato del locale."
+    );
+  } finally {
+    adminBusy.value = false;
+  }
+}
+
+async function adminConfirmDeleteReview(): Promise<void> {
+  const target = reviewToDelete.value;
+  if (!target || !space.value || !isAdmin.value || adminBusy.value) return;
+  const trimmed = spaceModReason.value.trim();
+  const url = trimmed
+    ? `/api/v1/admin/moderation/reviews/${target.id}?reason=${encodeURIComponent(trimmed)}`
+    : `/api/v1/admin/moderation/reviews/${target.id}`;
+  adminBusy.value = true;
+  try {
+    await httpClient.delete(url);
+    reviewToDelete.value = null;
+    spaceModReason.value = "";
+    const revData = await httpClient
+      .get<SpaceReviewsResponse>(`/api/v1/spaces/${space.value.id}/reviews`)
+      .catch(() => null);
+    reviewsSummary.value = revData;
+    if (revData) {
+      space.value = {
+        ...space.value,
+        averageRating: revData.averageRating,
+        reviewsCount: revData.reviewsCount
+      };
+    }
+  } catch (err) {
+    toastStore.error(
+      err instanceof HttpClientError ? err.message : "Impossibile eliminare la recensione."
+    );
+  } finally {
+    adminBusy.value = false;
+  }
+}
+
 function scrollToReviews(): void {
   const el = document.getElementById("reviews-section");
   if (el) {
@@ -172,7 +239,7 @@ async function loadSpaceDetail(): Promise<void> {
     const [detailData, revData] = await Promise.all([
       httpClient.get<SpaceDetail>(`/api/v1/spaces/${spaceId}`),
       httpClient
-        .get<SpaceReviewsResponse>(`/api/v1/spaces/${spaceId}/reviews`, { token: null })
+        .get<SpaceReviewsResponse>(`/api/v1/spaces/${spaceId}/reviews`)
         .catch(() => null)
     ]);
     space.value = detailData;
@@ -191,9 +258,25 @@ async function loadSpaceDetail(): Promise<void> {
   }
 }
 
+function scrollToHashReview(): void {
+  const hash = route.hash;
+  if (!hash || !hash.startsWith("#review-")) return;
+  window.setTimeout(() => {
+    const el = document.querySelector(hash);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }, 250);
+}
+
 onMounted(() => {
-  void loadSpaceDetail();
+  void loadSpaceDetail().then(() => scrollToHashReview());
 });
+
+watch(
+  () => route.hash,
+  () => scrollToHashReview()
+);
 
 watch(
   () => route.params.id,
@@ -259,11 +342,56 @@ watch(
               <StarRating :rating="displayAverageRating" :count="displayReviewsCount" />
             </button>
           </div>
-          <h1 class="h2 fw-bold mb-1">{{ space.title }}</h1>
+          
+    <div
+      v-if="space && (space.isHiddenByAdmin || space.status === 'SUSPENDED')"
+      class="alert alert-danger border-danger d-flex align-items-start gap-2 rounded-4 mb-4"
+      role="alert"
+    >
+      <i class="bi bi-eye-slash-fill fs-5 mt-1" aria-hidden="true" />
+      <div>
+        <div class="fw-bold">Questo locale è stato Sospeso da un amministratore</div>
+        <div class="small">
+          Non è più visibile nel catalogo pubblico.
+          <span v-if="space.hiddenReason">
+            <strong>Motivazione:</strong> {{ space.hiddenReason }}
+          </span>
+        </div>
+      </div>
+    </div>
+<h1 class="h2 fw-bold mb-1">{{ space.title }}</h1>
           <p class="text-secondary mb-0">
             <i class="bi bi-geo-alt me-1 text-primary" aria-hidden="true" />
             {{ space.address }} • Quartiere {{ space.district }}
           </p>
+          <div v-if="isAdmin" class="d-flex flex-wrap align-items-center gap-2 mt-2" data-testid="space-admin-actions">
+            <RouterLink
+              v-if="space.status === 'PENDING_VALIDATION'"
+              to="/admin/validation"
+              class="btn btn-sm btn-outline-primary d-inline-flex align-items-center gap-1"
+            >
+              <i class="bi bi-clipboard-check" aria-hidden="true" />
+              <span>Vai a Validazione</span>
+            </RouterLink>
+            <button
+              v-else-if="space.status === 'FREE' || space.status === 'SUSPENDED'"
+              type="button"
+              class="btn btn-sm d-inline-flex align-items-center gap-1"
+              :class="space.status === 'SUSPENDED' ? 'btn-outline-success' : 'btn-outline-danger'"
+              :disabled="adminBusy"
+              @click="adminToggleSpaceStatus"
+            >
+              <i class="bi" :class="space.status === 'SUSPENDED' ? 'bi-check-circle' : 'bi-slash-circle'" aria-hidden="true" />
+              <span>{{ space.status === "SUSPENDED" || space.isHiddenByAdmin ? "Ripristina" : "Sospendi" }}</span>
+            </button>
+            <RouterLink
+              to="/admin/moderation"
+              class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
+            >
+              <i class="bi bi-shield-exclamation" aria-hidden="true" />
+              <span>Moderazione</span>
+            </RouterLink>
+          </div>
         </div>
 
         <div class="bg-primary-subtle border border-primary-subtle rounded-3 px-4 py-3 text-end">
@@ -514,8 +642,9 @@ watch(
           <div class="d-flex flex-column gap-3">
             <div
               v-for="rev in sortedReviews"
+              :id="`review-${rev.id}`"
               :key="rev.id"
-              class="rounded-4 p-3 p-md-4 border bg-white"
+              :class="rev.isHiddenByAdmin ? 'border-danger bg-danger-subtle bg-opacity-25' : 'bg-white'" class="rounded-4 p-3 p-md-4 border"
             >
               <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
                 <div class="d-flex align-items-center gap-2">
@@ -537,6 +666,16 @@ watch(
                     :class="s <= rev.rating ? 'bi-star-fill text-warning' : 'bi-star text-secondary'"
                   />
                   <span class="text-secondary ms-1">{{ rev.rating }}/5</span>
+                  <button
+                    v-if="isAdmin"
+                    type="button"
+                    class="btn btn-sm btn-outline-danger ms-2 py-0 px-2"
+                    :disabled="adminBusy"
+                    title="Sospendi recensione (Admin)"
+                    @click="spaceModReason = ''; reviewToDelete = rev"
+                  >
+                    <i class="bi bi-trash" aria-hidden="true" />
+                  </button>
                 </div>
               </div>
 
@@ -550,6 +689,16 @@ watch(
                 </span>
               </div>
 
+              <div
+                v-if="rev.isHiddenByAdmin"
+                class="alert alert-danger py-2 px-3 small rounded-3 mb-2 d-flex align-items-center gap-2"
+              >
+                <i class="bi bi-eye-slash-fill" aria-hidden="true" />
+                <span>
+                  <strong>Recensione Sospesa da un amministratore.</strong>
+                  <span v-if="rev.hiddenReason"> Motivazione: {{ rev.hiddenReason }}</span>
+                </span>
+              </div>
               <p v-if="rev.comment" class="small text-dark mb-0 lh-base">{{ rev.comment }}</p>
               <p v-else class="small text-secondary fst-italic mb-0">Nessun commento aggiuntivo.</p>
 
@@ -604,5 +753,53 @@ watch(
         </template>
       </section>
     </article>
+
+    <ConfirmModal
+      :open="reviewToDelete !== null"
+      title="Sospendere questa recensione?"
+      :message="reviewToDelete ? `La recensione di ${reviewToDelete.authorName || 'questo utente'} verrà sospesa e nascosta agli altri utenti; la media del locale sarà ricalcolata.` : ''"
+      confirm-label="Sospendi recensione"
+      cancel-label="Annulla"
+      tone="danger"
+      :loading="adminBusy"
+      @cancel="reviewToDelete = null"
+      @confirm="adminConfirmDeleteReview"
+    >
+      <label for="sp-review-reason" class="form-label small fw-semibold text-dark mb-1">
+        Motivazione <span class="text-secondary fw-normal">(opzionale)</span>
+      </label>
+      <textarea
+        id="sp-review-reason"
+        v-model="spaceModReason"
+        class="form-control form-control-sm"
+        rows="2"
+        maxlength="500"
+        placeholder="Motivo della rimozione inviato all'autore..."
+      />
+    </ConfirmModal>
+
+    <ConfirmModal
+      :open="confirmSpaceStatusOpen"
+      :title="space?.status === 'SUSPENDED' ? 'Ripristinare questo locale?' : 'Sospendere questo locale?'"
+      :message="space?.status === 'SUSPENDED' ? 'Il locale tornerà visibile nel catalogo pubblico. Il locatario riceverà una notifica.' : 'Il locale non sarà più visibile nel catalogo pubblico. Il locatario riceverà una notifica.'"
+      :confirm-label="space?.status === 'SUSPENDED' ? 'Ripristina locale' : 'Sospendi locale'"
+      cancel-label="Annulla"
+      :tone="space?.status === 'SUSPENDED' ? 'primary' : 'danger'"
+      :loading="adminBusy"
+      @cancel="confirmSpaceStatusOpen = false"
+      @confirm="adminConfirmToggleSpaceStatus"
+    >
+      <label for="sp-status-reason" class="form-label small fw-semibold text-dark mb-1">
+        Motivazione <span class="text-secondary fw-normal">(opzionale)</span>
+      </label>
+      <textarea
+        id="sp-status-reason"
+        v-model="spaceModReason"
+        class="form-control form-control-sm"
+        rows="2"
+        maxlength="500"
+        placeholder="Motivo inviato al locatario..."
+      />
+    </ConfirmModal>
   </div>
 </template>

@@ -214,16 +214,36 @@ export class SpaceRepository {
     };
   }
 
-  async findValidatedSpaceById(id: string): Promise<SpaceWithBookedRanges | null> {
+  async findValidatedSpaceById(
+    id: string,
+    viewer?: { userId?: string; isAdmin?: boolean }
+  ): Promise<SpaceWithBookedRanges | null> {
     if (!Types.ObjectId.isValid(id)) {
       return null;
     }
 
-    const space = await SpaceModel.findOne({
+    const filter: Record<string, unknown> = {
       _id: new Types.ObjectId(id),
-      status: SpaceStatus.FREE,
       isDeleted: { $ne: true }
-    }).exec();
+    };
+
+    if (viewer?.isAdmin) {
+      filter.status = { $in: [SpaceStatus.FREE, SpaceStatus.SUSPENDED] };
+    } else if (viewer?.userId && Types.ObjectId.isValid(viewer.userId)) {
+      filter.$or = [
+        { status: SpaceStatus.FREE, isHiddenByAdmin: { $ne: true }, isUnlisted: { $ne: true } },
+        {
+          landlordId: new Types.ObjectId(viewer.userId),
+          status: { $in: [SpaceStatus.FREE, SpaceStatus.SUSPENDED] }
+        }
+      ];
+    } else {
+      filter.status = SpaceStatus.FREE;
+      filter.isHiddenByAdmin = { $ne: true };
+      filter.isUnlisted = { $ne: true };
+    }
+
+    const space = await SpaceModel.findOne(filter).exec();
 
     if (!space) {
       return null;

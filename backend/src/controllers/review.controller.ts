@@ -1,3 +1,4 @@
+import { UserRole } from "../constants/roles";
 import { NextFunction, Request, Response } from "express";
 import { ApiError } from "../errors/ApiError";
 import { ReviewService } from "../services/review.service";
@@ -69,7 +70,15 @@ export class ReviewController {
 
   listSpaceReviews = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const result = await this.reviewService.listSpaceReviews(String(req.params.id));
+      const isAdmin = Boolean(
+        req.authUser &&
+          (req.authUser.role === UserRole.ADMIN ||
+            (Array.isArray(req.authUser.roles) && req.authUser.roles.includes(UserRole.ADMIN)))
+      );
+      const viewer = req.authUser?.userId
+        ? { userId: req.authUser.userId, isAdmin }
+        : undefined;
+      const result = await this.reviewService.listSpaceReviews(String(req.params.id), viewer);
       res.status(200).json(result);
     } catch (error) {
       next(error);

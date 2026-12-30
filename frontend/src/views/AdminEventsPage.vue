@@ -57,7 +57,7 @@ async function handleTogglePublish(ev: EventSummary): Promise<void> {
     });
     toastStore.success(
       ev.isPublished
-        ? "Evento nascosto dal calendario pubblico."
+        ? "Evento sospeso dal calendario pubblico."
         : "Evento pubblicato sul calendario pubblico."
     );
     await fetchEvents();
@@ -108,7 +108,7 @@ onMounted(() => {
         </span>
         <h1 class="h3 fw-bold mb-1">Gestione Eventi Cittadini</h1>
         <p class="text-secondary small mb-0" style="max-width: 680px">
-          Inserisci, modifica o nascondi gli eventi pubblici manuali a Trento. Gli eventi pubblicati
+          Inserisci, modifica o sospendi gli eventi pubblici manuali a Trento. Gli eventi pubblicati
           compaiono sulla mappa e nel calendario insieme ai pop-up store dei creator.
         </p>
       </div>
@@ -248,9 +248,9 @@ onMounted(() => {
                 <span class="tv-meta-tag tv-meta-tag--neutral">{{ getCategoryLabel(ev.category) }}</span>
                 <span
                   class="tv-meta-tag"
-                  :class="ev.isPublished ? 'tv-meta-tag--success' : 'tv-meta-tag--warning'"
+                  :class="ev.isPublished ? 'tv-meta-tag--success' : 'tv-meta-tag--danger'"
                 >
-                  {{ ev.isPublished ? "Pubblicato" : "Nascosto" }}
+                  {{ ev.isPublished ? "Pubblicato" : "Sospeso" }}
                 </span>
               </div>
               <h2 class="h6 fw-bold mb-1 text-truncate">{{ ev.title }}</h2>
@@ -289,8 +289,8 @@ onMounted(() => {
               class="btn btn-sm btn-outline-warning d-inline-flex align-items-center gap-1"
               @click="handleTogglePublish(ev)"
             >
-              <i class="bi" :class="ev.isPublished ? 'bi-eye-slash' : 'bi-eye'" aria-hidden="true" />
-              <span>{{ ev.isPublished ? "Nascondi" : "Pubblica" }}</span>
+              <i class="bi" :class="ev.isPublished ? 'bi-eye-slash' : 'bi-arrow-counterclockwise'" aria-hidden="true" />
+              <span>{{ ev.isPublished ? "Sospendi" : "Ripristina" }}</span>
             </button>
             <button
               type="button"

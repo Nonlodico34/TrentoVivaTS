@@ -18,14 +18,17 @@ declare global {
   }
 }
 
-function hasCreatorRole(ctx?: AuthenticatedContext): boolean {
+function hasCreatorOrAdminRole(ctx?: AuthenticatedContext): boolean {
   if (!ctx) {
     return false;
   }
-  if (ctx.role === UserRole.CREATOR) {
+  if (ctx.role === UserRole.CREATOR || ctx.role === UserRole.ADMIN) {
     return true;
   }
-  return Array.isArray(ctx.roles) && ctx.roles.includes(UserRole.CREATOR);
+  return (
+    Array.isArray(ctx.roles) &&
+    (ctx.roles.includes(UserRole.CREATOR) || ctx.roles.includes(UserRole.ADMIN))
+  );
 }
 
 /**
@@ -38,14 +41,14 @@ export function requireCreatorCatalogAccess(
   _res: Response,
   next: NextFunction
 ): void {
-  if (hasCreatorRole(req.authUser)) {
+  if (hasCreatorOrAdminRole(req.authUser)) {
     next();
     return;
   }
 
   next(
     ApiError.forbidden(
-      "Accesso al catalogo locali sfitti riservato esclusivamente agli utenti con ruolo CREATOR"
+      "Accesso al catalogo locali sfitti riservato agli utenti con ruolo CREATOR o ADMIN"
     )
   );
 }

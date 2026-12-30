@@ -115,6 +115,7 @@ export function createEventRouter(
   router.get("/recommended", optionalJwt, controller.getRecommendedEvents);
   router.get(
     "/:id",
+    optionalJwt,
     validateRequest({ params: eventIdParamsSchema }),
     controller.getEventById
   );

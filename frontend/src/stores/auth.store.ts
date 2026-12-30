@@ -55,7 +55,7 @@ export const useAuthStore = defineStore("auth", () => {
     return Array.from(new Set<UserRole>([user.value.role, ...list]));
   });
 
-  const canExploreSpaces = computed<boolean>(() => activeRoles.value.includes("CREATOR"));
+  const canExploreSpaces = computed<boolean>(() => activeRoles.value.includes("CREATOR") || activeRoles.value.includes("ADMIN"));
 
   const favoriteEventIds = computed<string[]>(() => {
     if (!user.value || !Array.isArray(user.value.favoriteEventIds)) return [];

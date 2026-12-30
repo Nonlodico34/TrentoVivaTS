@@ -109,6 +109,9 @@ export interface SpaceSummary {
   averageRating: number;
   reviewsCount: number;
   bookedRanges: BookedDateRange[];
+  isUnlisted?: boolean;
+  isHiddenByAdmin?: boolean;
+  hiddenReason?: string;
 }
 
 export interface SpaceDetail extends SpaceSummary {
@@ -212,8 +215,9 @@ export interface NotificationItem {
   type: NotificationType;
   title: string;
   message: string;
-  relatedEntityType?: "SPACE" | "BOOKING" | "USER";
+  relatedEntityType?: "SPACE" | "BOOKING" | "USER" | "EVENT" | "REVIEW";
   relatedEntityId?: string;
+  actionUrl?: string;
   isRead: boolean;
   readAt?: string;
   createdAt: string;
@@ -258,6 +262,8 @@ export interface EventSummary {
   startDate: string;
   endDate: string;
   isPublished: boolean;
+  isHiddenByAdmin?: boolean;
+  hiddenReason?: string;
   isActiveToday: boolean;
 }
 
@@ -508,6 +514,8 @@ export interface ReviewItem {
   publishedAt?: string;
   landlordReply?: { comment: string; repliedAt: string };
   createdAt: string;
+  isHiddenByAdmin?: boolean;
+  hiddenReason?: string;
 }
 
 export interface CreateBookingReviewPayload {

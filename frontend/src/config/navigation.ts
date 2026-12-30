@@ -127,6 +127,12 @@ export function getNavigationSections(
           label: "Eventi Cittadini",
           icon: "bi-calendar-event",
           matchPrefixes: ["/admin/events"]
+        },
+        {
+          to: "/admin/moderation",
+          label: "Moderazione",
+          icon: "bi-shield-exclamation",
+          matchPrefixes: ["/admin/moderation"]
         }
       ]
     });
