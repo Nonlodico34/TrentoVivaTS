@@ -201,6 +201,15 @@ async function handleSaveProfile(): Promise<void> {
 }
 
 const gdprErrorMessage = ref<string | null>(null);
+const showOptionalDac7 = ref<boolean>(false);
+const isDac7Relevant = computed<boolean>(() => {
+  const userRoles = authStore.user?.roles ?? [];
+  const isLandlord = userRoles.includes("LANDLORD") || addLandlord.value;
+  const hasExistingDac7 = Boolean(
+    authStore.user?.vatNumber || authStore.user?.fiscalAddress || authStore.user?.iban
+  );
+  return isLandlord || hasExistingDac7 || showOptionalDac7.value;
+});
 
 async function handleDeleteGdpr(): Promise<void> {
   if (confirmGdprText.value.trim().toUpperCase() !== "ELIMINA") {
@@ -287,16 +296,16 @@ async function handleDeleteGdpr(): Promise<void> {
 
           <div class="col-12 col-md-6">
             <label for="acc-vat" class="form-label small fw-semibold mb-1">
-              Codice Fiscale / Partita IVA
+              Codice Fiscale <span class="text-secondary fw-normal">(o P.IVA se società)</span>
             </label>
             <input
               id="acc-vat"
               ref="vatInputRef"
               v-model="vatOrTaxCode"
               type="text"
-              class="form-control"
+              class="form-control text-uppercase"
               :class="{ 'is-invalid': isVatMissingForLandlord || isCreatorInfoMissing }"
-              placeholder="Es. IT01234567890"
+              placeholder="Es. RSSMRA85M01L378Z"
             />
             <div v-if="isVatMissingForLandlord" class="invalid-feedback">
               Richiesto per attivare il ruolo Proprietario.
@@ -307,7 +316,20 @@ async function handleDeleteGdpr(): Promise<void> {
           </div>
         </div>
 
-        <div class="border rounded-3 p-3 bg-light-subtle" data-testid="dac7-section">
+        <div v-if="!isDac7Relevant" class="d-flex justify-content-between align-items-center border rounded-3 px-3 py-2 bg-light-subtle">
+          <span class="small text-secondary">
+            Dati fiscali e IBAN (DAC7) necessari solo per i Proprietari che affittano locali.
+          </span>
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary"
+            @click="showOptionalDac7 = true"
+          >
+            Compila comunque
+          </button>
+        </div>
+
+        <div v-else class="border rounded-3 p-3 bg-light-subtle" data-testid="dac7-section">
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
             <div>
               <h3 class="h6 fw-bold mb-0">Dati fiscali e pagamento (Direttiva DAC7)</h3>
@@ -338,7 +360,7 @@ async function handleDeleteGdpr(): Promise<void> {
           <div class="row g-3">
             <div class="col-12 col-md-4">
               <label for="acc-vat-number" class="form-label small fw-semibold mb-1">
-                Partita IVA (se titolare)
+                Partita IVA (opzionale)
               </label>
               <input
                 id="acc-vat-number"
