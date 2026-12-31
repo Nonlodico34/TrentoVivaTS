@@ -730,7 +730,7 @@ watch(
               <!-- Replica pubblica del Proprietario -->
               <div
                 v-if="rev.landlordReply"
-                class="mt-3 p-3 rounded-3 bg-light border-start border-3 border-primary small"
+                class="mt-3 p-3 rounded-3 bg-light border small"
               >
                 <div class="fw-semibold text-primary mb-1">
                   Risposta del Proprietario

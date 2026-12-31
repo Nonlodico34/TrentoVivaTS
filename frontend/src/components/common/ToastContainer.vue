@@ -91,7 +91,6 @@ const variantIcon: Record<ToastVariant, string> = {
   background-color: #ffffff;
   color: var(--tv-text, #1e2424);
   border: 1px solid #d5dddd;
-  border-left: 4px solid var(--tv-primary, #3b6666);
   box-shadow:
     0 12px 32px rgba(15, 23, 42, 0.16),
     0 2px 8px rgba(15, 23, 42, 0.08);
@@ -160,8 +159,6 @@ const variantIcon: Record<ToastVariant, string> = {
 }
 
 .tv-toast--error {
-  border-left-color: var(--tv-danger, #b42318);
-
   .tv-toast-icon {
     color: var(--tv-danger, #b42318);
   }
@@ -172,8 +169,6 @@ const variantIcon: Record<ToastVariant, string> = {
 }
 
 .tv-toast--warning {
-  border-left-color: var(--tv-warning, #9a6700);
-
   .tv-toast-icon {
     color: var(--tv-warning, #9a6700);
   }
@@ -184,8 +179,6 @@ const variantIcon: Record<ToastVariant, string> = {
 }
 
 .tv-toast--success {
-  border-left-color: var(--tv-success, #236b43);
-
   .tv-toast-icon {
     color: var(--tv-success, #236b43);
   }
@@ -193,10 +186,6 @@ const variantIcon: Record<ToastVariant, string> = {
   .tv-toast-progress-bar {
     background-color: var(--tv-success, #236b43);
   }
-}
-
-.tv-toast--info {
-  border-left-color: var(--tv-primary, #3b6666);
 }
 
 @keyframes tv-toast-countdown {

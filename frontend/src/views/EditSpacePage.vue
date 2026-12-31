@@ -362,7 +362,7 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
 
     <div
       v-if="space?.status === 'REJECTED' && space.rejectionReason"
-      class="tv-card p-4 bg-danger-subtle border border-danger-subtle border-start border-4 border-danger"
+      class="tv-card p-4 bg-danger-subtle border border-danger-subtle"
       role="alert"
     >
       <h2 class="h6 fw-bold text-danger mb-1">Annuncio Rifiutato in Validazione</h2>

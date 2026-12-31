@@ -53,25 +53,25 @@ onMounted(async () => {
 
     <div class="row g-3">
       <div class="col-12 col-sm-6 col-lg-3">
-        <article class="tv-card p-3 p-md-4 h-100 border-start border-4 border-primary">
+        <article class="tv-card p-3 p-md-4 h-100">
           <span class="small fw-semibold text-secondary d-block mb-1">Locali Totali</span>
           <strong class="fs-2 fw-bold text-dark">{{ landlordStore.stats.total }}</strong>
         </article>
       </div>
       <div class="col-12 col-sm-6 col-lg-3">
-        <article class="tv-card p-3 p-md-4 h-100 border-start border-4 border-success">
+        <article class="tv-card p-3 p-md-4 h-100">
           <span class="small fw-semibold text-secondary d-block mb-1">Pubblicati (Attivi)</span>
           <strong class="fs-2 fw-bold text-success">{{ landlordStore.stats.free }}</strong>
         </article>
       </div>
       <div class="col-12 col-sm-6 col-lg-3">
-        <article class="tv-card p-3 p-md-4 h-100 border-start border-4 border-warning">
+        <article class="tv-card p-3 p-md-4 h-100">
           <span class="small fw-semibold text-secondary d-block mb-1">In Validazione Admin</span>
           <strong class="fs-2 fw-bold text-warning-emphasis">{{ landlordStore.stats.pending }}</strong>
         </article>
       </div>
       <div class="col-12 col-sm-6 col-lg-3">
-        <article class="tv-card p-3 p-md-4 h-100 border-start border-4 border-secondary">
+        <article class="tv-card p-3 p-md-4 h-100">
           <span class="small fw-semibold text-secondary d-block mb-1">Sospesi / Rifiutati</span>
           <strong class="fs-2 fw-bold text-secondary">
             {{ landlordStore.stats.suspended + landlordStore.stats.rejected }}
@@ -82,7 +82,7 @@ onMounted(async () => {
 
     <div
       v-if="rejectedSpaces.length > 0"
-      class="tv-card p-4 bg-danger-subtle border border-danger-subtle border-start border-4 border-danger"
+      class="tv-card p-4 bg-danger-subtle border border-danger-subtle"
       role="status"
     >
       <h2 class="h6 fw-bold text-danger mb-2">

@@ -222,7 +222,7 @@ watch(
             <p v-if="rev.comment" class="small text-dark mb-2">{{ rev.comment }}</p>
             <p v-else class="small text-secondary fst-italic mb-2">Nessun commento aggiuntivo.</p>
 
-            <div v-if="rev.landlordReply" class="p-2 px-3 rounded-3 bg-white border-start border-3 border-primary small mb-2">
+            <div v-if="rev.landlordReply" class="p-2 px-3 rounded-3 bg-white border small mb-2">
               <div class="fw-semibold text-primary mb-1">
                 Risposta del Proprietario • {{ formatDate(rev.landlordReply.repliedAt) }}
               </div>
