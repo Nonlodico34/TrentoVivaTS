@@ -19,7 +19,6 @@ const actionMessage = ref<string | null>(null);
 
 watch(actionMessage, (msg) => {
   if (!msg) return;
-  toastStore.success(msg);
   actionMessage.value = null;
 });
 const expandedHistory = ref<Record<string, boolean>>({});

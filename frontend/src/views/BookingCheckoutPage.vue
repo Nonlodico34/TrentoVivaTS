@@ -38,8 +38,6 @@ watch(feedbackMessage, (msg) => {
     toastStore.success(msg);
   } else if (lower.includes("annullato") || lower.includes("rifiutato")) {
     toastStore.warning(msg);
-  } else {
-    toastStore.info(msg);
   }
   feedbackMessage.value = null;
 });

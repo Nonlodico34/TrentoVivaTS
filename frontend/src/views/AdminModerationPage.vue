@@ -368,7 +368,6 @@ async function handleConfirmAction(): Promise<void> {
           ? { ...item, isHiddenByAdmin: false, hiddenReason: null }
           : item
       );
-      toastStore.success("Recensione ripristinata.");
     } else if (target.kind === "DELETE_REVIEW") {
       await httpClient.delete(withReasonQuery(`/api/v1/admin/moderation/reviews/${target.id}`, moderationReason.value));
       reviews.value = reviews.value.map((item) =>
@@ -376,7 +375,6 @@ async function handleConfirmAction(): Promise<void> {
           ? { ...item, isHiddenByAdmin: true, hiddenReason: reason ?? null }
           : item
       );
-      toastStore.success("Recensione sospesa.");
     } else if (target.kind === "DELETE_EVENT") {
       await httpClient.delete(withReasonQuery(`/api/v1/admin/moderation/events/${target.id}`, moderationReason.value));
     } else if (target.kind === "TOGGLE_SPACE" && target.nextStatus) {

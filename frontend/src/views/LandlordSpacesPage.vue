@@ -6,7 +6,6 @@ import ConfirmModal, { type ConfirmModalTone } from "@/components/common/Confirm
 import StatusBadge from "@/components/common/StatusBadge.vue";
 import { resolveApiUrl } from "@/services/httpClient";
 import { useLandlordSpacesStore } from "@/stores/landlordSpaces.store";
-import { useToastStore } from "@/stores/toast.store";
 import type { LandlordSpaceDetail, SpaceStatus } from "@/types/api.types";
 
 type SpaceLifecycleAction = "SUSPEND" | "REACTIVATE" | "DELETE";
@@ -24,12 +23,10 @@ interface PendingActionState {
 const landlordStore = useLandlordSpacesStore();
 
 const selectedStatusFilter = ref<"ALL" | SpaceStatus>("ALL");
-const toastStore = useToastStore();
 const feedbackMessage = ref<string | null>(null);
 
 watch(feedbackMessage, (msg) => {
   if (!msg) return;
-  toastStore.success(msg);
   feedbackMessage.value = null;
 });
 const pendingAction = ref<PendingActionState | null>(null);

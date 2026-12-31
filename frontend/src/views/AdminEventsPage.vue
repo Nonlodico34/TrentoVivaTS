@@ -55,11 +55,6 @@ async function handleTogglePublish(ev: EventSummary): Promise<void> {
     await httpClient.patch(`/api/v1/admin/events/${ev.id}`, {
       isPublished: !ev.isPublished
     });
-    toastStore.success(
-      ev.isPublished
-        ? "Evento sospeso dal calendario pubblico."
-        : "Evento pubblicato sul calendario pubblico."
-    );
     await fetchEvents();
   } catch (err) {
     toastStore.error(

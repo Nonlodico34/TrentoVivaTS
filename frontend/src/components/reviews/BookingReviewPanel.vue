@@ -31,7 +31,6 @@ watch(errorMessage, (msg) => {
 
 watch(successMessage, (msg) => {
   if (!msg) return;
-  toastStore.success(msg);
   successMessage.value = null;
 });
 
