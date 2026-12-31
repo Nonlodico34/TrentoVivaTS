@@ -243,7 +243,7 @@ export class AuthService {
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
     await this.userRepository.setPasswordResetToken(user._id, tokenHash, expiresAt);
 
-    if (env.nodeEnv !== "production") {
+    if (env.allowSimulatedPasswordReset) {
       return {
         message: neutralMessage,
         resetTokenPreview: plainToken

@@ -17,6 +17,7 @@ export interface AppEnv {
   frontendUrl: string;
   geocodingBaseUrl: string;
   geocodingUserAgent: string;
+  allowSimulatedPasswordReset: boolean;
 }
 
 const defaultFrontendUrl =
@@ -39,5 +40,6 @@ export const env: AppEnv = {
     process.env.GEOCODING_BASE_URL?.trim() || "https://nominatim.openstreetmap.org"
   ).replace(/\/+$/, ""),
   geocodingUserAgent:
-    process.env.GEOCODING_USER_AGENT?.trim() || "TrentoViva/1.0 (civic-popup-platform)"
+    process.env.GEOCODING_USER_AGENT?.trim() || "TrentoViva/1.0 (civic-popup-platform)",
+  allowSimulatedPasswordReset: process.env.ALLOW_SIMULATED_PASSWORD_RESET !== "false"
 };
