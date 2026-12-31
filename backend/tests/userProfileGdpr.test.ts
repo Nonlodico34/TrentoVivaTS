@@ -138,6 +138,28 @@ describe("Epica 2.3 — Gestione Profilo Utente, Ruoli Cumulabili & Diritto all'
       .set("Authorization", `Bearer ${creatorLogin.body.accessToken}`);
     expect(blockedDel.status).toBe(409);
 
+    // Anche con prenotazione in stato ACTIVE (affitto in corso) la cancellazione deve restare bloccata con 409
+    const todayUtc = new Date();
+    const todayStartUtc = new Date(Date.UTC(todayUtc.getUTCFullYear(), todayUtc.getUTCMonth(), todayUtc.getUTCDate()));
+    await BookingModel.updateMany(
+      { creatorId: creatorLogin.body.user.id },
+      { $set: { status: "ACTIVE", endDate: todayStartUtc } }
+    );
+    const blockedActiveDel = await request(app)
+      .delete("/api/v1/users/me")
+      .set("Authorization", `Bearer ${creatorLogin.body.accessToken}`);
+    expect(blockedActiveDel.status).toBe(409);
+
+    // Anche con prenotazione CONFIRMED che termina oggi (mezzanotte UTC) la cancellazione resta bloccata
+    await BookingModel.updateMany(
+      { creatorId: creatorLogin.body.user.id },
+      { $set: { status: "CONFIRMED", endDate: todayStartUtc } }
+    );
+    const blockedTodayDel = await request(app)
+      .delete("/api/v1/users/me")
+      .set("Authorization", `Bearer ${creatorLogin.body.accessToken}`);
+    expect(blockedTodayDel.status).toBe(409);
+
     // Dopo conclusione delle prenotazioni attive, anche il Creatore con storico contratti può anonimizzarsi
     await BookingModel.updateMany({ creatorId: creatorLogin.body.user.id }, { $set: { status: "COMPLETED" } });
     const allowedDel = await request(app)

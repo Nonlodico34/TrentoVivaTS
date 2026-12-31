@@ -200,13 +200,23 @@ async function handleSaveProfile(): Promise<void> {
   successMessage.value = "Profilo, interessi e ruoli aggiornati con successo.";
 }
 
+const gdprErrorMessage = ref<string | null>(null);
+
 async function handleDeleteGdpr(): Promise<void> {
   if (confirmGdprText.value.trim().toUpperCase() !== "ELIMINA") {
     return;
   }
-  await authStore.deleteAccountGdpr();
-  await exploreStore.fetchExploreData();
-  await router.push("/");
+  gdprErrorMessage.value = null;
+  try {
+    await authStore.deleteAccountGdpr();
+    await exploreStore.fetchExploreData();
+    await router.push("/");
+  } catch (err) {
+    gdprErrorMessage.value =
+      err instanceof Error
+        ? err.message
+        : authStore.errorMessage || "Impossibile completare l'eliminazione dell'account.";
+  }
 }
 </script>
 
@@ -647,6 +657,15 @@ async function handleDeleteGdpr(): Promise<void> {
           >
             Elimina e anonimizza account
           </button>
+        </div>
+        <div
+          v-if="gdprErrorMessage"
+          class="alert alert-danger border-danger-subtle small mt-3 mb-0"
+          role="alert"
+          data-testid="gdpr-error-alert"
+        >
+          <i class="bi bi-exclamation-triangle-fill me-1" aria-hidden="true" />
+          {{ gdprErrorMessage }}
         </div>
       </section>
     </section>

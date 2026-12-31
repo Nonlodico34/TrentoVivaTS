@@ -1,3 +1,4 @@
+import { SpaceModel } from "../models";
 import { Types } from "mongoose";
 import { hasRestrictedRole, RESTRICTED_ROLES, UserRole } from "../constants/roles";
 import { BookingStatus } from "../constants/statuses";
@@ -242,15 +243,22 @@ export class UserService {
     }
 
     const now = new Date();
+    const todayStartUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     const activeCommitments = await BookingModel.countDocuments({
-      $or: [{ creatorId: user._id }, { landlordId: user._id }],
-      status: BookingStatus.CONFIRMED,
-      endDate: { $gte: now }
+      $and: [
+        { $or: [{ creatorId: user._id }, { landlordId: user._id }] },
+        {
+          $or: [
+            { status: BookingStatus.ACTIVE },
+            { status: BookingStatus.CONFIRMED, endDate: { $gte: todayStartUtc } }
+          ]
+        }
+      ]
     }).exec();
 
     if (activeCommitments > 0) {
       throw ApiError.conflict(
-        "Impossibile eliminare l'account mentre sono presenti prenotazioni confermate attive o future"
+        "Impossibile eliminare l'account mentre sono presenti affitti in corso o prenotazioni confermate future"
       );
     }
 
@@ -279,6 +287,11 @@ export class UserService {
         passwordResetExpiresAt: 1
       }
     }).exec();
+
+    await SpaceModel.updateMany(
+      { landlordId: user._id, isDeleted: { $ne: true } },
+      { $set: { isUnlisted: true, unlistedAt: now } }
+    ).exec();
 
     return {
       message: "Account eliminato e dati personali anonimizzati secondo GDPR"
