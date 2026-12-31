@@ -149,5 +149,21 @@ describe("Epica 5.4 - Cruscotto Analitico Anonimizzato per Ente Pubblico (RF-12 
       .set("Authorization", `Bearer ${publicEntityToken}`);
     expect(jsonRes.status).toBe(200);
     expect(jsonRes.body.kpis).toBeDefined();
+    expect(Array.isArray(jsonRes.body.byCategory)).toBe(true);
+    expect(Array.isArray(jsonRes.body.byDurationBucket)).toBe(true);
+    expect(csvRes.text).toContain("SEZIONE;ANDAMENTO_MENSILE");
+    expect(csvRes.text).toContain("SEZIONE;DISTRIBUZIONE_PER_CATEGORIA");
+    expect(csvRes.text).toContain("SEZIONE;DISTRIBUZIONE_PER_FASCIA_DURATA");
+
+    // Caso senza locali approvati nel quartiere filtrato -> indici percentuali null (non disponibile)
+    const emptyDistrictRes = await request(app)
+      .get("/api/v1/municipality/dashboard")
+      .query({ district: "QuartiereInesistente" })
+      .set("Authorization", `Bearer ${publicEntityToken}`);
+    expect(emptyDistrictRes.status).toBe(200);
+    expect(emptyDistrictRes.body.kpis.totalApprovedSpaces).toBe(0);
+    expect(emptyDistrictRes.body.kpis.occupancyRatePercent).toBeNull();
+    expect(emptyDistrictRes.body.kpis.reactivationRatePercent).toBeNull();
+    expect(emptyDistrictRes.body.kpis.averageBookingDurationDays).toBeNull();
   });
 });

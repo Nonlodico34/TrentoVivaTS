@@ -564,11 +564,62 @@ export interface MunicipalityDashboardResponse {
     from: string;
     to: string;
     district: string | null;
+    category: string | null;
   };
-  kpis: MunicipalityKpis;
-  byDistrict: DistrictAnalyticsItem[];
-  timeline: TimelineAnalyticsItem[];
-  popupDensityPoints: PopupDensityPoint[];
+  availableDistricts: string[];
+  availableCategories: string[];
+  kpis: {
+    periodDays: number;
+    totalApprovedSpaces: number;
+    reactivatedSpacesCount: number;
+    reactivationRatePercent: number | null;
+    occupancyRatePercent: number | null;
+    activeOrScheduledPopupsCount: number;
+    totalBookingsCount: number;
+    totalBookedDays: number;
+    averageBookingDurationDays: number | null;
+    totalApprovedAreaSqm: number;
+    reactivatedAreaSqm: number;
+    averageDailyRateEur: number | null;
+  };
+  byDistrict: Array<{
+    district: string;
+    approvedSpaces: number;
+    reactivatedSpaces: number;
+    reactivationRatePercent: number | null;
+    popupsCount: number;
+    bookingsCount: number;
+    bookedDays: number;
+    occupancyRatePercent: number | null;
+    totalAreaSqm: number;
+    avgDailyRateEur: number | null;
+  }>;
+  byCategory: Array<{
+    category: string;
+    popupsCount: number;
+    sharePercent: number;
+  }>;
+  byDurationBucket: Array<{
+    bucket: string;
+    bookingsCount: number;
+    bookedDays: number;
+    sharePercent: number;
+  }>;
+  timeline: Array<{
+    period: string;
+    bookingsCount: number;
+    popupsCount: number;
+    bookedDays: number;
+    uniqueSpacesReactivated: number;
+    occupancyRatePercent: number | null;
+  }>;
+  popupDensityPoints: Array<{
+    lat: number;
+    lng: number;
+    district: string;
+    category: string;
+    title: string;
+  }>;
 }
 
 export interface SpaceReviewsResponse {
