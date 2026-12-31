@@ -1,3 +1,4 @@
+import { FiscalArchiveModel } from "../src/models";
 import request from "supertest";
 import { createApp } from "../src/app";
 import { UserRole } from "../src/constants/roles";
@@ -162,10 +163,29 @@ describe("Epica 2.3 — Gestione Profilo Utente, Ruoli Cumulabili & Diritto all'
 
     // Dopo conclusione delle prenotazioni attive, anche il Creatore con storico contratti può anonimizzarsi
     await BookingModel.updateMany({ creatorId: creatorLogin.body.user.id }, { $set: { status: "COMPLETED" } });
+    // Imposta dati fiscali/IBAN sul Creatore prima dell'anonimizzazione per verificarne l'archiviazione separata
+    await UserModel.findByIdAndUpdate(creatorLogin.body.user.id, {
+      $set: {
+        vatOrTaxCode: "RSSMRA85M01L378Z",
+        fiscalAddress: "Via Belenzani 20, 38122 Trento",
+        fiscalCountry: "IT",
+        iban: "IT60X0542811101000000123456"
+      }
+    });
+
     const allowedDel = await request(app)
       .delete("/api/v1/users/me")
       .set("Authorization", `Bearer ${creatorLogin.body.accessToken}`);
     expect(allowedDel.status).toBe(200);
+
+    // Verifica che i dati fiscali siano rimossi da User ma conservati nell'archivio fiscale protetto
+    const archived = await FiscalArchiveModel.findOne({ userId: creatorLogin.body.user.id })
+      .select("+iban")
+      .lean();
+    expect(archived).not.toBeNull();
+    expect(archived?.vatOrTaxCode).toBe("RSSMRA85M01L378Z");
+    expect(archived?.iban).toBe("IT60X0542811101000000123456");
+    expect(archived?.retentionUntil.getUTCFullYear()).toBeGreaterThanOrEqual(new Date().getUTCFullYear() + 10);
 
     // Lo storico prenotazioni resta intatto e collegato all'ID utente
     const historicalBookings = await BookingModel.countDocuments({

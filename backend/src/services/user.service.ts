@@ -1,3 +1,4 @@
+import { FiscalArchiveModel } from "../models";
 import { SpaceModel } from "../models";
 import { Types } from "mongoose";
 import { hasRestrictedRole, RESTRICTED_ROLES, UserRole } from "../constants/roles";
@@ -237,7 +238,7 @@ export class UserService {
   }
 
   async deleteMyAccountGdpr(userId: string): Promise<{ message: string }> {
-    const user = await UserModel.findById(userId).exec();
+    const user = await UserModel.findById(userId).select("+iban").exec();
     if (!user || user.isAnonymized) {
       throw ApiError.unauthorized("Account non trovato o già anonimizzato");
     }
@@ -260,6 +261,33 @@ export class UserService {
       throw ApiError.conflict(
         "Impossibile eliminare l'account mentre sono presenti affitti in corso o prenotazioni confermate future"
       );
+    }
+
+    const hasFiscalData = Boolean(
+      user.vatOrTaxCode ||
+        user.vatNumber ||
+        user.fiscalAddress ||
+        user.fiscalCountry ||
+        user.iban
+    );
+
+    if (hasFiscalData) {
+      const retentionUntil = new Date(now);
+      retentionUntil.setUTCFullYear(retentionUntil.getUTCFullYear() + 10);
+
+      await FiscalArchiveModel.create({
+        userId: user._id,
+        ...(user.fullName ? { fullName: user.fullName } : {}),
+        ...(user.organizationName ? { organizationName: user.organizationName } : {}),
+        ...(user.vatOrTaxCode ? { vatOrTaxCode: user.vatOrTaxCode } : {}),
+        ...(user.vatNumber ? { vatNumber: user.vatNumber } : {}),
+        ...(user.fiscalAddress ? { fiscalAddress: user.fiscalAddress } : {}),
+        ...(user.fiscalCountry ? { fiscalCountry: user.fiscalCountry } : {}),
+        ...(user.iban ? { iban: user.iban } : {}),
+        reason: "GDPR_ACCOUNT_ANONYMIZATION",
+        archivedAt: now,
+        retentionUntil
+      });
     }
 
     await UserModel.findByIdAndUpdate(user._id, {

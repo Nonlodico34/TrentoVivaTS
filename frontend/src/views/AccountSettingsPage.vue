@@ -657,9 +657,10 @@ async function handleDeleteGdpr(): Promise<void> {
           Diritto all'Oblio & Cancellazione Account (GDPR)
         </h2>
         <p class="small text-danger-emphasis mb-3">
-          L'eliminazione rimuove irreversibilmente tutti i tuoi dati personali identificativi
-          (email, nome, telefono, codice fiscale), mantenendo anonimizzati gli eventuali
-          contratti storici già conclusi.
+          L'eliminazione anonimizza irreversibilmente il tuo profilo e rimuove i dati identificativi
+          (email, nome, telefono, avatar). Gli eventuali dati fiscali e l'IBAN necessari per obblighi
+          di legge (DAC7 / conservazione 10 anni) vengono archiviati separatamente in modo protetto,
+          scollegati dal profilo pubblico.
         </p>
         <div class="d-flex flex-wrap gap-2">
           <input

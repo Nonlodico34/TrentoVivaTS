@@ -49,11 +49,19 @@ import { RouterLink } from "vue-router";
 
       <section>
         <h2 class="h5 fw-bold mb-2">4. Conservazione e diritti dell'interessato</h2>
-        <p class="mb-0 text-secondary">
+        <p class="mb-2 text-secondary">
           I dati fiscali e contrattuali sono conservati per il tempo previsto dalle norme civili e
-          tributarie (fino a 10 anni). In ogni momento puoi esercitare i diritti di accesso, rettifica,
-          cancellazione/anonimizzazione (compatibilmente con gli obblighi legali di conservazione),
-          limitazione e portabilità tramite le impostazioni del tuo account.
+          tributarie (fino a 10 anni, art. 2220 c.c. e Direttiva DAC7). In ogni momento puoi esercitare
+          i diritti di accesso, rettifica, cancellazione/anonimizzazione, limitazione e portabilità
+          tramite le impostazioni del tuo account.
+        </p>
+        <p class="mb-0 text-secondary">
+          <strong>Anonimizzazione account e archivio fiscale protetto:</strong> in caso di richiesta di
+          eliminazione account (diritto all'oblio), il profilo pubblico e i dati identificativi
+          (email, nome, telefono, avatar, preferenze) vengono rimossi e anonimizzati immediatamente.
+          Gli eventuali dati fiscali e l'IBAN richiesti da obblighi di legge sono invece trasferiti in
+          un archivio fiscale separato e ad accesso riservato, scollegato dal profilo pubblico e
+          conservato esclusivamente fino alla scadenza del termine legale di 10 anni.
         </p>
       </section>
 

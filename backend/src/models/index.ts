@@ -7,3 +7,4 @@ export * from "./Review.model";
 export * from "./Notification.model";
 export * from "./PaymentTransaction.model";
 export * from "./ModerationLog.model";
+export * from "./FiscalArchive.model";
