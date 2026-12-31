@@ -31,6 +31,18 @@ const isFavorite = computed<boolean>(() => {
   return authStore.isFavoriteEvent(eventItem.value.id);
 });
 
+const eventGalleryItems = computed(() => {
+  const ev = eventItem.value;
+  if (!ev) return [];
+  const rawList =
+    ev.imageUrls && ev.imageUrls.length > 0
+      ? ev.imageUrls
+      : ev.coverImageUrl
+        ? [ev.coverImageUrl]
+        : [];
+  return rawList.slice(0, 5).map((u) => ({ url: resolveApiUrl(u) }));
+});
+
 const singlePin = computed<MapPinItem[]>(() => {
   if (!eventItem.value) return [];
   const ev = eventItem.value;
@@ -292,14 +304,7 @@ watch(
       </div>
     </div>
 
-      <div v-if="eventItem.coverImageUrl" class="my-4 rounded-4 overflow-hidden" style="max-height: 360px">
-        <img
-          :src="resolveApiUrl(eventItem.coverImageUrl)"
-          :alt="eventItem.title"
-          class="w-100 object-fit-cover"
-          style="height: 340px"
-        />
-      </div>
+      <MediaGallery :items="eventGalleryItems" :alt-fallback="eventItem.title" :height-px="360" />
 
       <div class="row g-4 mt-2">
         <section class="col-12 col-lg-7">

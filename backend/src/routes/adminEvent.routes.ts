@@ -8,6 +8,8 @@ import { validateRequest } from "../middlewares/validateRequest";
 import {
   adminEventIdParamsSchema,
   createAdminEventBodySchema,
+  deleteAdminEventImageBodySchema,
+  reorderAdminEventImagesBodySchema,
   updateAdminEventBodySchema
 } from "../validators/adminEvent.validator";
 
@@ -39,6 +41,22 @@ export function createAdminEventRouter(
     "/:id/cover",
     validateRequest({ params: adminEventIdParamsSchema }),
     controller.deleteCustomEventCover
+  );
+  router.post(
+    "/:id/images",
+    validateRequest({ params: adminEventIdParamsSchema }),
+    handleEventCoverUpload,
+    controller.uploadCustomEventImage
+  );
+  router.delete(
+    "/:id/images",
+    validateRequest({ params: adminEventIdParamsSchema, body: deleteAdminEventImageBodySchema }),
+    controller.deleteCustomEventImage
+  );
+  router.patch(
+    "/:id/images/reorder",
+    validateRequest({ params: adminEventIdParamsSchema, body: reorderAdminEventImagesBodySchema }),
+    controller.reorderCustomEventImages
   );
   router.delete(
     "/:id",

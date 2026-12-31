@@ -17,6 +17,7 @@ export interface IEvent extends Document {
   category: string;
   openingHours: string;
   coverImageUrl?: string;
+  imageUrls?: string[];
   address: string;
   district: string;
   location: IGeoPoint;
@@ -100,6 +101,14 @@ const eventSchema = new Schema<IEvent>(
     coverImageUrl: {
       type: String,
       trim: true
+    },
+    imageUrls: {
+      type: [String],
+      default: [],
+      validate: {
+        validator: (arr: string[]) => Array.isArray(arr) && arr.length <= 5,
+        message: "Massimo 5 immagini consentite per evento"
+      }
     },
     address: {
       type: String,

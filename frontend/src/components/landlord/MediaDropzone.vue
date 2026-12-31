@@ -32,12 +32,34 @@ const emit = defineEmits<{
   (e: "select-file", payload: { file: File; kind: SpaceMediaKind; caption?: string }): void;
   (e: "delete-existing", mediaId: string): void;
   (e: "remove-queued", localId: string): void;
+  (e: "reorder", mediaIds: string[]): void;
 }>();
 
 const isDragging = ref<boolean>(false);
 const captionInput = ref<string>("");
 const localError = ref<string | null>(null);
 const fileInputRef = ref<HTMLInputElement | null>(null);
+
+function moveExisting(index: number, delta: number): void {
+  const nextIndex = index + delta;
+  if (nextIndex < 0 || nextIndex >= props.existingItems.length) return;
+  const ids = props.existingItems.map((i) => i.id).filter((id): id is string => Boolean(id));
+  if (ids.length !== props.existingItems.length) return;
+  const [moved] = ids.splice(index, 1);
+  if (!moved) return;
+  ids.splice(nextIndex, 0, moved);
+  emit("reorder", ids);
+}
+
+function makeExistingCover(index: number): void {
+  if (index <= 0 || index >= props.existingItems.length) return;
+  const ids = props.existingItems.map((i) => i.id).filter((id): id is string => Boolean(id));
+  if (ids.length !== props.existingItems.length) return;
+  const [moved] = ids.splice(index, 1);
+  if (!moved) return;
+  ids.unshift(moved);
+  emit("reorder", ids);
+}
 
 const acceptAttr = computed<string>(() => {
   if (props.kind === "PHOTO") {
@@ -228,7 +250,7 @@ async function handleProtectedDownload(item: SpaceMediaItem): Promise<void> {
       class="media-list"
       :data-testid="`media-list-${kind.toLowerCase()}`"
     >
-      <li v-for="item in existingItems" :key="item.id || item.url" class="media-item">
+      <li v-for="(item, idx) in existingItems" :key="item.id || item.url" class="media-item">
         <div class="media-info">
           <img
             v-if="item.kind === 'PHOTO'"
@@ -239,7 +261,16 @@ async function handleProtectedDownload(item: SpaceMediaItem): Promise<void> {
           <span v-else class="doc-icon">{{ item.mimeType === "application/pdf" ? "PDF" : "IMG" }}</span>
 
           <div>
-            <strong class="file-name">{{ item.originalName || "Allegato caricato" }}</strong>
+            <strong class="file-name d-flex align-items-center gap-2 flex-wrap">
+              <span>{{ item.originalName || "Allegato caricato" }}</span>
+              <span
+                v-if="item.kind === 'PHOTO' && idx === 0"
+                class="badge bg-primary text-white"
+                style="font-size: 0.68rem"
+              >
+                Copertina
+              </span>
+            </strong>
             <span class="file-meta">
               {{ formatBytes(item.sizeBytes) }}
               <template v-if="item.caption"> · {{ item.caption }}</template>
@@ -248,6 +279,37 @@ async function handleProtectedDownload(item: SpaceMediaItem): Promise<void> {
         </div>
 
         <div class="media-actions">
+          <template v-if="item.kind === 'PHOTO' && existingItems.length > 1 && item.id">
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary py-0 px-1"
+              :disabled="disabled || idx === 0"
+              title="Sposta prima"
+              aria-label="Sposta foto prima"
+              @click="moveExisting(idx, -1)"
+            >
+              <i class="bi bi-arrow-up" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary py-0 px-1"
+              :disabled="disabled || idx === existingItems.length - 1"
+              title="Sposta dopo"
+              aria-label="Sposta foto dopo"
+              @click="moveExisting(idx, 1)"
+            >
+              <i class="bi bi-arrow-down" aria-hidden="true" />
+            </button>
+            <button
+              v-if="idx > 0"
+              type="button"
+              class="btn btn-sm btn-outline-primary py-0 px-2"
+              :disabled="disabled"
+              @click="makeExistingCover(idx)"
+            >
+              Copertina
+            </button>
+          </template>
           <button
             v-if="item.kind === 'TECHNICAL_DOC'"
             type="button"

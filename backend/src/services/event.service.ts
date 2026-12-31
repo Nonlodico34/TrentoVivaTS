@@ -30,6 +30,7 @@ export interface EventSummaryDto {
   category: string;
   openingHours: string;
   coverImageUrl: string | null;
+  imageUrls: string[];
   address: string;
   district: string;
   location: {
@@ -80,6 +81,7 @@ export interface CreateAdminCustomEventInput {
   startDate: string;
   endDate: string;
   coverImageUrl?: string;
+  imageUrls?: string[];
   organizerName?: string;
   venueName?: string;
   isPublished?: boolean;
@@ -95,6 +97,7 @@ export interface UpdateAdminCustomEventInput {
   startDate?: string;
   endDate?: string;
   coverImageUrl?: string | null;
+  imageUrls?: string[];
   organizerName?: string | null;
   venueName?: string | null;
   isPublished?: boolean;
@@ -204,7 +207,8 @@ export function mapEventRecordToSummaryDto(record: EnrichedEventRecord): EventSu
     description: event.description,
     category: event.category,
     openingHours: event.openingHours,
-    coverImageUrl: event.coverImageUrl ?? null,
+    coverImageUrl: (event.imageUrls && event.imageUrls.length > 0 ? event.imageUrls[0] : event.coverImageUrl) ?? null,
+    imageUrls: (event.imageUrls && event.imageUrls.length > 0 ? event.imageUrls : (event.coverImageUrl ? [event.coverImageUrl] : [])).slice(0, 5),
     address: event.address,
     district: event.district,
     location: {
@@ -365,7 +369,10 @@ export class EventService {
     }
 
     const geocoded = await defaultGeocodingService.geocodeAddress(input.address, input.district);
-    const normalizedCover = input.coverImageUrl?.trim() || undefined;
+    const normalizedImages = Array.isArray(input.imageUrls)
+      ? Array.from(new Set(input.imageUrls.map((u) => u.trim()).filter(Boolean))).slice(0, 5)
+      : (input.coverImageUrl?.trim() ? [input.coverImageUrl.trim()] : []);
+    const normalizedCover = normalizedImages[0] ?? undefined;
 
     const created = await EventModel.create({
       sourceType: "ADMIN_CUSTOM",
@@ -375,6 +382,7 @@ export class EventService {
       category: input.category,
       openingHours: input.openingHours,
       coverImageUrl: normalizedCover,
+      imageUrls: normalizedImages,
       organizerName: input.organizerName || "Comune di Trento",
       venueName: input.venueName || undefined,
       address: input.address,
@@ -437,7 +445,17 @@ export class EventService {
     if (input.category !== undefined) existing.category = input.category;
     if (input.openingHours !== undefined) existing.openingHours = input.openingHours;
     if (input.district !== undefined) existing.district = input.district;
-    if (input.coverImageUrl !== undefined) {
+    if (input.imageUrls !== undefined) {
+      const nextImages = Array.from(new Set(input.imageUrls.map((u) => u.trim()).filter(Boolean))).slice(0, 5);
+      const prevLocal = (existing.imageUrls ?? (existing.coverImageUrl ? [existing.coverImageUrl] : []));
+      for (const oldUrl of prevLocal) {
+        if (!nextImages.includes(oldUrl)) {
+          safeRemoveLocalEventFile(this.uploadsRoot, id, oldUrl);
+        }
+      }
+      existing.imageUrls = nextImages;
+      existing.coverImageUrl = nextImages[0] ?? undefined;
+    } else if (input.coverImageUrl !== undefined) {
       const nextCover = input.coverImageUrl === null ? undefined : input.coverImageUrl.trim() || undefined;
       if (existing.coverImageUrl && existing.coverImageUrl !== nextCover) {
         safeRemoveLocalEventFile(this.uploadsRoot, id, existing.coverImageUrl);
@@ -562,6 +580,86 @@ export class EventService {
       creator: null,
       space: null
     });
+  }
+
+  async uploadAdminCustomEventImage(
+    id: string,
+    file: UploadedEventCoverFile
+  ): Promise<EventDetailDto> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw ApiError.badRequest("ID evento non valido");
+    }
+    const existing = await EventModel.findOne({ _id: id, sourceType: "ADMIN_CUSTOM" }).exec();
+    if (!existing) {
+      throw ApiError.notFound("Evento custom non trovato");
+    }
+    const currentImages = existing.imageUrls && existing.imageUrls.length > 0
+      ? [...existing.imageUrls]
+      : (existing.coverImageUrl ? [existing.coverImageUrl] : []);
+    if (currentImages.length >= 5) {
+      throw ApiError.badRequest("Limite massimo raggiunto: massimo 5 immagini per evento");
+    }
+    if (!file.buffer || file.buffer.length === 0 || file.size > MAX_EVENT_COVER_BYTES) {
+      throw ApiError.badRequest("L'immagine supera la dimensione massima consentita di 5 MB");
+    }
+    const extFromName = path.extname(file.originalname || "").toLowerCase();
+    const allowedExt = [".jpg", ".jpeg", ".png", ".webp"];
+    if (!allowedExt.includes(extFromName)) {
+      throw ApiError.badRequest("Formato non supportato. Usa JPG, PNG o WEBP.");
+    }
+    const eventDir = path.resolve(this.uploadsRoot, "events", id);
+    fs.mkdirSync(eventDir, { recursive: true });
+    const storedFilename = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}${extFromName}`;
+    fs.writeFileSync(path.join(eventDir, storedFilename), file.buffer);
+    const nextUrl = `/uploads/events/${id}/${storedFilename}`;
+    currentImages.push(nextUrl);
+    existing.imageUrls = currentImages.slice(0, 5);
+    existing.coverImageUrl = existing.imageUrls[0];
+    await existing.save();
+    return this.getPublicEventById(existing._id.toString());
+  }
+
+  async deleteAdminCustomEventImage(id: string, imageUrl: string): Promise<EventDetailDto> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw ApiError.badRequest("ID evento non valido");
+    }
+    const existing = await EventModel.findOne({ _id: id, sourceType: "ADMIN_CUSTOM" }).exec();
+    if (!existing) {
+      throw ApiError.notFound("Evento custom non trovato");
+    }
+    const currentImages = existing.imageUrls && existing.imageUrls.length > 0
+      ? [...existing.imageUrls]
+      : (existing.coverImageUrl ? [existing.coverImageUrl] : []);
+    const nextImages = currentImages.filter((u) => u !== imageUrl);
+    if (nextImages.length !== currentImages.length) {
+      safeRemoveLocalEventFile(this.uploadsRoot, id, imageUrl);
+    }
+    existing.imageUrls = nextImages;
+    existing.coverImageUrl = nextImages[0] ?? undefined;
+    await existing.save();
+    return this.getPublicEventById(existing._id.toString());
+  }
+
+  async reorderAdminCustomEventImages(id: string, orderedUrls: string[]): Promise<EventDetailDto> {
+    if (!Types.ObjectId.isValid(id)) {
+      throw ApiError.badRequest("ID evento non valido");
+    }
+    const existing = await EventModel.findOne({ _id: id, sourceType: "ADMIN_CUSTOM" }).exec();
+    if (!existing) {
+      throw ApiError.notFound("Evento custom non trovato");
+    }
+    const currentImages = existing.imageUrls && existing.imageUrls.length > 0
+      ? [...existing.imageUrls]
+      : (existing.coverImageUrl ? [existing.coverImageUrl] : []);
+    const allowedSet = new Set(currentImages);
+    const reordered = Array.from(new Set(orderedUrls.filter((u) => allowedSet.has(u))));
+    for (const u of currentImages) {
+      if (!reordered.includes(u)) reordered.push(u);
+    }
+    existing.imageUrls = reordered.slice(0, 5);
+    existing.coverImageUrl = existing.imageUrls[0] ?? undefined;
+    await existing.save();
+    return this.getPublicEventById(existing._id.toString());
   }
 
   async deleteAdminCustomEvent(id: string): Promise<void> {

@@ -310,6 +310,14 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
     localError.value = landlordStore.errorMessage || "Impossibile eliminare l'allegato.";
   }
 }
+async function handleReorderPhotos(mediaIds: string[]): Promise<void> {
+  if (!space.value) return;
+  try {
+    await landlordStore.reorderSpacePhotos(space.value.id, mediaIds);
+  } catch (err) {
+    toastStore.error(err instanceof Error ? err.message : "Impossibile riordinare le foto.");
+  }
+}
 </script>
 
 <template>
@@ -645,7 +653,7 @@ async function handleImmediateDelete(mediaId: string): Promise<void> {
             :disabled="landlordStore.actionLoading"
             @select-file="handleImmediateUpload"
             @delete-existing="handleImmediateDelete"
-          />
+          @reorder="handleReorderPhotos" />
 
           <MediaDropzone
             kind="FLOORPLAN"

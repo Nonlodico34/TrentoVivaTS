@@ -5,7 +5,8 @@ export const createPopupBodySchema = z.object({
   description: z.string().trim().min(10, "Descrizione minimo 10 caratteri").max(2000, "Descrizione massimo 2000 caratteri"),
   category: z.string().trim().min(2, "Categoria obbligatoria").max(80),
   openingHours: z.string().trim().min(3, "Orari apertura obbligatori").max(120),
-  coverImageUrl: z.string().trim().max(500).optional()
+  coverImageUrl: z.string().trim().max(500).optional(),
+  imageUrls: z.array(z.string().trim().min(1).max(500)).max(5, "Massimo 5 immagini consentite").optional()
 });
 
 export const updatePopupBodySchema = z.object({
@@ -14,6 +15,7 @@ export const updatePopupBodySchema = z.object({
   category: z.string().trim().min(2).max(80).optional(),
   openingHours: z.string().trim().min(3).max(120).optional(),
   coverImageUrl: z.string().trim().max(500).optional(),
+  imageUrls: z.array(z.string().trim().min(1).max(500)).max(5, "Massimo 5 immagini consentite").optional(),
   isPublished: z.boolean().optional()
 }).refine((data) => Object.keys(data).length > 0, {
   message: "Specifica almeno un campo da aggiornare"

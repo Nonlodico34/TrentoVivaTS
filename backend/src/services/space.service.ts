@@ -817,6 +817,39 @@ export class SpaceService {
     return mapToLandlordDetailDto(record);
   }
 
+  async reorderSpacePhotos(
+    spaceId: string,
+    mediaIds: string[],
+    landlordId: string
+  ): Promise<LandlordSpaceDetailDto> {
+    const space = await this.spaceRepository.findActiveById(spaceId);
+    if (!space) {
+      throw new ApiError(404, ErrorCode.SPACE_NOT_FOUND, "Locale non trovato");
+    }
+    if (space.landlordId.toString() !== landlordId) {
+      throw ApiError.forbidden("Non sei autorizzato a modificare questo locale");
+    }
+    const existingPhotos = (space.media ?? []).filter((m) => m.kind === "PHOTO");
+    const nonPhotos = (space.media ?? []).filter((m) => m.kind !== "PHOTO");
+    const photoMap = new Map<string, ISpaceMedia>(
+      existingPhotos.map((m) => [m._id?.toString() ?? "", m])
+    );
+    const reorderedPhotos: ISpaceMedia[] = [];
+    for (const id of mediaIds) {
+      const found = photoMap.get(id);
+      if (found) {
+        reorderedPhotos.push(found);
+        photoMap.delete(id);
+      }
+    }
+    for (const leftover of photoMap.values()) {
+      reorderedPhotos.push(leftover);
+    }
+    space.media = [...reorderedPhotos, ...nonPhotos];
+    const updatedRecord = await this.spaceRepository.saveSpace(space);
+    return mapToLandlordDetailDto(updatedRecord);
+  }
+
   async deleteSpaceMedia(
     spaceId: string,
     mediaId: string,

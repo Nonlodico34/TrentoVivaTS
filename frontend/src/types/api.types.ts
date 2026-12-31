@@ -263,6 +263,7 @@ export interface EventSummary {
   category: string;
   openingHours: string;
   coverImageUrl: string | null;
+  imageUrls?: string[];
   address: string;
   district: string;
   location: GeoPoint;
@@ -295,6 +296,7 @@ export interface MapPinItem {
   longitude: number;
   badgeText: string;
   coverImageUrl: string | null;
+  imageUrls?: string[];
   detailRoute: string;
   metaPrimary: string;
   metaSecondary: string;

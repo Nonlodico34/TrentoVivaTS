@@ -177,6 +177,21 @@ export class LandlordSpaceController {
     }
   };
 
+  reorderMySpacePhotos = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const landlordId = getAuthenticatedLandlordId(req);
+      const { mediaIds } = req.body as { mediaIds: string[] };
+      const updated = await this.spaceService.reorderSpacePhotos(
+        String(req.params.id),
+        mediaIds,
+        landlordId
+      );
+      res.status(200).json(updated);
+    } catch (error) {
+      next(error);
+    }
+  };
+
   deleteMySpaceMedia = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const landlordId = getAuthenticatedLandlordId(req);

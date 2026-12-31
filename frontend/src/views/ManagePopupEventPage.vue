@@ -36,7 +36,41 @@ const title = ref<string>("");
 const category = ref<string>("Design & Artigianato");
 const openingHours = ref<string>("10:00 - 19:30");
 const description = ref<string>("");
-const coverImageUrl = ref<string>("");
+const imageUrlsList = ref<string[]>([]);
+const newImageUrlInput = ref<string>("");
+const MAX_POPUP_IMAGES = 5;
+
+function addPopupImageUrl(): void {
+  const trimmed = newImageUrlInput.value.trim();
+  if (!trimmed) return;
+  if (imageUrlsList.value.length >= MAX_POPUP_IMAGES) {
+    toastStore.warning(`Puoi inserire al massimo ${MAX_POPUP_IMAGES} foto.`);
+    return;
+  }
+  if (!imageUrlsList.value.includes(trimmed)) {
+    imageUrlsList.value.push(trimmed);
+  }
+  newImageUrlInput.value = "";
+}
+
+function removePopupImage(index: number): void {
+  imageUrlsList.value.splice(index, 1);
+}
+
+function movePopupImage(index: number, delta: number): void {
+  const next = index + delta;
+  if (next < 0 || next >= imageUrlsList.value.length) return;
+  const [moved] = imageUrlsList.value.splice(index, 1);
+  if (!moved) return;
+  imageUrlsList.value.splice(next, 0, moved);
+}
+
+function makePopupCover(index: number): void {
+  if (index <= 0 || index >= imageUrlsList.value.length) return;
+  const [moved] = imageUrlsList.value.splice(index, 1);
+  if (!moved) return;
+  imageUrlsList.value.unshift(moved);
+}
 
 const categories = [
   "Design & Artigianato",
@@ -71,7 +105,7 @@ const previewPins = computed<MapPinItem[]>(() => {
       latitude: lat,
       longitude: lng,
       badgeText: rangeText,
-      coverImageUrl: coverImageUrl.value.trim() || space.value.coverPhotoUrl,
+      coverImageUrl: imageUrlsList.value[0] || space.value.coverPhotoUrl,
       detailRoute: detailPath,
       metaPrimary: openingHours.value || "10:00 - 19:00",
       metaSecondary: space.value.district
@@ -93,13 +127,13 @@ async function loadPopupWorkspace(): Promise<void> {
       category.value = ev.category;
       openingHours.value = ev.openingHours;
       description.value = ev.description;
-      coverImageUrl.value = ev.coverImageUrl ?? "";
+      imageUrlsList.value = (ev.imageUrls && ev.imageUrls.length > 0 ? ev.imageUrls : (ev.coverImageUrl ? [ev.coverImageUrl] : [])).slice(0, MAX_POPUP_IMAGES);
     } catch (popupErr) {
       if (!(popupErr instanceof HttpClientError && popupErr.statusCode === 404)) {
         throw popupErr;
       }
       existingEvent.value = null;
-      coverImageUrl.value = space.value.coverPhotoUrl ?? "";
+      imageUrlsList.value = (space.value.media ?? []).filter((m) => m.kind === "PHOTO").map((m) => m.url).slice(0, MAX_POPUP_IMAGES);
     }
   } catch (err) {
     errorMessage.value = err instanceof HttpClientError ? err.message : "Errore nel caricamento della gestione Pop-Up Store.";
@@ -118,7 +152,7 @@ async function handleSubmit(): Promise<void> {
     category: category.value.trim(),
     openingHours: openingHours.value.trim(),
     description: description.value.trim(),
-    ...(coverImageUrl.value.trim() ? { coverImageUrl: coverImageUrl.value.trim() } : {})
+    imageUrls: imageUrlsList.value.slice(0, MAX_POPUP_IMAGES), ...(imageUrlsList.value[0] ? { coverImageUrl: imageUrlsList.value[0] } : {})
   };
   try {
     const endpoint = "/api/v1/bookings/" + bookingId.value + "/popup";
@@ -272,8 +306,88 @@ onMounted(() => {
             </div>
 
             <div>
-              <label for="popup-cover" class="form-label small fw-semibold">URL Immagine di copertina (opzionale)</label>
-              <input id="popup-cover" v-model="coverImageUrl" type="text" class="form-control" :disabled="!canPublishOrEdit || saving" placeholder="https://..." />
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <label for="popup-cover" class="form-label small fw-semibold mb-0">
+                  Foto del Pop-Up Store ({{ imageUrlsList.length }} / {{ MAX_POPUP_IMAGES }})
+                </label>
+                <span class="text-secondary" style="font-size: 0.78rem">La prima foto è automaticamente la copertina</span>
+              </div>
+              <div class="input-group mb-2">
+                <input
+                  id="popup-cover"
+                  v-model="newImageUrlInput"
+                  type="url"
+                  class="form-control"
+                  :disabled="!canPublishOrEdit || saving || imageUrlsList.length >= MAX_POPUP_IMAGES"
+                  placeholder="https://esempio.it/foto-popup.jpg"
+                  @keydown.enter.prevent="addPopupImageUrl"
+                />
+                <button
+                  type="button"
+                  class="btn btn-outline-primary fw-semibold"
+                  :disabled="!canPublishOrEdit || saving || imageUrlsList.length >= MAX_POPUP_IMAGES || !newImageUrlInput.trim()"
+                  @click="addPopupImageUrl"
+                >
+                  Aggiungi
+                </button>
+              </div>
+              <div v-if="imageUrlsList.length > 0" class="d-flex flex-column gap-2">
+                <div
+                  v-for="(imgUrl, idx) in imageUrlsList"
+                  :key="`${imgUrl}-${idx}`"
+                  class="d-flex align-items-center gap-2 p-2 rounded-3 border bg-light"
+                >
+                  <img
+                    :src="imgUrl"
+                    :alt="`Foto pop-up ${idx + 1}`"
+                    class="rounded-2 object-fit-cover flex-shrink-0 border"
+                    style="width: 64px; height: 46px"
+                  />
+                  <div class="min-w-0 flex-grow-1">
+                    <div class="d-flex align-items-center gap-2">
+                      <span v-if="idx === 0" class="badge bg-primary text-white" style="font-size: 0.68rem">Copertina</span>
+                      <span class="small text-truncate d-block">{{ imgUrl }}</span>
+                    </div>
+                  </div>
+                  <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary py-0 px-1"
+                      :disabled="!canPublishOrEdit || saving || idx === 0"
+                      title="Sposta prima"
+                      @click="movePopupImage(idx, -1)"
+                    >
+                      <i class="bi bi-arrow-up" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary py-0 px-1"
+                      :disabled="!canPublishOrEdit || saving || idx === imageUrlsList.length - 1"
+                      title="Sposta dopo"
+                      @click="movePopupImage(idx, 1)"
+                    >
+                      <i class="bi bi-arrow-down" aria-hidden="true" />
+                    </button>
+                    <button
+                      v-if="idx > 0"
+                      type="button"
+                      class="btn btn-sm btn-outline-primary py-0 px-2"
+                      :disabled="!canPublishOrEdit || saving"
+                      @click="makePopupCover(idx)"
+                    >
+                      Copertina
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger py-0 px-2"
+                      :disabled="!canPublishOrEdit || saving"
+                      @click="removePopupImage(idx)"
+                    >
+                      <i class="bi bi-trash" aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="d-flex flex-wrap gap-2 pt-2">

@@ -416,36 +416,7 @@ watch(
       </header>
 
       <!-- Gallery -->
-      <section v-if="galleryItems.length > 0" class="my-4" aria-label="Galleria fotografica locale">
-        <div class="position-relative rounded-4 overflow-hidden bg-light" style="max-height: 380px">
-          <img
-            :src="galleryItems[activeMediaIndex]?.url"
-            :alt="galleryItems[activeMediaIndex]?.caption || space.title"
-            class="w-100 object-fit-cover"
-            style="height: 360px"
-          />
-          <span
-            v-if="galleryItems[activeMediaIndex]?.caption"
-            class="rounded-2 bg-dark bg-opacity-75 text-white small position-absolute bottom-0 start-0 m-3 px-3 py-2"
-          >
-            {{ galleryItems[activeMediaIndex]?.caption }}
-          </span>
-        </div>
-
-        <div v-if="galleryItems.length > 1" class="d-flex gap-2 mt-2 overflow-auto">
-          <button
-            v-for="(item, idx) in galleryItems"
-            :key="item.url + idx"
-            type="button"
-            class="btn p-0 rounded-3 overflow-hidden border-2"
-            :class="idx === activeMediaIndex ? 'border-primary' : 'border-transparent'"
-            style="width: 84px; height: 58px"
-            @click="activeMediaIndex = idx"
-          >
-            <img :src="item.url" :alt="item.caption || `Foto ${idx + 1}`" class="w-100 h-100 object-fit-cover" />
-          </button>
-        </div>
-      </section>
+      <MediaGallery :items="galleryItems" :alt-fallback="space.title" />
 
       <!-- Metrics -->
       <section class="row g-3 my-4" aria-label="Metriche principali del locale">

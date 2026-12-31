@@ -31,6 +31,18 @@ const coverImageUrlSchema = z
     message: "Inserisci un URL valido (http/https) oppure carica un'immagine dal dispositivo"
   });
 
+const imageUrlsSchema = z
+  .array(coverImageUrlSchema.refine((v) => v.length > 0, { message: "URL immagine vuoto non valido" }))
+  .max(5, "Massimo 5 immagini consentite");
+
+export const reorderAdminEventImagesBodySchema = z.object({
+  imageUrls: imageUrlsSchema
+});
+
+export const deleteAdminEventImageBodySchema = z.object({
+  imageUrl: coverImageUrlSchema.refine((v) => v.length > 0, { message: "URL immagine obbligatorio" })
+});
+
 export const createAdminEventBodySchema = z.object({
   title: z.string().trim().min(3, "Titolo minimo 3 caratteri").max(140, "Titolo massimo 140 caratteri"),
   description: z.string().trim().min(10, "Descrizione minimo 10 caratteri").max(2000, "Descrizione massimo 2000 caratteri"),
@@ -41,6 +53,7 @@ export const createAdminEventBodySchema = z.object({
   startDate: z.string().trim().refine(isValidIsoDate, { message: "Data di inizio non valida (YYYY-MM-DD)" }),
   endDate: z.string().trim().refine(isValidIsoDate, { message: "Data di fine non valida (YYYY-MM-DD)" }),
   coverImageUrl: coverImageUrlSchema.optional(),
+  imageUrls: imageUrlsSchema.optional(),
   organizerName: z.string().trim().max(140).optional(),
   venueName: z.string().trim().max(140).optional(),
   isPublished: z.boolean().optional()
@@ -57,6 +70,7 @@ export const updateAdminEventBodySchema = z
     startDate: z.string().trim().refine(isValidIsoDate, { message: "Data di inizio non valida (YYYY-MM-DD)" }).optional(),
     endDate: z.string().trim().refine(isValidIsoDate, { message: "Data di fine non valida (YYYY-MM-DD)" }).optional(),
     coverImageUrl: coverImageUrlSchema.nullable().optional(),
+    imageUrls: imageUrlsSchema.optional(),
     organizerName: z.string().trim().max(140).nullable().optional(),
     venueName: z.string().trim().max(140).nullable().optional(),
     isPublished: z.boolean().optional()

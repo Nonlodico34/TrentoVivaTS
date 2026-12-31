@@ -10,6 +10,7 @@ import {
   geocodeAddressSchema,
   landlordMediaParamsSchema,
   landlordSpaceIdParamsSchema,
+  reorderSpacePhotosSchema,
   setUnavailablePeriodsSchema,
   updateLandlordSpaceSchema
 } from "../validators/landlordSpace.validator";
@@ -70,6 +71,12 @@ export function createLandlordSpaceRouter(
     validateRequest({ params: landlordSpaceIdParamsSchema }),
     handleSpaceMediaUpload,
     controller.uploadMySpaceMedia
+  );
+
+  router.patch(
+    "/:id/media/reorder",
+    validateRequest({ params: landlordSpaceIdParamsSchema, body: reorderSpacePhotosSchema }),
+    controller.reorderMySpacePhotos
   );
 
   router.delete(

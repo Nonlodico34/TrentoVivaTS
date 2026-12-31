@@ -48,7 +48,11 @@ export class PopupService {
     if (!space) {
       throw new ApiError(404, ErrorCode.SPACE_NOT_FOUND, "Locale associato alla prenotazione non trovato");
     }
-    const defaultPhoto = (space.media ?? []).find((m) => m.kind === "PHOTO")?.url;
+    const spacePhotos = (space.media ?? []).filter((m) => m.kind === "PHOTO").map((m) => m.url).slice(0, 5);
+    const inputImages = Array.isArray(input.imageUrls)
+      ? Array.from(new Set(input.imageUrls.map((u) => u.trim()).filter(Boolean))).slice(0, 5)
+      : (input.coverImageUrl?.trim() ? [input.coverImageUrl.trim()] : spacePhotos);
+    const defaultPhoto = inputImages[0];
     const created = await EventModel.create({
       bookingId: booking._id,
       spaceId: space._id,
@@ -57,7 +61,8 @@ export class PopupService {
       description: input.description,
       category: input.category,
       openingHours: input.openingHours,
-      ...(input.coverImageUrl || defaultPhoto ? { coverImageUrl: input.coverImageUrl || defaultPhoto } : {}),
+      ...(defaultPhoto ? { coverImageUrl: defaultPhoto } : {}),
+      imageUrls: inputImages,
       address: space.address,
       district: space.district,
       location: space.location,
@@ -96,7 +101,14 @@ export class PopupService {
     if (input.description !== undefined) ev.description = input.description;
     if (input.category !== undefined) ev.category = input.category;
     if (input.openingHours !== undefined) ev.openingHours = input.openingHours;
-    if (input.coverImageUrl !== undefined) ev.coverImageUrl = input.coverImageUrl;
+    if (input.imageUrls !== undefined) {
+      const nextImages = Array.from(new Set(input.imageUrls.map((u) => u.trim()).filter(Boolean))).slice(0, 5);
+      ev.imageUrls = nextImages;
+      ev.coverImageUrl = nextImages[0] ?? undefined;
+    } else if (input.coverImageUrl !== undefined) {
+      ev.coverImageUrl = input.coverImageUrl;
+      ev.imageUrls = input.coverImageUrl ? [input.coverImageUrl] : [];
+    }
     if (input.isPublished !== undefined) {
       if (input.isPublished && ev.isHiddenByAdmin) {
         throw ApiError.forbidden(

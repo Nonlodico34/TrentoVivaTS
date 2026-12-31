@@ -24,6 +24,77 @@ const coverMode = ref<"UPLOAD" | "URL">("UPLOAD");
 const selectedCoverFile = ref<File | null>(null);
 const selectedCoverPreviewUrl = ref<string | null>(null);
 const existingCoverUrl = ref<string | null>(null);
+const existingImageUrls = ref<string[]>([]);
+const queuedImageFiles = ref<Array<{ localId: string; file: File; previewUrl: string }>>([]);
+const newEventImageUrl = ref<string>("");
+const MAX_EVENT_IMAGES = 5;
+
+const totalEventImagesCount = computed(() => existingImageUrls.value.length + queuedImageFiles.value.length);
+
+function addEventImageUrl(): void {
+  const trimmed = newEventImageUrl.value.trim();
+  if (!trimmed) return;
+  if (totalEventImagesCount.value >= MAX_EVENT_IMAGES) {
+    coverError.value = `Puoi inserire al massimo ${MAX_EVENT_IMAGES} immagini.`;
+    return;
+  }
+  if (!existingImageUrls.value.includes(trimmed)) {
+    existingImageUrls.value.push(trimmed);
+  }
+  newEventImageUrl.value = "";
+  coverError.value = null;
+}
+
+function addEventImageFiles(fileList: FileList | null): void {
+  if (!fileList || fileList.length === 0) return;
+  coverError.value = null;
+  for (const file of Array.from(fileList)) {
+    if (totalEventImagesCount.value >= MAX_EVENT_IMAGES) {
+      coverError.value = `Limite massimo raggiunto: massimo ${MAX_EVENT_IMAGES} immagini.`;
+      break;
+    }
+    if (file.size <= 0 || file.size > MAX_COVER_BYTES) {
+      coverError.value = "Ogni immagine deve avere dimensione massima di 5 MB.";
+      continue;
+    }
+    if (!/\.(jpe?g|png|webp)$/i.test(file.name)) {
+      coverError.value = "Formato non valido: carica JPG, PNG o WEBP.";
+      continue;
+    }
+    queuedImageFiles.value.push({
+      localId: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      file,
+      previewUrl: URL.createObjectURL(file)
+    });
+  }
+  if (fileInputRef.value) fileInputRef.value.value = "";
+}
+
+function moveExistingEventImage(index: number, delta: number): void {
+  const next = index + delta;
+  if (next < 0 || next >= existingImageUrls.value.length) return;
+  const [moved] = existingImageUrls.value.splice(index, 1);
+  if (!moved) return;
+  existingImageUrls.value.splice(next, 0, moved);
+}
+
+function makeExistingEventCover(index: number): void {
+  if (index <= 0 || index >= existingImageUrls.value.length) return;
+  const [moved] = existingImageUrls.value.splice(index, 1);
+  if (!moved) return;
+  existingImageUrls.value.unshift(moved);
+}
+
+function removeExistingEventImage(index: number): void {
+  existingImageUrls.value.splice(index, 1);
+}
+
+function removeQueuedEventImage(localId: string): void {
+  const idx = queuedImageFiles.value.findIndex((q) => q.localId === localId);
+  if (idx === -1) return;
+  const [removed] = queuedImageFiles.value.splice(idx, 1);
+  if (removed) URL.revokeObjectURL(removed.previewUrl);
+}
 const removeExistingCover = ref<boolean>(false);
 const isDraggingCover = ref<boolean>(false);
 const coverError = ref<string | null>(null);
@@ -94,35 +165,14 @@ function clearSelectedCoverFile(): void {
   }
 }
 
-function validateAndAttachCover(file: File): void {
-  coverError.value = null;
-  if (file.size <= 0 || file.size > MAX_COVER_BYTES) {
-    coverError.value = "L'immagine deve avere dimensione massima di 5 MB.";
-    return;
-  }
-  const okExt = /\.(jpg|jpeg|png|webp)$/i.test(file.name);
-  const okMime = ["image/jpeg", "image/png", "image/webp"].includes(file.type.toLowerCase());
-  if (!okExt || !okMime) {
-    coverError.value = "Formato non valido: carica un'immagine JPG, PNG o WEBP.";
-    return;
-  }
-  clearSelectedCoverFile();
-  selectedCoverFile.value = file;
-  selectedCoverPreviewUrl.value = URL.createObjectURL(file);
-  removeExistingCover.value = false;
-  coverMode.value = "UPLOAD";
-}
-
 function handleFileInputChange(event: Event): void {
   const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (file) validateAndAttachCover(file);
+  addEventImageFiles(input.files);
 }
 
 function handleCoverDrop(event: DragEvent): void {
   isDraggingCover.value = false;
-  const file = event.dataTransfer?.files?.[0];
-  if (file) validateAndAttachCover(file);
+  addEventImageFiles(event.dataTransfer?.files ?? null);
 }
 
 function handleRemoveCover(): void {
@@ -167,7 +217,7 @@ async function loadEventForEdit(id: string): Promise<void> {
     form.endDate = target.endDate;
     form.description = target.description;
     form.isPublished = target.isPublished;
-    existingCoverUrl.value = target.coverImageUrl;
+    existingCoverUrl.value = target.coverImageUrl; existingImageUrls.value = (target.imageUrls && target.imageUrls.length > 0 ? [...target.imageUrls] : (target.coverImageUrl ? [target.coverImageUrl] : [])).slice(0, MAX_EVENT_IMAGES);
     removeExistingCover.value = false;
 
     if (target.coverImageUrl && !target.coverImageUrl.startsWith("/uploads/events/")) {
@@ -213,10 +263,9 @@ async function handleSubmit(): Promise<void> {
 
     if (!selectedCoverFile.value) {
       if (coverMode.value === "URL") {
-        const trimmedUrl = form.coverImageUrl.trim();
-        basePayload.coverImageUrl = trimmedUrl || (eventId.value ? null : undefined);
+        basePayload.imageUrls = existingImageUrls.value.slice(0, MAX_EVENT_IMAGES); basePayload.coverImageUrl = existingImageUrls.value[0] ?? null;
       } else if (eventId.value && removeExistingCover.value) {
-        basePayload.coverImageUrl = null;
+        basePayload.imageUrls = existingImageUrls.value.slice(0, MAX_EVENT_IMAGES); basePayload.coverImageUrl = existingImageUrls.value[0] ?? null;
       }
     }
 
@@ -228,9 +277,24 @@ async function handleSubmit(): Promise<void> {
         basePayload
       );
     } else {
-      savedEvent = await httpClient.post<EventDetail>("/api/v1/admin/events", basePayload);
+      savedEvent = await httpClient.post<EventDetail>("/api/v1/admin/events", { ...basePayload, imageUrls: existingImageUrls.value.slice(0, MAX_EVENT_IMAGES) });
     }
 
+    if (queuedImageFiles.value.length > 0) {
+      for (const q of [...queuedImageFiles.value]) {
+        const fd = new FormData();
+        fd.append("file", q.file);
+        try {
+          const updated = await httpClient.post<EventDetail>(`/api/v1/admin/events/${savedEvent.id}/images`, fd);
+          savedEvent = updated;
+        } catch (uploadErr) {
+          toastStore.error(uploadErr instanceof HttpClientError ? `Caricamento foto non riuscito: ${uploadErr.message}` : "Caricamento foto non riuscito.");
+        }
+      }
+      for (const q of queuedImageFiles.value) URL.revokeObjectURL(q.previewUrl);
+      queuedImageFiles.value = [];
+      existingImageUrls.value = (savedEvent.imageUrls ?? []).slice(0, MAX_EVENT_IMAGES);
+    }
     if (selectedCoverFile.value) {
       const formData = new FormData();
       formData.append("file", selectedCoverFile.value);
@@ -518,12 +582,12 @@ onBeforeUnmount(() => {
                 type="file"
                 class="d-none"
                 accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                data-testid="admin-event-cover-input"
+                multiple data-testid="admin-event-cover-input"
                 @change="handleFileInputChange"
               />
               <i class="bi bi-image fs-3 text-primary d-block mb-1" aria-hidden="true" />
               <div class="fw-semibold text-dark small">
-                {{ activeCoverPreview ? "Sostituisci immagine" : "Trascina qui la foto oppure clicca per selezionarla" }}
+                Trascina qui le foto (fino a 5) oppure clicca per selezionarle • {{ totalEventImagesCount }} / {{ MAX_EVENT_IMAGES }}
               </div>
               <div class="text-secondary" style="font-size: 0.8rem">
                 Formati ammessi: JPG, PNG, WEBP • Dimensione massima 5 MB
@@ -533,13 +597,59 @@ onBeforeUnmount(() => {
 
           <div v-else>
             <label for="ev-cover" class="form-label small fw-semibold mb-1">URL immagine</label>
-            <input
-              id="ev-cover"
-              v-model="form.coverImageUrl"
-              type="url"
-              class="form-control"
-              placeholder="https://esempio.it/foto-evento.jpg"
-            />
+            <div class="input-group">
+              <input
+                id="ev-cover"
+                v-model="newEventImageUrl"
+                type="url"
+                class="form-control"
+                :disabled="totalEventImagesCount >= MAX_EVENT_IMAGES"
+                placeholder="https://esempio.it/foto-evento.jpg"
+                @keydown.enter.prevent="addEventImageUrl"
+              />
+              <button
+                type="button"
+                class="btn btn-outline-primary fw-semibold"
+                :disabled="totalEventImagesCount >= MAX_EVENT_IMAGES || !newEventImageUrl.trim()"
+                @click="addEventImageUrl"
+              >
+                Aggiungi
+              </button>
+            </div>
+          </div>
+
+          <div v-if="existingImageUrls.length > 0 || queuedImageFiles.length > 0" class="d-flex flex-column gap-2 mt-2">
+            <div
+              v-for="(imgUrl, idx) in existingImageUrls"
+              :key="`${imgUrl}-${idx}`"
+              class="d-flex align-items-center gap-2 p-2 rounded-3 border bg-light"
+            >
+              <img :src="resolveApiUrl(imgUrl)" :alt="`Foto evento ${idx + 1}`" class="rounded-2 object-fit-cover flex-shrink-0 border" style="width: 64px; height: 46px" />
+              <div class="min-w-0 flex-grow-1">
+                <div class="d-flex align-items-center gap-2">
+                  <span v-if="idx === 0" class="badge bg-primary text-white" style="font-size: 0.68rem">Copertina</span>
+                  <span class="small text-truncate d-block">{{ imgUrl }}</span>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" :disabled="idx === 0" @click="moveExistingEventImage(idx, -1)"><i class="bi bi-arrow-up" aria-hidden="true" /></button>
+                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-1" :disabled="idx === existingImageUrls.length - 1" @click="moveExistingEventImage(idx, 1)"><i class="bi bi-arrow-down" aria-hidden="true" /></button>
+                <button v-if="idx > 0" type="button" class="btn btn-sm btn-outline-primary py-0 px-2" @click="makeExistingEventCover(idx)">Copertina</button>
+                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" @click="removeExistingEventImage(idx)"><i class="bi bi-trash" aria-hidden="true" /></button>
+              </div>
+            </div>
+            <div
+              v-for="q in queuedImageFiles"
+              :key="q.localId"
+              class="d-flex align-items-center gap-2 p-2 rounded-3 border bg-white"
+            >
+              <img :src="q.previewUrl" :alt="q.file.name" class="rounded-2 object-fit-cover flex-shrink-0 border" style="width: 64px; height: 46px" />
+              <div class="min-w-0 flex-grow-1">
+                <span class="badge bg-secondary text-white me-2" style="font-size: 0.66rem">In coda</span>
+                <span class="small text-truncate">{{ q.file.name }}</span>
+              </div>
+              <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" @click="removeQueuedEventImage(q.localId)"><i class="bi bi-trash" aria-hidden="true" /></button>
+            </div>
           </div>
 
           <p v-if="coverError" class="small text-danger fw-semibold mb-0" role="alert">

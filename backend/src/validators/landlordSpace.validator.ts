@@ -93,3 +93,7 @@ export const landlordMediaParamsSchema = z.object({
   id: z.string().regex(/^[0-9a-fA-F]{24}$/, "id locale non valido"),
   mediaId: z.string().regex(/^[0-9a-fA-F]{24}$/, "id allegato non valido")
 });
+
+export const reorderSpacePhotosSchema = z.object({
+  mediaIds: z.array(z.string().regex(/^[0-9a-fA-F]{24}$/, "mediaId non valido")).max(5, "Massimo 5 foto consentite")
+});

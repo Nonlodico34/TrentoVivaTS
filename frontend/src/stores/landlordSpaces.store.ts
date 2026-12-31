@@ -229,6 +229,25 @@ export const useLandlordSpacesStore = defineStore("landlordSpaces", () => {
     }
   }
 
+  async function reorderSpacePhotos(spaceId: string, mediaIds: string[]): Promise<LandlordSpaceDetail> {
+    actionLoading.value = true;
+    errorMessage.value = null;
+    try {
+      const updated = await httpClient.patch<LandlordSpaceDetail>(
+        `/api/v1/landlord/spaces/${spaceId}/media/reorder`,
+        { mediaIds }
+      );
+      upsertSpaceInList(updated);
+      return updated;
+    } catch (err) {
+      errorMessage.value =
+        err instanceof HttpClientError ? err.message : "Errore durante il riordinamento delle foto.";
+      throw err;
+    } finally {
+      actionLoading.value = false;
+    }
+  }
+
   async function deleteSpaceMedia(spaceId: string, mediaId: string): Promise<LandlordSpaceDetail> {
     actionLoading.value = true;
     errorMessage.value = null;
@@ -272,6 +291,7 @@ export const useLandlordSpacesStore = defineStore("landlordSpaces", () => {
     suspendSpace,
     reactivateSpace,
     deleteSpace,
+    reorderSpacePhotos,
     setUnavailablePeriods,
     uploadSpaceMedia,
     deleteSpaceMedia
