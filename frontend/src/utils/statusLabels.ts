@@ -72,6 +72,13 @@ const notificationTypeMap: Record<NotificationType, string> = {
   SPACE_SUBMITTED: "Nuova richiesta di validazione",
   SPACE_APPROVED: "Locale approvato",
   SPACE_REJECTED: "Locale rifiutato",
+  BOOKING_CREATED: "Nuova prenotazione",
+  BOOKING_CONTRACT_SIGNED: "Contratto firmato",
+  BOOKING_CONFIRMED: "Prenotazione confermata",
+  BOOKING_CANCELLED: "Prenotazione annullata",
+  POPUP_PUBLISHED: "Pop-Up pubblicato",
+  REVIEW_RECEIVED: "Recensione",
+  REVIEW_REPLY: "Risposta a recensione",
   SYSTEM: "Avviso di sistema"
 };
 

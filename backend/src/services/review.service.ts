@@ -1,6 +1,7 @@
 import { Types } from "mongoose";
 import { BookingStatus } from "../constants/statuses";
 import { ApiError } from "../errors/ApiError";
+import { NotificationService } from "./notification.service";
 import { BookingModel, IReview, ReviewModel, SpaceModel, UserModel } from "../models";
 import { CreateBookingReviewBodyInput, ReplyReviewBodyInput } from "../validators/review.validator";
 
@@ -47,6 +48,7 @@ function isDoubleBlindExpired(createdAt: Date): boolean {
 }
 
 export class ReviewService {
+  constructor(private readonly notificationService: NotificationService = new NotificationService()) {}
   private mapReviewToDto(
     rev: IReview,
     authorName?: string,
@@ -187,6 +189,17 @@ export class ReviewService {
         : author.organizationName || author.fullName
       : undefined;
 
+    await this.notificationService
+      .notifyReviewSubmitted({
+        targetUserId: created.targetUserId,
+        authorUserId: created.authorId,
+        reviewId: created._id,
+        spaceId: booking.spaceId,
+        spaceTitle: space?.title ?? "Locale",
+        isPublishedBoth: Boolean(publishedAt)
+      })
+      .catch(() => undefined);
+
     return this.mapReviewToDto(created, authorName, space?.title);
   }
 
@@ -226,6 +239,15 @@ export class ReviewService {
         : author.organizationName || author.fullName
       : undefined;
 
+    await this.notificationService
+      .notifyReviewReply({
+        creatorId: review.authorId,
+        reviewId: review._id,
+        spaceId: review.spaceId,
+        spaceTitle: space?.title ?? "Locale"
+      })
+      .catch(() => undefined);
+
     return this.mapReviewToDto(review, authorName, space?.title);
   }
 
@@ -263,6 +285,15 @@ export class ReviewService {
         ? "Utente Anonimizzato"
         : author.organizationName || author.fullName
       : undefined;
+
+    await this.notificationService
+      .notifyReviewReply({
+        creatorId: review.authorId,
+        reviewId: review._id,
+        spaceId: review.spaceId,
+        spaceTitle: space?.title ?? "Locale"
+      })
+      .catch(() => undefined);
 
     return this.mapReviewToDto(review, authorName, space?.title);
   }

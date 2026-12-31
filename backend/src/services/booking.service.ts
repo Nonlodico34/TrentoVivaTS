@@ -1,3 +1,4 @@
+import { NotificationService } from "./notification.service";
 import mongoose, { ClientSession, Types } from "mongoose";
 import {
   ANNUAL_CUMULATIVE_DAYS_THRESHOLD,
@@ -261,7 +262,10 @@ function mapBookingToDto(
 }
 
 export class BookingService {
-  constructor(private readonly bookingRepository: BookingRepository = new BookingRepository()) {}
+  constructor(
+    private readonly bookingRepository: BookingRepository = new BookingRepository(),
+    private readonly notificationService: NotificationService = new NotificationService()
+  ) {}
 
   async createBookingRequest(
     creatorId: string,
@@ -424,6 +428,18 @@ export class BookingService {
     }
 
     const [dto] = await this.attachAnnualThresholdWarnings([hydrated]);
+
+    await this.notificationService
+      .notifyLandlordBookingCreated({
+        landlordId: new Types.ObjectId(dto.landlordId),
+        bookingId: new Types.ObjectId(dto.id),
+        spaceTitle: dto.space?.title ?? "Locale",
+        startDate: hydrated.startDate,
+        endDate: hydrated.endDate,
+        creatorName: dto.creator?.organizationName || dto.creator?.fullName
+      })
+      .catch(() => undefined);
+
     return dto;
   }
 
@@ -648,6 +664,26 @@ export class BookingService {
     await booking.save();
 
     const hydrated = await this.bookingRepository.findByIdPopulated(bookingId);
-    return mapBookingToDto(hydrated ?? booking);
+    const dto = mapBookingToDto(hydrated ?? booking);
+
+    const recipientUserId = isCreatorOwner ? booking.landlordId : booking.creatorId;
+    const recipientRole = isCreatorOwner ? "LANDLORD" : "CREATOR";
+    const cancelledByRole = isCreatorOwner ? "CREATOR" : "LANDLORD";
+
+    await this.notificationService
+      .notifyBookingCancelled({
+        recipientUserId,
+        recipientRole,
+        cancelledByRole,
+        bookingId: booking._id,
+        spaceTitle: dto.space?.title ?? "Locale",
+        startDate: booking.startDate,
+        endDate: booking.endDate,
+        wasRefunded: booking.payment.status === PaymentStatus.REFUNDED,
+        reason: booking.cancellationReason
+      })
+      .catch(() => undefined);
+
+    return dto;
   }
 }

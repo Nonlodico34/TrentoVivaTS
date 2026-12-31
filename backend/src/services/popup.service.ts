@@ -1,3 +1,4 @@
+import { NotificationService } from "./notification.service";
 import { Types } from "mongoose";
 import { BookingStatus, PaymentStatus } from "../constants/statuses";
 import { ApiError } from "../errors/ApiError";
@@ -7,6 +8,7 @@ import { CreatePopupInput, UpdatePopupInput } from "../validators/popup.validato
 import { EventDetailDto, EventService } from "./event.service";
 
 export class PopupService {
+  private readonly notificationService: NotificationService = new NotificationService();
   constructor(
     private readonly eventService: EventService = new EventService()
   ) {}
@@ -63,6 +65,15 @@ export class PopupService {
       endDate: booking.endDate,
       isPublished: true
     });
+    await this.notificationService
+      .notifyLandlordPopupPublished({
+        landlordId: booking.landlordId,
+        eventId: created._id,
+        popupTitle: created.title,
+        spaceTitle: space.title
+      })
+      .catch(() => undefined);
+
     return this.eventService.getPublicEventById(created._id.toString(), { userId: creatorId });
   }
 

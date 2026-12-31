@@ -1,3 +1,4 @@
+import { NotificationService } from "./notification.service";
 import mongoose from "mongoose";
 import { UserRole } from "../constants/roles";
 import { BookingStatus, PaymentStatus } from "../constants/statuses";
@@ -58,6 +59,7 @@ function mapContractToDto(contract: IContract): BookingContractDto {
 }
 
 export class ContractService {
+  private readonly notificationService: NotificationService = new NotificationService();
   constructor(
     private readonly bookingService: BookingService = new BookingService(),
     private readonly renderer: DocumentRendererService = new DocumentRendererService()
@@ -308,6 +310,14 @@ export class ContractService {
     } finally {
       await session.endSession();
     }
+
+    await this.notificationService
+      .notifyLandlordContractSigned({
+        landlordId: booking.landlordId,
+        bookingId: booking._id,
+        spaceTitle: space.title
+      })
+      .catch(() => undefined);
 
     const [updatedBookingDto, updatedContract] = await Promise.all([
       this.bookingService.getBookingByIdForUser(bookingId, {

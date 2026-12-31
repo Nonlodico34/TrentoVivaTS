@@ -207,6 +207,13 @@ export type NotificationType =
   | "SPACE_SUBMITTED"
   | "SPACE_APPROVED"
   | "SPACE_REJECTED"
+  | "BOOKING_CREATED"
+  | "BOOKING_CONTRACT_SIGNED"
+  | "BOOKING_CONFIRMED"
+  | "BOOKING_CANCELLED"
+  | "POPUP_PUBLISHED"
+  | "REVIEW_RECEIVED"
+  | "REVIEW_REPLY"
   | "SYSTEM";
 
 export interface NotificationItem {

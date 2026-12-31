@@ -138,6 +138,192 @@ export class NotificationService {
     );
   }
 
+  async notifyLandlordBookingCreated(params: {
+    landlordId: Types.ObjectId;
+    bookingId: Types.ObjectId;
+    spaceTitle: string;
+    startDate: Date;
+    endDate: Date;
+    creatorName?: string;
+  }): Promise<void> {
+    const startStr = params.startDate.toISOString().slice(0, 10);
+    const endStr = params.endDate.toISOString().slice(0, 10);
+    const who = params.creatorName ? ` da ${params.creatorName}` : "";
+    await NotificationModel.create({
+      recipientUserId: params.landlordId,
+      type: "BOOKING_CREATED",
+      title: "Nuova richiesta di prenotazione",
+      message: `Nuova prenotazione per "${params.spaceTitle}"${who} dal ${startStr} al ${endStr}.`,
+      relatedEntityType: "BOOKING",
+      relatedEntityId: params.bookingId,
+      actionUrl: "/landlord/dashboard",
+      isRead: false
+    });
+  }
+
+  async notifyLandlordContractSigned(params: {
+    landlordId: Types.ObjectId;
+    bookingId: Types.ObjectId;
+    spaceTitle: string;
+  }): Promise<void> {
+    await NotificationModel.create({
+      recipientUserId: params.landlordId,
+      type: "BOOKING_CONTRACT_SIGNED",
+      title: "Contratto firmato dal Creatore",
+      message: `Il contratto per "${params.spaceTitle}" è stato firmato. In attesa del completamento del pagamento.`,
+      relatedEntityType: "BOOKING",
+      relatedEntityId: params.bookingId,
+      actionUrl: "/landlord/dashboard",
+      isRead: false
+    });
+  }
+
+  async notifyBookingConfirmed(params: {
+    creatorId: Types.ObjectId;
+    landlordId: Types.ObjectId;
+    bookingId: Types.ObjectId;
+    spaceTitle: string;
+    startDate: Date;
+    endDate: Date;
+  }): Promise<void> {
+    const startStr = params.startDate.toISOString().slice(0, 10);
+    const endStr = params.endDate.toISOString().slice(0, 10);
+    await NotificationModel.insertMany([
+      {
+        recipientUserId: params.creatorId,
+        type: "BOOKING_CONFIRMED" as NotificationType,
+        title: "Prenotazione confermata e pagata",
+        message: `La tua prenotazione per "${params.spaceTitle}" (${startStr} – ${endStr}) è confermata. Ora puoi pubblicare il tuo Pop-Up Store.`,
+        relatedEntityType: "BOOKING" as NotificationRelatedEntityType,
+        relatedEntityId: params.bookingId,
+        actionUrl: "/creator/dashboard",
+        isRead: false
+      },
+      {
+        recipientUserId: params.landlordId,
+        type: "BOOKING_CONFIRMED" as NotificationType,
+        title: "Prenotazione confermata sul tuo locale",
+        message: `Il pagamento per "${params.spaceTitle}" (${startStr} – ${endStr}) è stato completato. La prenotazione è confermata.`,
+        relatedEntityType: "BOOKING" as NotificationRelatedEntityType,
+        relatedEntityId: params.bookingId,
+        actionUrl: "/landlord/dashboard",
+        isRead: false
+      }
+    ]);
+  }
+
+  async notifyBookingCancelled(params: {
+    recipientUserId: Types.ObjectId;
+    recipientRole: "CREATOR" | "LANDLORD";
+    cancelledByRole: "CREATOR" | "LANDLORD";
+    bookingId: Types.ObjectId;
+    spaceTitle: string;
+    startDate: Date;
+    endDate: Date;
+    wasRefunded: boolean;
+    reason?: string;
+  }): Promise<void> {
+    const startStr = params.startDate.toISOString().slice(0, 10);
+    const endStr = params.endDate.toISOString().slice(0, 10);
+    const actorLabel = params.cancelledByRole === "CREATOR" ? "dal Creatore" : "dal Proprietario";
+    const refundNote = params.wasRefunded ? " Il pagamento è stato contrassegnato come rimborsato." : "";
+    const reasonNote = params.reason ? ` Motivazione: ${params.reason}` : "";
+    const actionUrl = params.recipientRole === "LANDLORD" ? "/landlord/dashboard" : "/creator/dashboard";
+
+    await NotificationModel.create({
+      recipientUserId: params.recipientUserId,
+      type: "BOOKING_CANCELLED",
+      title: "Prenotazione annullata",
+      message: `La prenotazione per "${params.spaceTitle}" (${startStr} – ${endStr}) è stata annullata ${actorLabel}.${refundNote}${reasonNote}`.slice(0, 1000),
+      relatedEntityType: "BOOKING",
+      relatedEntityId: params.bookingId,
+      actionUrl,
+      isRead: false
+    });
+  }
+
+  async notifyLandlordPopupPublished(params: {
+    landlordId: Types.ObjectId;
+    eventId: Types.ObjectId;
+    popupTitle: string;
+    spaceTitle: string;
+  }): Promise<void> {
+    await NotificationModel.create({
+      recipientUserId: params.landlordId,
+      type: "POPUP_PUBLISHED",
+      title: "Pop-Up Store pubblicato nel tuo locale",
+      message: `Il Pop-Up Store "${params.popupTitle}" è ora pubblico per il locale "${params.spaceTitle}".`,
+      relatedEntityType: "EVENT",
+      relatedEntityId: params.eventId,
+      actionUrl: `/events/${params.eventId.toString()}`,
+      isRead: false
+    });
+  }
+
+  async notifyReviewSubmitted(params: {
+    targetUserId: Types.ObjectId;
+    authorUserId: Types.ObjectId;
+    reviewId: Types.ObjectId;
+    spaceId: Types.ObjectId;
+    spaceTitle: string;
+    isPublishedBoth: boolean;
+  }): Promise<void> {
+    if (params.isPublishedBoth) {
+      await NotificationModel.insertMany([
+        {
+          recipientUserId: params.targetUserId,
+          type: "REVIEW_RECEIVED" as NotificationType,
+          title: "Recensioni pubblicate",
+          message: `Entrambe le recensioni per "${params.spaceTitle}" sono state inviate e sono ora visibili pubblicamente.`,
+          relatedEntityType: "REVIEW" as NotificationRelatedEntityType,
+          relatedEntityId: params.reviewId,
+          actionUrl: `/spaces/${params.spaceId.toString()}`,
+          isRead: false
+        },
+        {
+          recipientUserId: params.authorUserId,
+          type: "REVIEW_RECEIVED" as NotificationType,
+          title: "Recensioni pubblicate",
+          message: `Entrambe le recensioni per "${params.spaceTitle}" sono ora visibili pubblicamente.`,
+          relatedEntityType: "REVIEW" as NotificationRelatedEntityType,
+          relatedEntityId: params.reviewId,
+          actionUrl: `/spaces/${params.spaceId.toString()}`,
+          isRead: false
+        }
+      ]);
+      return;
+    }
+
+    await NotificationModel.create({
+      recipientUserId: params.targetUserId,
+      type: "REVIEW_RECEIVED",
+      title: "Nuova recensione in attesa",
+      message: `La controparte ha lasciato una recensione per "${params.spaceTitle}". Lascia anche la tua per sbloccarne subito la pubblicazione.`,
+      relatedEntityType: "REVIEW",
+      relatedEntityId: params.reviewId,
+      actionUrl: `/spaces/${params.spaceId.toString()}`,
+      isRead: false
+    });
+  }
+
+  async notifyReviewReply(params: {
+    creatorId: Types.ObjectId;
+    reviewId: Types.ObjectId;
+    spaceId: Types.ObjectId;
+    spaceTitle: string;
+  }): Promise<void> {
+    await NotificationModel.create({
+      recipientUserId: params.creatorId,
+      type: "REVIEW_REPLY",
+      title: "Risposta alla tua recensione",
+      message: `Il Proprietario di "${params.spaceTitle}" ha risposto pubblicamente alla tua recensione.`,
+      relatedEntityType: "REVIEW",
+      relatedEntityId: params.reviewId,
+      actionUrl: `/spaces/${params.spaceId.toString()}`,
+      isRead: false
+    });
+  }
+
   async listUserNotifications(userId: string): Promise<UserNotificationsResponseDto> {
     if (!Types.ObjectId.isValid(userId)) {
       return { data: [], unreadCount: 0 };

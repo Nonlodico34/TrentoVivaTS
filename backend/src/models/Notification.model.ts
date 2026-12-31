@@ -4,6 +4,13 @@ export type NotificationType =
   | "SPACE_SUBMITTED"
   | "SPACE_APPROVED"
   | "SPACE_REJECTED"
+  | "BOOKING_CREATED"
+  | "BOOKING_CONTRACT_SIGNED"
+  | "BOOKING_CONFIRMED"
+  | "BOOKING_CANCELLED"
+  | "POPUP_PUBLISHED"
+  | "REVIEW_RECEIVED"
+  | "REVIEW_REPLY"
   | "SYSTEM";
 
 export type NotificationRelatedEntityType = "SPACE" | "BOOKING" | "USER" | "EVENT" | "REVIEW";
@@ -32,7 +39,7 @@ const notificationSchema = new Schema<INotification>(
     },
     type: {
       type: String,
-      enum: ["SPACE_SUBMITTED", "SPACE_APPROVED", "SPACE_REJECTED", "SYSTEM"],
+      enum: ["SPACE_SUBMITTED", "SPACE_APPROVED", "SPACE_REJECTED", "BOOKING_CREATED", "BOOKING_CONTRACT_SIGNED", "BOOKING_CONFIRMED", "BOOKING_CANCELLED", "POPUP_PUBLISHED", "REVIEW_RECEIVED", "REVIEW_REPLY", "SYSTEM"],
       required: true,
       default: "SYSTEM"
     },

@@ -1,3 +1,4 @@
+import { NotificationService } from "./notification.service";
 import crypto from "node:crypto";
 import mongoose, { Types } from "mongoose";
 import { UserRole } from "../constants/roles";
@@ -180,7 +181,8 @@ export class PaymentService {
     private readonly bookingService: BookingService = new BookingService(),
     private readonly feeCalculator: FeeCalculatorService = new FeeCalculatorService(),
     private readonly gatewaySimulator: PaymentGatewaySimulator = new PaymentGatewaySimulator(),
-    private readonly stripeGateway: StripeGatewayService = new StripeGatewayService()
+    private readonly stripeGateway: StripeGatewayService = new StripeGatewayService(),
+    private readonly notificationService: NotificationService = new NotificationService()
   ) {}
 
   getPaymentConfig(): PaymentConfigDto {
@@ -679,6 +681,17 @@ export class PaymentService {
         bookingInTx.status = BookingStatus.CONFIRMED;
         await bookingInTx.save({ session });
       });
+      const confirmedSpace = await SpaceModel.findById(initialBooking.spaceId).select("title").lean().exec();
+      await this.notificationService
+        .notifyBookingConfirmed({
+          creatorId: initialBooking.creatorId,
+          landlordId: initialBooking.landlordId,
+          bookingId: initialBooking._id,
+          spaceTitle: confirmedSpace?.title ?? "Locale",
+          startDate: initialBooking.startDate,
+          endDate: initialBooking.endDate
+        })
+        .catch(() => undefined);
     } catch (txError) {
       if (!isDuplicateKeyError(txError)) {
         throw txError;
@@ -938,6 +951,17 @@ export class PaymentService {
         bookingInTx.status = BookingStatus.CONFIRMED;
         await bookingInTx.save({ session });
       });
+      const confirmedSpace = await SpaceModel.findById(initialBooking.spaceId).select("title").lean().exec();
+      await this.notificationService
+        .notifyBookingConfirmed({
+          creatorId: initialBooking.creatorId,
+          landlordId: initialBooking.landlordId,
+          bookingId: initialBooking._id,
+          spaceTitle: confirmedSpace?.title ?? "Locale",
+          startDate: initialBooking.startDate,
+          endDate: initialBooking.endDate
+        })
+        .catch(() => undefined);
     } finally {
       await session.endSession();
     }
